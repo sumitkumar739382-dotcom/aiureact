@@ -208,9 +208,9 @@ export default function App() {
     return (
       <div className="splash-overlay" role="status" aria-label="Loading Kashi Yuva Mahotsav 2027">
         <picture className="official-header-picture">
-          <source media="(min-width: 768px)" srcSet="/assets/aistudio/desktop_f9cb57b1.jpg" />
+          <source media="(min-width: 768px)" srcSet="/images/banner-desktop.webp" />
           <img
-            src="/assets/aistudio/mobile_d495e1e4.jpg"
+            src="/images/banner-mobile.webp"
             alt="AIU 40th Inter-University North Central Zone Youth Festival 2026-27"
             className="splash-poster-img"
           />

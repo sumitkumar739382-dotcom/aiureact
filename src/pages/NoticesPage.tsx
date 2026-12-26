@@ -2,7 +2,13 @@ import { useEffect } from 'react';
 import { Check, Megaphone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDisplayDate } from '../utils/helpers';
-import { PageTopBar } from '../components/ui';
+import { PageBanner } from '../components/ui';
+
+function noticeTypeLabel(type: 'general' | 'event' | 'alert', s: ReturnType<typeof useApp>['s']): string {
+  if (type === 'alert') return s.notice_type_alert;
+  if (type === 'event') return s.notice_type_event;
+  return s.notice_type_general;
+}
 
 export function NoticesPage() {
   const { s, notices, prefs, markAllNoticesRead, markNoticeRead, navigate, filters, setFilters } = useApp();
@@ -27,19 +33,25 @@ export function NoticesPage() {
 
   return (
     <div className="stack-md">
-      <div className="row-between-wrap">
-        <PageTopBar title={s.nav_notices} showBack={false} />
-        {notices.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={markAllNoticesRead}
-          >
-            <Check size={15} aria-hidden="true" />
-            {s.mark_all_read}
-          </button>
-        ) : null}
-      </div>
+      <PageBanner
+        title={s.nav_notices}
+        subtitle={s.notices_banner_sub}
+        kicker={notices.length > 0 ? `${notices.length} · ${s.date_pill}` : s.date_pill}
+        image="/images/img_theatre_literary_arts.webp"
+        tone="plum"
+        actions={
+          notices.length > 0 ? (
+            <button
+              type="button"
+              className="btn btn-sm page-banner-btn"
+              onClick={markAllNoticesRead}
+            >
+              <Check size={15} aria-hidden="true" />
+              {s.mark_all_read}
+            </button>
+          ) : null
+        }
+      />
 
       <div className="chip-row" role="group" aria-label={s.nav_notices}>
         {filterKeys.map((f) => {
@@ -60,10 +72,8 @@ export function NoticesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="fest-card fest-card-muted empty-state">
-          <div className="empty-state-icon">
-            <Megaphone size={20} aria-hidden="true" />
-          </div>
+        <div className="empty-state-flat stack-xs">
+          <Megaphone size={22} aria-hidden="true" />
           <p className="muted-text m-0">{s.notices_publish_soon}</p>
         </div>
       ) : (
@@ -102,9 +112,9 @@ export function NoticesPage() {
                   <div className="row-center">
                     {unread ? <span className="unread-dot" aria-label="Unread" /> : null}
                     {n.pinned ? <span className="pill pill-primary">{s.pinned_badge}</span> : null}
-                    {n.type === 'alert' ? (
-                      <span className="pill pill-alert">{s.alert_badge}</span>
-                    ) : null}
+                    <span className={n.type === 'alert' ? 'pill pill-alert' : 'pill pill-secondary'}>
+                      {noticeTypeLabel(n.type, s)}
+                    </span>
                   </div>
                   <span className="text-xs muted-text">
                     {formatDisplayDate(n.createdAtMillis, s.just_now)}
@@ -134,7 +144,14 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
   if (!notice) {
     return (
       <div className="stack-md">
-        <PageTopBar title={s.nav_notices} backFallback="/notices" />
+        <PageBanner
+          title={s.nav_notices}
+          subtitle={s.notices_banner_sub}
+          image="/images/img_theatre_literary_arts.webp"
+          tone="plum"
+          showBack
+          backFallback="/notices"
+        />
         <div className="fest-card fest-card-pad empty-state">{s.empty_results}</div>
       </div>
     );
@@ -142,7 +159,17 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.nav_notices} backFallback="/notices" />
+      <PageBanner
+        title={notice.title}
+        subtitle={formatDisplayDate(notice.createdAtMillis, s.just_now)}
+        kicker={[notice.pinned ? s.pinned_badge : '', noticeTypeLabel(notice.type, s)]
+          .filter(Boolean)
+          .join(' · ')}
+        image="/images/img_theatre_literary_arts.webp"
+        tone={notice.type === 'alert' ? 'maroon' : notice.type === 'event' ? 'teal' : 'plum'}
+        showBack
+        backFallback="/notices"
+      />
       <article
         className={
           notice.type === 'alert'
@@ -150,16 +177,6 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
             : 'fest-card fest-card-pad stack-sm'
         }
       >
-        <div className="row-between-wrap">
-          <div className="row-center">
-            {notice.pinned ? <span className="pill pill-primary">{s.pinned_badge}</span> : null}
-            {notice.type === 'alert' ? <span className="pill pill-alert">{s.alert_badge}</span> : null}
-          </div>
-          <span className="text-xs muted-text">
-            {formatDisplayDate(notice.createdAtMillis, s.just_now)}
-          </span>
-        </div>
-        <h2 className="m-0 font-display text-xl">{notice.title}</h2>
         <p className="m-0 pre-wrap leading-relaxed prose-measure text-sm">{notice.body}</p>
         {notice.eventId ? (
           <div>

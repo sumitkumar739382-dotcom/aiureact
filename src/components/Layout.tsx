@@ -10,6 +10,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { getActiveNavId } from '../utils/helpers';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
 import { InstallGuideModal } from './ui';
 
@@ -49,15 +50,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const isHome = route.path === '/';
   const isMainTab = MAIN_TAB_PATHS.has(route.path);
+  const activeNavId = getActiveNavId(route.path);
   const readSet = new Set(prefs.readNoticeIds);
   const unreadCount = notices.filter((n) => !readSet.has(n.id)).length;
 
   const mainTabs = [
-    { path: '/', label: s.nav_home, Icon: Home, badge: 0 },
-    { path: '/events', label: s.nav_events, Icon: Calendar, badge: 0 },
-    { path: '/venues', label: s.nav_venues, Icon: Compass, badge: 0 },
-    { path: '/notices', label: s.nav_notices, Icon: Megaphone, badge: unreadCount },
-    { path: '/help', label: s.nav_help, Icon: HelpCircle, badge: 0 },
+    { id: 'home', path: '/', label: s.nav_home, Icon: Home, badge: 0 },
+    { id: 'events', path: '/events', label: s.nav_events, Icon: Calendar, badge: 0 },
+    { id: 'venues', path: '/venues', label: s.nav_venues, Icon: Compass, badge: 0 },
+    { id: 'notices', path: '/notices', label: s.nav_notices, Icon: Megaphone, badge: unreadCount },
+    { id: 'help', path: '/help', label: s.nav_help, Icon: HelpCircle, badge: 0 },
   ];
 
   const showFallback =
@@ -109,56 +111,60 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
 
       <div className="app-shell">
-        {isMainTab ? (
-          <aside className="nav-rail" aria-label="Primary navigation">
-            <button
-              type="button"
-              className="nav-rail-brand"
-              aria-label={s.app_name}
-              onClick={() => navigate('/')}
-            >
-              <img
-                src="/assets/aistudio/launcher_emblem_0a95ae86.jpg"
-                alt={s.app_name}
-                className="nav-rail-brand-img"
-                width={48}
-                height={48}
-              />
-            </button>
-            {mainTabs.map((tab) => {
-              const Icon = tab.Icon;
-              const active = route.path === tab.path;
-              return (
-                <button
-                  key={tab.path}
-                  type="button"
-                  className={active ? 'nav-rail-item active' : 'nav-rail-item'}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => navigate(tab.path)}
-                >
-                  <span className="nav-icon-pill">
-                    <Icon size={20} aria-hidden="true" />
-                    {tab.badge > 0 ? (
-                      <span className="badge-dot" aria-label={`${tab.badge} unread`}>
-                        {tab.badge}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </aside>
-        ) : null}
+        <nav className="nav-rail" aria-label="Primary navigation">
+          <a
+            href="/"
+            className="nav-rail-brand"
+            aria-label={s.app_name}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/');
+            }}
+          >
+            <img
+              src="/images/launcher_emblem.jpg"
+              alt={s.app_name}
+              className="nav-rail-logo-img"
+              width={44}
+              height={44}
+            />
+          </a>
+          {mainTabs.map((tab) => {
+            const Icon = tab.Icon;
+            const active = activeNavId === tab.id;
+            return (
+              <a
+                key={tab.path}
+                href={tab.path}
+                className={active ? 'nav-rail-item active' : 'nav-rail-item'}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(tab.path);
+                }}
+              >
+                <span className="nav-rail-icon">
+                  <Icon size={20} aria-hidden="true" />
+                  {tab.badge > 0 ? (
+                    <span className="badge-dot" aria-label={`${tab.badge} unread`}>
+                      {tab.badge}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="nav-rail-label">{tab.label}</span>
+              </a>
+            );
+          })}
+        </nav>
 
         <div className="main-column">
           <header id="site-header" className="official-page-header">
             {isHome ? (
               <picture className="official-header-picture">
-                <source media="(min-width: 768px)" srcSet="/assets/aistudio/desktop_f9cb57b1.jpg" />
+                <source media="(min-width: 768px)" srcSet="/images/banner-desktop.webp" />
                 <img
                   className="official-header-home"
-                  src="/assets/aistudio/mobile_d495e1e4.jpg"
+                  src="/images/banner-mobile.webp"
                   width={1200}
                   height={800}
                   fetchPriority="high"
@@ -166,10 +172,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 />
               </picture>
             ) : (
-              <a href="/" aria-label={s.nav_home}>
+              <a
+                href="/"
+                className="official-header-slim-wrap"
+                aria-label={s.nav_home}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/');
+                }}
+              >
                 <img
-                  className="official-header-img"
-                  src="/assets/aistudio/official_header_b626c0a2.png"
+                  className="official-header-slim"
+                  src="/images/official_header.png"
                   width={1024}
                   height={197}
                   alt="Kashi Yuva Mahotsav 2027 — AIU 40th Inter-University North Central Zone Youth Festival, Banaras Hindu University"
@@ -196,99 +210,85 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
 
-          <main
-            id="main-content"
-            className={isMainTab ? 'content-container' : 'content-container content-container-subpage'}
-            tabIndex={-1}
-          >
+          <main id="main-content" className="page-content" tabIndex={-1}>
             {children}
           </main>
 
-          <footer className="desktop-skyline-footer" aria-label="Festival skyline footer">
+          <footer id="site-footer" className="site-footer" aria-label="Festival footer">
             <img
-              src="/assets/aistudio/official_footer_4e41f691.png"
+              src="/images/official_footer.png"
               alt="Kashi Yuva Mahotsav 2027 — Varanasi Skyline"
-              className="desktop-skyline-img"
+              className="footer-skyline-img"
               width={1024}
               height={160}
               loading="lazy"
             />
-            <div className="desktop-skyline-rule" />
-            <p className="desktop-skyline-credit">
-              {s.app_name} • Banaras Hindu University • Association of Indian Universities
-            </p>
-          </footer>
-          <div className="footer-copyright-bar desktop-only-footer">
-            <button
-              type="button"
-              className="copyright-footer-btn"
-              onClick={() => setShowCopyright(true)}
-            >
-              © Dean of Students, BHU
-            </button>
-            <div className="footer-aux-links">
-              <a href="/privacy.html" className="text-link">
-                {s.privacy_policy_title}
-              </a>
+            <div className="footer-inner">
               <button
                 type="button"
-                className="btn-link-inline text-link"
-                onClick={() => setConsentModalOpen(true)}
+                className="footer-credit-btn"
+                onClick={() => setShowCopyright(true)}
               >
-                {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
+                © Dean of Students, BHU
               </button>
-              <a href="/about" className="text-link">
-                {s.tile_about}
-              </a>
-              <a href="/help" className="text-link">
-                {s.nav_help}
-              </a>
-              <a href="/admin" className="text-link">
-                {staff ? s.tile_admin : s.staff_login_link}
-              </a>
+              <nav className="footer-links" aria-label="Footer links">
+                <a href="/privacy.html" className="text-link">
+                  {s.privacy_policy_title}
+                </a>
+                <button
+                  type="button"
+                  className="btn-link-inline text-link"
+                  onClick={() => setConsentModalOpen(true)}
+                >
+                  {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
+                </button>
+                <a href="/about" className="text-link">
+                  {s.tile_about}
+                </a>
+                <a href="/help" className="text-link">
+                  {s.nav_help}
+                </a>
+                <a href="/admin" className="text-link">
+                  {staff ? s.tile_admin : s.staff_login_link}
+                </a>
+              </nav>
             </div>
-          </div>
+          </footer>
         </div>
       </div>
 
-      {isMainTab ? (
-        <div className={navHidden ? 'site-dock-wrapper hidden' : 'site-dock-wrapper'}>
-          <div className="mobile-dock-footer">
-            <button
-              type="button"
-              className="copyright-footer-btn"
-              onClick={() => setShowCopyright(true)}
+      <nav
+        id="bottom-dock"
+        className={navHidden ? 'bottom-dock dock-hidden' : 'bottom-dock'}
+        aria-label="Mobile navigation"
+      >
+        {mainTabs.map((tab) => {
+          const Icon = tab.Icon;
+          const active = activeNavId === tab.id;
+          return (
+            <a
+              key={tab.path}
+              href={tab.path}
+              className={active ? 'bottom-dock-item active' : 'bottom-dock-item'}
+              aria-current={active ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(tab.path);
+              }}
             >
-              © Dean of Students, BHU
-            </button>
-          </div>
-          <nav className="site-dock" aria-label="Mobile navigation">
-            {mainTabs.map((tab) => {
-              const Icon = tab.Icon;
-              const active = route.path === tab.path;
-              return (
-                <button
-                  key={tab.path}
-                  type="button"
-                  className={active ? 'site-dock-btn active' : 'site-dock-btn'}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => navigate(tab.path)}
-                >
-                  <span className="nav-icon-pill">
-                    <Icon size={20} aria-hidden="true" />
-                    {tab.badge > 0 ? (
-                      <span className="badge-dot" aria-label={`${tab.badge} unread`}>
-                        {tab.badge}
-                      </span>
-                    ) : null}
+              <span className="bottom-dock-icon">
+                <Icon size={20} aria-hidden="true" />
+                {tab.badge > 0 ? (
+                  <span className="badge-dot" aria-label={`${tab.badge} unread`}>
+                    {tab.badge}
                   </span>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      ) : null}
+                ) : null}
+              </span>
+              <span className="bottom-dock-label">{tab.label}</span>
+            </a>
+          );
+        })}
+      </nav>
 
       {showCopyright ? (
         <div
@@ -304,7 +304,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               © 2026–2027 Office of the Dean of Students, Banaras Hindu University (BHU), Varanasi.
               Official portal for Kashi Yuva Mahotsav 2027 — AIU&apos;s 40th Inter-University North Central Zone Youth Festival.
             </p>
-            <div className="footer-aux-links">
+            <div className="footer-links">
               <a href="/privacy.html" className="text-link">
                 {s.privacy_policy_title}
               </a>
@@ -330,7 +330,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className="btn btn-primary"
               onClick={() => setShowCopyright(false)}
             >
-              Close
+              {s.close_button}
             </button>
           </div>
         </div>
@@ -338,7 +338,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {toast ? (
         <div
-          className={`snackbar-toast snackbar-toast-${toast.variant}`}
+          className={`toast toast-${toast.variant}`}
           role="status"
           aria-live="polite"
         >

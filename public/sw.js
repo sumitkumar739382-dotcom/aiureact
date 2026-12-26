@@ -1,7 +1,7 @@
 /* Service Worker for Kashi Yuva Mahotsav 2027 — Consent-aware Offline-first PWA */
-const SHELL_CACHE = 'kym-2027-v28';
-const DATA_CACHE = 'kym-2027-data-v2';
-const IMG_CACHE = 'kym-2027-img-v2';
+const SHELL_CACHE = 'kym-2027-v33';
+const DATA_CACHE = 'kym-2027-data-v3';
+const IMG_CACHE = 'kym-2027-img-v3';
 const MAX_IMG_ENTRIES = 100;
 const MAX_DATA_ENTRIES = 60;
 
@@ -14,18 +14,39 @@ const PRECACHE_URLS = [
   '/offline.html',
   '/404.html',
   '/privacy.html',
+  '/favicon.ico',
   '/manifest.webmanifest',
   '/css/fonts.css',
-  '/assets/aistudio/desktop_f9cb57b1.jpg',
-  '/assets/aistudio/mobile_d495e1e4.jpg',
-  '/assets/aistudio/official_header_b626c0a2.png',
-  '/assets/aistudio/official_footer_4e41f691.png',
-  '/assets/aistudio/launcher_emblem_0a95ae86.jpg',
-  '/assets/aistudio/venue_swatantrata_bhawan_29e4f8f8.jpg',
-  '/assets/aistudio/venue_k_n_udupa_c11a1bd0.webp',
-  '/assets/aistudio/venue_onkar_nath_21bf79da.jpg',
-  '/assets/aistudio/venue_faculty_of_law_05ff92e3.jpg',
-  '/assets/aistudio/venue_visual_arts_4c8a5e18.jpg',
+  '/css/style.css',
+  '/images/banner-desktop.webp',
+  '/images/banner-mobile.webp',
+  '/images/official_header.png',
+  '/images/official_footer.png',
+  '/images/launcher_emblem.jpg',
+  '/images/img_bhu_hero_banner.webp',
+  '/images/img_cultural_music_dance.webp',
+  '/images/img_theatre_literary_arts.webp',
+  '/images/venues/venue_swatantrata_bhawan.jpg',
+  '/images/venues/venue_k_n_udupa.webp',
+  '/images/venues/venue_onkar_nath.jpg',
+  '/images/venues/venue_faculty_of_law.jpg',
+  '/images/venues/venue_visual_arts.jpg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-512-maskable.png',
+  '/icons/apple-touch-icon.png',
+  '/fonts/noto-sans-devanagari-devanagari-400.woff2',
+  '/fonts/noto-sans-devanagari-devanagari-600.woff2',
+  '/fonts/noto-sans-devanagari-devanagari-700.woff2',
+  '/fonts/noto-sans-devanagari-latin-400.woff2',
+  '/fonts/noto-sans-devanagari-latin-600.woff2',
+  '/fonts/noto-sans-devanagari-latin-700.woff2',
+  '/fonts/playfair-display-latin-600.woff2',
+  '/fonts/playfair-display-latin-700.woff2',
+  '/fonts/plus-jakarta-sans-latin-400.woff2',
+  '/fonts/plus-jakarta-sans-latin-500.woff2',
+  '/fonts/plus-jakarta-sans-latin-600.woff2',
+  '/fonts/plus-jakarta-sans-latin-700.woff2',
 ];
 
 const PUBLIC_SUPABASE_TABLES = [
@@ -53,6 +74,7 @@ function isNeverCache(req, url) {
   if (url.pathname.includes('/storage/v1/object/sign/')) return true;
   if (url.hostname === 'challenges.cloudflare.com') return true;
   if (url.hostname === 'script.google.com' || url.hostname === 'script.googleusercontent.com') return true;
+  if (url.hostname === 'www.youtube-nocookie.com' || url.hostname === 'www.youtube.com') return true;
   return false;
 }
 

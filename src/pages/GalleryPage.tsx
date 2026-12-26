@@ -5,7 +5,7 @@ import { resolveGalleryImage } from '../data/staticContent';
 import { fetchDriveImages, getCachedDriveImages } from '../services/api';
 import type { GalleryItem } from '../types';
 import { getDriveThumbnailUrl } from '../utils/helpers';
-import { LightboxModal, PageTopBar, ResilientImg } from '../components/ui';
+import { LightboxModal, PageBanner, ResilientImg } from '../components/ui';
 
 export function GalleryPage() {
   const { s, gallery, driveUrl, prefs, filters, setFilters } = useApp();
@@ -73,7 +73,13 @@ export function GalleryPage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.gallery_title} backFallback="/" />
+      <PageBanner
+        title={s.gallery_title}
+        subtitle={s.gallery_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_cultural_music_dance.webp"
+        tone="teal"
+      />
 
       {driveUrl && driveLoading ? (
         <p className="m-0 text-sm muted-text" aria-live="polite">

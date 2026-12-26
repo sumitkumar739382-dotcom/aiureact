@@ -10,7 +10,7 @@ import {
 } from '../services/api';
 import type { LostFoundItem } from '../types';
 import { RoleGuard, formatIsoDate } from '../utils/helpers';
-import { LightboxModal, Modal, PageTopBar, ResilientImg } from '../components/ui';
+import { LightboxModal, Modal, PageBanner, ResilientImg } from '../components/ui';
 
 interface TurnstileApi {
   render: (
@@ -284,8 +284,14 @@ export function LostFoundPage() {
 
   return (
     <div className="stack-md">
-      <div className="row-between-wrap">
-        <PageTopBar title={s.lost_found_title} showBack={false} />
+      <PageBanner
+        title={s.lost_found_title}
+        subtitle={s.lost_found_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_theatre_literary_arts.webp"
+        tone="maroon"
+      />
+      <div className="row-wrap">
         <div className="row-wrap">
           {endpoint ? (
             <button

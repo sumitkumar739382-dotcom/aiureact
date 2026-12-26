@@ -3,7 +3,7 @@ import { Mail, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { OFFICIAL_MESSAGES } from '../data/staticContent';
 import { safeMailtoHref } from '../utils/helpers';
-import { InfoLine, PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
+import { InfoLine, PageBanner, ResilientImg, SectionHeader } from '../components/ui';
 
 export function MessagesPage() {
   const { s } = useApp();
@@ -20,7 +20,13 @@ export function MessagesPage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.messages_title} backFallback="/" />
+      <PageBanner
+        title={s.messages_title}
+        subtitle={s.messages_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_bhu_hero_banner.webp"
+        tone="indigo"
+      />
       <SectionHeader title={s.dignitary_messages_heading} count={String(OFFICIAL_MESSAGES.length)} />
 
       <div className="stack-sm">
@@ -93,7 +99,13 @@ export function CommitteePage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.committee_title} backFallback="/" />
+      <PageBanner
+        title={s.committee_title}
+        subtitle={s.committee_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_bhu_hero_banner.webp"
+        tone="violet"
+      />
 
       <div className="search-box">
         <label htmlFor="committee-search" className="sr-only">
@@ -183,7 +195,13 @@ export function RulesInfoPage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.rules_info_title} backFallback="/" />
+      <PageBanner
+        title={s.rules_info_title}
+        subtitle={s.rules_info_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_theatre_literary_arts.webp"
+        tone="saffron"
+      />
 
       <section className="fest-card fest-card-primary fest-card-pad stack-sm">
         <SectionHeader title="Cultural Procession" />
@@ -289,7 +307,13 @@ export function AboutPage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.about_festival_title} backFallback="/" />
+      <PageBanner
+        title={s.about_festival_title}
+        subtitle={s.about_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_bhu_hero_banner.webp"
+        tone="rani"
+      />
 
       <section className="fest-card fest-card-primary fest-card-pad stack-sm">
         <SectionHeader title={fest.brandName || s.welcome_title} />
@@ -380,7 +404,14 @@ export function PrivacyPage() {
   const { s } = useApp();
   return (
     <div className="stack-md">
-      <PageTopBar title={s.privacy_policy_title} backFallback="/" />
+      <PageBanner
+        title={s.privacy_policy_title}
+        subtitle={s.date_pill}
+        image="/images/img_bhu_hero_banner.webp"
+        tone="indigo"
+        showBack
+        backFallback="/"
+      />
       <article className="fest-card fest-card-pad stack-sm prose-measure">
         <p className="m-0 text-sm leading-relaxed">
           Kashi Yuva Mahotsav 2027 stores your language preference, saved schedule, read notices, and selected contingent only in your browser&apos;s local storage.

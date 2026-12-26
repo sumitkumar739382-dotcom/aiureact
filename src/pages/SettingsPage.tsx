@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { formatBytes } from '../services/storageConsent';
 import { downloadEventIcs } from '../utils/helpers';
-import { InstallCard, Modal, PageTopBar, SectionHeader } from '../components/ui';
+import { InstallCard, Modal, PageBanner, SectionHeader } from '../components/ui';
 
 export function SettingsPage() {
   const {
@@ -44,7 +44,13 @@ export function SettingsPage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.settings_title} backFallback="/" />
+      <PageBanner
+        title={s.settings_title}
+        subtitle={s.settings_banner_sub}
+        kicker={s.date_pill}
+        image="/images/img_cultural_music_dance.webp"
+        tone="ganga"
+      />
 
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title={s.my_schedule_title} count={String(savedEvents.length)} />

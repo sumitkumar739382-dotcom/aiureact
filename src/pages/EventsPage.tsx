@@ -9,7 +9,7 @@ import {
   isCompetitionEvent,
   safeTelHref,
 } from '../utils/helpers';
-import { CategoryBadge, InfoLine, PageTopBar, SectionHeader } from '../components/ui';
+import { CategoryBadge, InfoLine, PageBanner, SectionHeader } from '../components/ui';
 
 export function EventsPage() {
   const { s, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate } = useApp();
@@ -42,7 +42,13 @@ export function EventsPage() {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.nav_events} showBack={false} />
+      <PageBanner
+        title={s.nav_events}
+        subtitle={s.events_banner_sub}
+        kicker={`${events.length} ${s.events_count_suffix} · ${s.date_pill}`}
+        image="/images/img_cultural_music_dance.webp"
+        tone="violet"
+      />
 
       <div className="events-layout">
         <aside className="events-layout-sidebar fest-card fest-card-pad stack-md">
@@ -214,7 +220,14 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
   if (!ev) {
     return (
       <div className="stack-md">
-        <PageTopBar title={s.nav_events} backFallback="/events" />
+        <PageBanner
+          title={s.nav_events}
+          subtitle={s.events_banner_sub}
+          image="/images/img_cultural_music_dance.webp"
+          tone="violet"
+          showBack
+          backFallback="/events"
+        />
         <div className="fest-card fest-card-pad empty-state">{s.empty_results}</div>
       </div>
     );
@@ -238,13 +251,21 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.nav_events} backFallback="/events" />
+      <PageBanner
+        title={prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title}
+        subtitle={ev.hindiName && prefs.lang !== 'hi' ? ev.hindiName : schedulePill}
+        kicker={[catLabel, durationPill].filter(Boolean).join(' · ')}
+        image="/images/img_cultural_music_dance.webp"
+        tone="violet"
+        showBack
+        backFallback="/events"
+      />
 
       <section className="fest-card fest-card-primary fest-card-pad stack-sm">
         <div className="chip-row">
           <CategoryBadge category={ev.category} label={catLabel} />
           <span className="pill pill-primary">{schedulePill}</span>
-          <span className="pill pill-neutral">{durationPill}</span>
+          <span className="pill pill-secondary">{durationPill}</span>
         </div>
 
         <h2 className="m-0 font-display text-xl">

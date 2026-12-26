@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { KeyRound, LogOut, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
+import { Check, ExternalLink, KeyRound, LogOut, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
 import {
   getLockoutState,
   recordFailedLogin,
@@ -22,16 +22,23 @@ import {
   adminSaveContact,
   adminSaveDriveUrl,
   adminSaveEvent,
+  adminSaveYouTubeLiveUrl,
   adminUpdateLostFoundStatus,
   adminUpdateNotice,
+  adminUpdateStaffAccount,
   adminUpdateVenueStatus,
+  approveDriveItem,
   changeOwnStaffPassword,
+  deleteDriveItem,
   deleteGalleryImage,
   isSupabaseConfigured,
+  listAdminDrive,
   signInStaff,
   translateSupabaseError,
   uploadGalleryImage,
+  uploadGalleryToDrive,
   type AuditLogRow,
+  type DriveImageItem,
   type StaffAccountRow,
   type StaffLostFoundItem,
 } from '../services/api';
@@ -39,10 +46,12 @@ import type { GalleryItem, Notice, StaffRole } from '../types';
 import {
   EVENT_CATEGORIES,
   RoleGuard,
+  extractYouTubeVideoId,
   formatDisplayDate,
   formatIsoDate,
   isStrongStaffPassword,
   safeTelHref,
+  youtubeWatchUrl,
 } from '../utils/helpers';
 import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
 
@@ -72,6 +81,8 @@ export function AdminPage() {
     venues,
     emergencyContacts,
     driveUrl,
+    youtubeLiveUrl,
+    setYoutubeLiveUrl,
     refreshRemoteData,
     showToast,
     prefs,
@@ -129,23 +140,32 @@ export function AdminPage() {
   const [evCoordPhone, setEvCoordPhone] = useState('');
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
-  // Gallery upload form
+  // Gallery upload form & Drive moderation
   const [galFile, setGalFile] = useState<File | null>(null);
   const [galDay, setGalDay] = useState(1);
   const [galCaption, setGalCaption] = useState('');
   const [galEventId, setGalEventId] = useState('');
   const [galUploading, setGalUploading] = useState(false);
+  const [galUploadToDrive, setGalUploadToDrive] = useState(false);
+  const [driveAdminItems, setDriveAdminItems] = useState<DriveImageItem[]>([]);
+  const [driveAdminLoading, setDriveAdminLoading] = useState(false);
 
-  // Contacts & Drive URL form
+  // Contacts, Drive URL & YouTube Live form
   const [contactId, setContactId] = useState('');
   const [contactLabel, setContactLabel] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [contactPos, setContactPos] = useState(1);
   const [driveUrlInput, setDriveUrlInput] = useState(driveUrl);
+  const [youtubeLiveInput, setYoutubeLiveInput] = useState(youtubeLiveUrl);
+  const [savingLiveUrl, setSavingLiveUrl] = useState(false);
 
   useEffect(() => {
     setDriveUrlInput(driveUrl);
   }, [driveUrl]);
+
+  useEffect(() => {
+    setYoutubeLiveInput(youtubeLiveUrl);
+  }, [youtubeLiveUrl]);
 
   // Staff create/reset forms
   const [newStaffUserId, setNewStaffUserId] = useState('');
@@ -173,6 +193,19 @@ export function AdminPage() {
         } else if (tab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled)) {
           const rows = await adminFetchGalleryRows(accessToken);
           setGalleryRows(rows);
+          if (driveUrl) {
+            setDriveAdminLoading(true);
+            try {
+              const items = await listAdminDrive(driveUrl, 'gallery');
+              setDriveAdminItems(items);
+            } catch {
+              setDriveAdminItems([]);
+            } finally {
+              setDriveAdminLoading(false);
+            }
+          } else {
+            setDriveAdminItems([]);
+          }
         } else if (tab === 'staff' && RoleGuard.canManageStaff(staff.role, staff.disabled)) {
           const rows = await adminFetchStaff(accessToken);
           setStaffRows(rows);
@@ -186,7 +219,7 @@ export function AdminPage() {
         setLoadingTab(false);
       }
     },
-    [accessToken, staff, handleErr],
+    [accessToken, staff, driveUrl, handleErr],
   );
 
   useEffect(() => {
@@ -228,7 +261,7 @@ export function AdminPage() {
     if (!accessToken || !staff) return;
     setPwError('');
     if (!isStrongStaffPassword(newOwnPw)) {
-      setPwError('Password must be at least 12 characters with letters and numbers.');
+      setPwError('Password must be at least 8 characters with letters and numbers.');
       return;
     }
     if (newOwnPw !== confirmOwnPw) {
@@ -272,7 +305,7 @@ export function AdminPage() {
         <form className="fest-card fest-card-pad stack-sm" onSubmit={handleLogin}>
           <div className="row-center">
             <img
-              src="/assets/aistudio/launcher_emblem_0a95ae86.jpg"
+              src="/images/launcher_emblem.jpg"
               alt={s.app_name}
               className="admin-login-logo"
               width={44}
@@ -337,7 +370,7 @@ export function AdminPage() {
         <PageTopBar title="Change Temporary Password" />
         <form className="fest-card fest-card-pad stack-sm" onSubmit={handleChangeOwnPassword}>
           <p className="m-0 text-sm muted-text">
-            For security, you must set a new password before accessing the staff portal (minimum 12 characters, including letters and numbers).
+            For security, you must set a new password before accessing the staff portal (minimum 8 characters, including letters and numbers).
           </p>
           <div className="field-group">
             <label htmlFor="force-new-pw" className="field-label">
@@ -477,10 +510,21 @@ export function AdminPage() {
         caption: galCaption,
         eventId: galEventId || null,
       });
+      if (galUploadToDrive && driveUrl) {
+        await uploadGalleryToDrive(driveUrl, galFile, {
+          day: galDay,
+          caption: galCaption,
+        });
+      }
       setGalFile(null);
       setGalCaption('');
       setGalEventId('');
-      showToast('Photo uploaded to gallery.', 'success');
+      showToast(
+        galUploadToDrive && driveUrl
+          ? 'Photo uploaded to gallery & Drive.'
+          : 'Photo uploaded to gallery.',
+        'success',
+      );
       await loadTabData('gallery');
       await refreshRemoteData();
     } catch (err) {
@@ -493,7 +537,11 @@ export function AdminPage() {
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isStrongStaffPassword(newStaffPassword)) {
-      showToast('Staff password must be 12+ chars with letters and numbers.', 'warning');
+      showToast('Staff password must be 8+ chars with letters and numbers.', 'warning');
+      return;
+    }
+    if (newStaffRole === 'volunteer' && staffRows.some((r) => r.role === 'volunteer')) {
+      showToast('Only one shared volunteer account is allowed.', 'error');
       return;
     }
     try {
@@ -517,7 +565,7 @@ export function AdminPage() {
     e.preventDefault();
     if (!resetTargetId) return;
     if (!isStrongStaffPassword(resetPwValue)) {
-      showToast('Password must be 12+ chars with letters and numbers.', 'warning');
+      showToast('Password must be 8+ chars with letters and numbers.', 'warning');
       return;
     }
     try {
@@ -575,7 +623,7 @@ export function AdminPage() {
           <h2 className="card-heading m-0">Change Your Password</h2>
           <div className="field-group">
             <label htmlFor="own-new-pw" className="field-label">
-              New Password (12+ chars, letters &amp; numbers)
+              New Password (8+ chars, letters &amp; numbers)
             </label>
             <input
               id="own-new-pw"
@@ -994,11 +1042,97 @@ export function AdminPage() {
                 required
               />
             </div>
+            {driveUrl ? (
+              <label className="row-center gap-xs text-sm">
+                <input
+                  type="checkbox"
+                  checked={galUploadToDrive}
+                  onChange={(e) => setGalUploadToDrive(e.target.checked)}
+                />
+                Also upload to Google Drive gallery
+              </label>
+            ) : null}
             <button type="submit" className="btn btn-primary btn-sm" disabled={galUploading}>
               <Upload size={14} aria-hidden="true" />
               {galUploading ? 'Uploading…' : 'Upload Photo'}
             </button>
           </form>
+
+          {driveUrl ? (
+            <section className="fest-card fest-card-pad stack-sm">
+              <div className="row-between-wrap">
+                <SectionHeader title="Google Drive Moderation Queue" count={String(driveAdminItems.length)} />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={driveAdminLoading}
+                  onClick={() => loadTabData('gallery')}
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  Refresh Drive
+                </button>
+              </div>
+              {driveAdminLoading ? (
+                <p className="text-sm muted-text m-0">Loading Drive items…</p>
+              ) : driveAdminItems.length === 0 ? (
+                <p className="text-sm muted-text m-0">No items in the Drive moderation queue.</p>
+              ) : (
+                <div className="gallery-grid">
+                  {driveAdminItems.map((item) => (
+                    <article key={item.fileId} className="fest-card gallery-card">
+                      {item.imageUrl ? (
+                        <ResilientImg
+                          src={item.imageUrl}
+                          alt={item.caption || item.name}
+                          className="admin-photo-thumb"
+                        />
+                      ) : null}
+                      <div className="fest-card-pad stack-xs">
+                        <span className="pill pill-primary">Day {item.day}</span>
+                        <div className="text-sm font-semibold">{item.caption || item.name}</div>
+                        <div className="row-wrap">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={async () => {
+                              try {
+                                await approveDriveItem(driveUrl, item.fileId);
+                                showToast('Drive photo approved.', 'success');
+                                await loadTabData('gallery');
+                              } catch (err) {
+                                handleErr(err);
+                              }
+                            }}
+                          >
+                            <Check size={14} aria-hidden="true" />
+                            Approve
+                          </button>
+                          {canDeleteGallery ? (
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={async () => {
+                                try {
+                                  await deleteDriveItem(driveUrl, item.fileId);
+                                  showToast('Drive photo deleted.', 'success');
+                                  await loadTabData('gallery');
+                                } catch (err) {
+                                  handleErr(err);
+                                }
+                              }}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                              Delete
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : null}
 
           <div className="gallery-grid">
             {galleryRows.map((g) => (
@@ -1115,6 +1249,83 @@ export function AdminPage() {
       {/* CONTACTS & DRIVE CONFIG TAB (super_admin only) */}
       {activeTab === 'contacts' && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
         <div className="stack-md">
+          <form
+            className="fest-card fest-card-pad stack-sm"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const trimmed = youtubeLiveInput.trim();
+              if (trimmed && !extractYouTubeVideoId(trimmed)) {
+                showToast('Enter a valid YouTube live or video link (youtube.com/live/..., watch?v=..., or youtu.be/...).', 'warning');
+                return;
+              }
+              setSavingLiveUrl(true);
+              try {
+                await adminSaveYouTubeLiveUrl(accessToken, trimmed);
+                setYoutubeLiveUrl(trimmed);
+                showToast(trimmed ? 'YouTube Live stream link saved.' : 'YouTube Live stream turned off.', 'success');
+                await refreshRemoteData();
+              } catch (err) {
+                handleErr(err);
+              } finally {
+                setSavingLiveUrl(false);
+              }
+            }}
+          >
+            <div className="row-between-wrap">
+              <SectionHeader title="Home Page YouTube Live Stream" />
+              <span className={youtubeWatchUrl(youtubeLiveUrl) ? 'pill pill-primary' : 'pill pill-secondary'}>
+                {youtubeWatchUrl(youtubeLiveUrl) ? 'Live on Home' : 'Off'}
+              </span>
+            </div>
+            <p className="text-xs muted-text m-0">
+              Paste a YouTube Live or video link to show a live player banner on the home page. Leave empty or click Turn Off to hide it.
+            </p>
+            <input
+              type="url"
+              className="input-field"
+              placeholder="https://www.youtube.com/live/VIDEO_ID or https://youtu.be/VIDEO_ID"
+              value={youtubeLiveInput}
+              onChange={(e) => setYoutubeLiveInput(e.target.value)}
+            />
+            <div className="row-wrap">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingLiveUrl}>
+                {savingLiveUrl ? 'Saving…' : 'Save Stream Link'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={savingLiveUrl || !youtubeLiveUrl}
+                onClick={async () => {
+                  setSavingLiveUrl(true);
+                  try {
+                    await adminSaveYouTubeLiveUrl(accessToken, '');
+                    setYoutubeLiveUrl('');
+                    setYoutubeLiveInput('');
+                    showToast('YouTube Live stream turned off.', 'success');
+                    await refreshRemoteData();
+                  } catch (err) {
+                    handleErr(err);
+                  } finally {
+                    setSavingLiveUrl(false);
+                  }
+                }}
+              >
+                Turn Off / Clear
+              </button>
+              {youtubeWatchUrl(youtubeLiveUrl) ? (
+                <a
+                  href={youtubeWatchUrl(youtubeLiveUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  Open on YouTube
+                </a>
+              ) : null}
+            </div>
+          </form>
+
           <form
             className="fest-card fest-card-pad stack-sm"
             onSubmit={async (e) => {
@@ -1249,7 +1460,8 @@ export function AdminPage() {
                 type="password"
                 className="input-field flex-1"
                 autoComplete="new-password"
-                placeholder="Temporary password (12+ chars)"
+                placeholder="Min 8 chars, letters + digits"
+                minLength={8}
                 value={newStaffPassword}
                 onChange={(e) => setNewStaffPassword(e.target.value)}
                 required
@@ -1276,7 +1488,8 @@ export function AdminPage() {
                 type="password"
                 className="input-field"
                 autoComplete="new-password"
-                placeholder="New password (12+ chars, letters & numbers)"
+                placeholder="New password (8+ chars, letters & numbers)"
+                minLength={8}
                 value={resetPwValue}
                 onChange={(e) => setResetPwValue(e.target.value)}
                 required
@@ -1319,6 +1532,27 @@ export function AdminPage() {
                     <td>{row.disabled ? 'Disabled' : 'Active'}</td>
                     <td>
                       <div className="row-wrap">
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          disabled={row.id === staff.id}
+                          onClick={async () => {
+                            try {
+                              await adminUpdateStaffAccount(accessToken, row.id, {
+                                disabled: !row.disabled,
+                              });
+                              showToast(
+                                row.disabled ? 'Account enabled.' : 'Account disabled.',
+                                'success',
+                              );
+                              await loadTabData('staff');
+                            } catch (err) {
+                              handleErr(err);
+                            }
+                          }}
+                        >
+                          {row.disabled ? 'Enable' : 'Disable'}
+                        </button>
                         <button
                           type="button"
                           className="btn btn-outline btn-sm"

@@ -21,7 +21,7 @@ import type {
   Venue,
   VenueDirection,
 } from '../types';
-import { safeHttpsUrl, sortEvents } from '../utils/helpers';
+import { safeAppsScriptUrl, safeHttpsUrl, sortEvents } from '../utils/helpers';
 import { isOfflineCacheAllowed } from './storageConsent';
 
 export interface StoredSession {
@@ -78,12 +78,15 @@ export interface PublicDataBundle {
   gallery: GalleryItem[];
   officialContent: OfficialContent;
   driveUploadUrl: string;
+  youtubeLiveUrl: string;
   source: 'supabase' | 'bundled';
 }
 
 const SESSION_KEY = 'kym_2027_staff_session';
 const SESSION_INACTIVITY_MS = 12 * 60 * 60 * 1000; // 12 hours
 const DRIVE_CACHE_PREFIX = 'kym_2027_drive_cache_';
+const MAX_DIMENSION_PX = 1600;
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
 // In-memory primary token cache so active requests avoid unnecessary storage reads
 let memorySession: StoredSession | null = null;
@@ -103,10 +106,7 @@ export function getLostFoundEndpoint(): string {
 
 export function getEffectiveDriveUrl(appConfigDriveUrl?: string): string {
   const candidate = String(appConfigDriveUrl || DRIVE_UPLOAD_URL || '').trim();
-  const safe = safeHttpsUrl(candidate);
-  if (!safe) return '';
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//i.test(safe)) return '';
-  return safe;
+  return safeAppsScriptUrl(candidate);
 }
 
 export function notifyServiceWorkerClearDataCache(): void {
@@ -271,7 +271,12 @@ async function supabaseFetch<T>(
     headers?: Record<string, string>;
   },
 ): Promise<T> {
-  const headers = buildHeaders(options?.accessToken, {
+  let tokenToUse = options?.accessToken;
+  if (tokenToUse) {
+    const valid = await getValidAccessToken().catch(() => '');
+    if (valid) tokenToUse = valid;
+  }
+  const headers = buildHeaders(tokenToUse, {
     ...(options?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...(options?.headers || {}),
   });
@@ -423,6 +428,7 @@ export function loadBundledData(): PublicDataBundle {
     gallery: rawGallery,
     officialContent: official,
     driveUploadUrl: DRIVE_UPLOAD_URL,
+    youtubeLiveUrl: '',
     source: 'bundled',
   };
 }
@@ -503,14 +509,18 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
   );
 
   let driveUploadUrl = DRIVE_UPLOAD_URL;
+  let youtubeLiveUrl = '';
   for (const cfg of configRes || []) {
-    if (String(cfg.key) === 'drive_upload_url') {
-      const val = cfg.value as { url?: string } | string | null;
-      if (typeof val === 'string' && val.trim()) driveUploadUrl = val.trim();
-      else if (val && typeof val === 'object' && typeof val.url === 'string' && val.url.trim()) {
-        driveUploadUrl = val.url.trim();
-      }
-    }
+    const key = String(cfg.key);
+    const val = cfg.value as { url?: string } | string | null;
+    const strVal =
+      typeof val === 'string'
+        ? val.trim()
+        : val && typeof val === 'object' && typeof val.url === 'string'
+          ? val.url.trim()
+          : '';
+    if (key === 'drive_upload_url' && strVal) driveUploadUrl = strVal;
+    if (key === 'youtube_live_url') youtubeLiveUrl = strVal;
   }
 
   return {
@@ -523,6 +533,7 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     gallery: (galleryRes || []).length > 0 ? galleryRes.map(mapGalleryRow) : bundled.gallery,
     officialContent: bundled.officialContent,
     driveUploadUrl,
+    youtubeLiveUrl,
     source: 'supabase',
   };
 }
@@ -622,10 +633,14 @@ export async function submitLostFoundReport(
   fd.append('reporter_phone', payload.reporterPhone);
   fd.append('cf-turnstile-response', turnstileToken);
   if (file) {
-    fd.append('photo', file, file.name);
+    const { blob, ext } = await compressImageToBlob(file);
+    fd.append('photo', blob, `photo.${ext}`);
   }
   const res = await fetch(endpoint, {
     method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+    },
     body: fd,
   });
   if (!res.ok) {
@@ -677,12 +692,74 @@ export async function signInStaff(userIdInput: string, password: string): Promis
   return { session, profile };
 }
 
+export async function refreshStaffToken(refreshToken: string): Promise<StoredSession> {
+  if (!isSupabaseConfigured() || !refreshToken) {
+    throw new Error('No refresh token available.');
+  }
+  const cur = readStoredSession();
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  if (!res.ok) {
+    clearStoredSession();
+    throw new ApiError('Session expired.', { status: res.status });
+  }
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    expires_at?: number;
+    user?: { id?: string; email?: string };
+  };
+  if (!data.access_token) {
+    clearStoredSession();
+    throw new ApiError('Session expired.', { status: 401 });
+  }
+  const expiresAtMs = data.expires_at
+    ? data.expires_at * 1000
+    : Date.now() + Number(data.expires_in || 3600) * 1000;
+  const session: StoredSession = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || refreshToken,
+    userId: data.user?.id || cur?.userId || '',
+    email: data.user?.email || cur?.email || '',
+    expiresAt: expiresAtMs,
+    lastActivityAt: cur?.lastActivityAt || Date.now(),
+  };
+  saveStoredSession(session);
+  return session;
+}
+
+export async function getValidAccessToken(): Promise<string> {
+  const session = readStoredSession();
+  if (!session) return '';
+  if (session.expiresAt && session.expiresAt - 60 * 1000 > Date.now()) {
+    return session.accessToken;
+  }
+  if (!session.refreshToken) {
+    return session.expiresAt && session.expiresAt <= Date.now() ? '' : session.accessToken;
+  }
+  try {
+    const refreshed = await refreshStaffToken(session.refreshToken);
+    return refreshed.accessToken;
+  } catch {
+    clearStoredSession();
+    return '';
+  }
+}
+
 export async function signOutStaff(accessToken?: string): Promise<void> {
-  if (accessToken && isSupabaseConfigured()) {
+  const token = accessToken || (await getValidAccessToken().catch(() => ''));
+  if (token && isSupabaseConfigured()) {
     try {
       await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
         method: 'POST',
-        headers: buildHeaders(accessToken),
+        headers: buildHeaders(token),
       });
     } catch {
       // ignore network failure on sign out
@@ -750,24 +827,81 @@ export async function deleteStorageObject(
   }
 }
 
+export async function compressImageToBlob(
+  file: File,
+): Promise<{ blob: Blob; mimeType: string; ext: string }> {
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!file || !file.type || !allowed.includes(file.type.toLowerCase())) {
+    throw new Error('Please choose a valid image file (JPEG, PNG, or WebP).');
+  }
+  const objUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Could not read the selected image file.'));
+      i.src = objUrl;
+    });
+    const maxDim = Math.max(img.naturalWidth || 1, img.naturalHeight || 1);
+    const scale = Math.min(1, MAX_DIMENSION_PX / maxDim);
+    const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Image compression is not available in this browser.');
+    ctx.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Failed to encode image.'))),
+        'image/jpeg',
+        0.8,
+      );
+    });
+    if (blob.size > MAX_UPLOAD_BYTES) {
+      throw new Error('Image is still larger than 2 MB after compression. Please pick a smaller image.');
+    }
+    return { blob, mimeType: 'image/jpeg', ext: 'jpg' };
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+
+export async function prepareImageForUpload(file: File): Promise<string> {
+  const { blob } = await compressImageToBlob(file);
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const str = String(reader.result || '');
+      const comma = str.indexOf(',');
+      resolve(comma >= 0 ? str.slice(comma + 1) : str);
+    };
+    reader.onerror = () => reject(new Error('Failed to read compressed image.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export async function uploadGalleryImage(
   accessToken: string,
   file: File,
   meta: { day: number; caption: string; eventId?: string | null },
 ): Promise<void> {
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const token = (await getValidAccessToken().catch(() => '')) || accessToken;
+  const safeDay = Math.min(5, Math.max(1, Number(meta.day || 1)));
+  const { blob, mimeType, ext } = await compressImageToBlob(file);
   const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${ext}`;
-  const storagePath = `day-${meta.day}/${safeName}`;
+  const storagePath = `day-${safeDay}/${safeName}`;
 
   const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/gallery/${storagePath}`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': file.type || 'image/jpeg',
+      Authorization: `Bearer ${token}`,
+      'Content-Type': mimeType,
       'x-upsert': 'false',
     },
-    body: file,
+    body: blob,
   });
   if (!uploadRes.ok) {
     throw await parseErrorResponse(uploadRes);
@@ -777,19 +911,110 @@ export async function uploadGalleryImage(
   try {
     await supabaseFetch('/rest/v1/gallery_images', {
       method: 'POST',
-      accessToken,
+      accessToken: token,
       body: {
         storage_path: storagePath,
         image_url: publicUrl,
-        day: meta.day,
-        caption: meta.caption.trim() || null,
+        day: safeDay,
+        caption: meta.caption.trim().slice(0, 120) || null,
         event_id: meta.eventId || null,
       },
     });
   } catch (err) {
     // Clean up orphaned upload when DB insert fails
-    await deleteStorageObject(accessToken, 'gallery', storagePath);
+    await deleteStorageObject(token, 'gallery', storagePath);
     throw err;
+  }
+}
+
+export async function uploadGalleryToDrive(
+  webAppUrl: string,
+  file: File,
+  opts: { day: number; caption: string; featured?: boolean },
+): Promise<Record<string, unknown>> {
+  const url = safeAppsScriptUrl(webAppUrl);
+  if (!url) throw new Error('Google Drive URL is not configured.');
+  const token = await getValidAccessToken();
+  if (!token) throw new ApiError('Unauthorized', { status: 401 });
+  const base64 = await prepareImageForUpload(file);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'upload_gallery',
+      token,
+      base64,
+      day: Math.min(5, Math.max(1, Number(opts.day || 1))),
+      caption: String(opts.caption || '').trim().slice(0, 120),
+      featured: Boolean(opts.featured),
+    }),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok || json.ok === false) {
+    throw new Error(String(json.error || 'Upload failed.'));
+  }
+  return json;
+}
+
+export async function listAdminDrive(
+  webAppUrl: string,
+  category: 'gallery' | 'lost_found' = 'gallery',
+): Promise<DriveImageItem[]> {
+  const url = safeAppsScriptUrl(webAppUrl);
+  if (!url) throw new Error('Google Drive URL is not configured.');
+  const token = await getValidAccessToken();
+  if (!token) throw new ApiError('Unauthorized', { status: 401 });
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'list_admin', token, category }),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    images?: Record<string, unknown>[];
+  };
+  if (!res.ok || json.ok === false) {
+    throw new Error(String(json.error || 'Could not load admin items.'));
+  }
+  return (Array.isArray(json.images) ? json.images : [])
+    .map((im) => ({
+      fileId: String(im.fileId || im.id || ''),
+      name: String(im.name || ''),
+      caption: String(im.caption || im.name || ''),
+      day: Number(im.day || 1),
+      imageUrl: safeHttpsUrl(String(im.imageUrl || im.url || '')),
+    }))
+    .filter((im) => Boolean(im.fileId));
+}
+
+export async function approveDriveItem(webAppUrl: string, fileId: string): Promise<void> {
+  const url = safeAppsScriptUrl(webAppUrl);
+  const token = await getValidAccessToken();
+  if (!url || !token) throw new ApiError('Unauthorized', { status: 401 });
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'approve', token, fileId }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!res.ok || json.ok === false) {
+    throw new Error(String(json.error || 'Could not approve item.'));
+  }
+}
+
+export async function deleteDriveItem(webAppUrl: string, fileId: string): Promise<void> {
+  const url = safeAppsScriptUrl(webAppUrl);
+  const token = await getValidAccessToken();
+  if (!url || !token) throw new ApiError('Unauthorized', { status: 401 });
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'delete', token, fileId }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!res.ok || json.ok === false) {
+    throw new Error(String(json.error || 'Could not delete item.'));
   }
 }
 
@@ -1029,15 +1254,36 @@ export async function adminDeleteContact(accessToken: string, id: string): Promi
   });
 }
 
-export async function adminSaveDriveUrl(accessToken: string, url: string): Promise<void> {
+export async function upsertAppConfig(
+  accessToken: string,
+  key: string,
+  value: Record<string, unknown>,
+): Promise<void> {
   await supabaseFetch('/rest/v1/app_config', {
     method: 'POST',
     accessToken,
-    headers: { Prefer: 'resolution=merge-duplicates' },
-    body: {
-      key: 'drive_upload_url',
-      value: { url: url.trim() },
-    },
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: { key, value },
+  });
+}
+
+export async function adminSaveDriveUrl(accessToken: string, url: string): Promise<void> {
+  await upsertAppConfig(accessToken, 'drive_upload_url', { url: url.trim() });
+}
+
+export async function adminSaveYouTubeLiveUrl(accessToken: string, url: string): Promise<void> {
+  await upsertAppConfig(accessToken, 'youtube_live_url', { url: url.trim() });
+}
+
+export async function adminUpdateStaffAccount(
+  accessToken: string,
+  staffId: string,
+  patch: Partial<{ disabled: boolean; display_name: string; role: StaffRole }>,
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/staff?id=eq.${encodeURIComponent(staffId)}`, {
+    method: 'PATCH',
+    accessToken,
+    body: patch,
   });
 }
 

@@ -38,6 +38,31 @@ export function safeHttpsUrl(url: string | null | undefined): string {
   }
 }
 
+export function safeMediaUrl(url: string | null | undefined): string {
+  const clean = String(url || '').trim();
+  if (!clean) return '';
+  if (clean.startsWith('/')) {
+    if (clean.startsWith('//') || clean.includes('\\') || /[\x00-\x1f]/.test(clean)) return '';
+    return clean;
+  }
+  return safeHttpsUrl(clean);
+}
+
+export function safeAppsScriptUrl(url: string | null | undefined): string {
+  const clean = String(url || '').trim();
+  if (!clean) return '';
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return '';
+    if (parsed.hostname !== 'script.google.com' && parsed.hostname !== 'script.googleusercontent.com') {
+      return '';
+    }
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
 export function safeTelHref(phone: string | null | undefined): string {
   const clean = String(phone || '').replace(/[^0-9+]/g, '');
   return clean ? `tel:${clean}` : '';
@@ -251,7 +276,8 @@ export function normalizePath(raw: string): string {
 }
 
 export function isStrongStaffPassword(pw: string): boolean {
-  return pw.length >= 12 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
+  const s = String(pw || '');
+  return s.length >= 8 && /[A-Za-z]/.test(s) && /[0-9]/.test(s);
 }
 
 export const STAFF_ROLES: StaffRole[] = ['super_admin', 'organiser', 'tech_volunteer', 'volunteer'];
@@ -357,4 +383,52 @@ export function venueEmbedSrc(venue: { name: string; lat: number | null; lng: nu
     return `https://maps.google.com/maps?q=${venue.lat},${venue.lng}&z=17&output=embed&iwloc=`;
   }
   return `https://maps.google.com/maps?q=${encodeURIComponent(`${venue.name}, Banaras Hindu University, Varanasi`)}&z=16&output=embed&iwloc=`;
+}
+
+const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const YOUTUBE_HOSTS = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'youtu.be',
+  'www.youtu.be',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+]);
+
+export function extractYouTubeVideoId(input: string | null | undefined): string {
+  const clean = String(input || '').trim();
+  if (!clean) return '';
+  if (YOUTUBE_ID_RE.test(clean)) return clean;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    if (!YOUTUBE_HOSTS.has(host)) return '';
+    let candidate = '';
+    if (host === 'youtu.be' || host === 'www.youtu.be') {
+      const segs = parsed.pathname.split('/').filter(Boolean);
+      candidate = segs[0] || '';
+    } else if (parsed.pathname === '/watch') {
+      candidate = parsed.searchParams.get('v') || '';
+    } else {
+      const match = parsed.pathname.match(/^\/(?:live|embed|shorts|v)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
+      candidate = match ? match[1] : '';
+    }
+    return YOUTUBE_ID_RE.test(candidate) ? candidate : '';
+  } catch {
+    return '';
+  }
+}
+
+export function youtubeLiveEmbedUrl(input: string | null | undefined): string {
+  const id = extractYouTubeVideoId(input);
+  if (!id) return '';
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`;
+}
+
+export function youtubeWatchUrl(input: string | null | undefined): string {
+  const id = extractYouTubeVideoId(input);
+  if (!id) return '';
+  return `https://www.youtube.com/watch?v=${id}`;
 }

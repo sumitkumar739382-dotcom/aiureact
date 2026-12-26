@@ -2,14 +2,20 @@ import { Navigation } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { HOSTELS } from '../data/staticContent';
 import { safeHttpsUrl } from '../utils/helpers';
-import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
+import { PageBanner, ResilientImg, SectionHeader } from '../components/ui';
 
 export function AccommodationPage() {
   const { s } = useApp();
 
   return (
     <div className="stack-md">
-      <PageTopBar title={s.accommodation_title} backFallback="/" />
+      <PageBanner
+        title={s.accommodation_title}
+        subtitle={s.accommodation_banner_sub}
+        kicker={`${HOSTELS.length} · BHU`}
+        image="/images/img_bhu_hero_banner.webp"
+        tone="marigold"
+      />
       <SectionHeader title={s.accommodation_subtitle} count={String(HOSTELS.length)} />
 
       <div className="fest-card fest-card-secondary fest-card-pad stack-xs prose-measure">

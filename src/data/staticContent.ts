@@ -7,7 +7,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'Vice Chancellor',
     organization: 'Banaras Hindu University, Varanasi - 221005, U.P., India',
     contactLines: ['T: +91(542) 2368938', 'E: vc@bhu.ac.in', 'W: www.bhu.ac.in'],
-    photo: '/assets/aistudio/ajit_kumar_chaturvedi_46c0f8f4.jpg',
+    photo: '/images/dignitaries/ajit_kumar_chaturvedi.jpg',
     paragraphs: [
       "It gives me immense pleasure that Banaras Hindu University is hosting the 'Kashi Yuva Mahotsav' 40th Inter University North-Central Zone Youth Festival (UNIFEST) 2026-27, under the aegis of the Association of Indian Universities (AIU), New Delhi, from 6th to 10th January, 2027.",
       "Youth are the architects of a nation's future, and their creativity, energy, and vision are essential for building a progressive, inclusive, and vibrant society. Cultural festivals such as UNIFEST provide a unique platform for young minds to explore their creative potential, celebrate India's rich cultural diversity, and develop values of leadership, mutual respect, and collective responsibility.",
@@ -24,7 +24,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'President, AIU & Vice Chancellor, CSJM University, Kanpur (UP)',
     organization: 'Association of Indian Universities, AIU House, 16, Comrade Indrajit Gupta Marg (Kotla Marg), New Delhi-110 002',
     contactLines: [],
-    photo: '/assets/aistudio/vinay_kumar_pathak_faeb3783.jpg',
+    photo: '/images/dignitaries/vinay_kumar_pathak.jpg',
     paragraphs: [
       "AIU's Inter University Youth Festivals (UNIFESTs) serve as a vibrant platform for the expression of creativity, talent and innovation among our young minds. It is a time when the energy and enthusiasm of the youth take center stage, showcasing the incredible potential that resides within each one of you. This festival is not merely an event; it is a testament to the vitality and dynamism that characterize our young student's community. AIU has been annually organizing the Inter-University Youth Festivals (UNIFEST's) at the zonal and national levels, where a large number of students from member universities participate.",
       "It provides an opportunity to celebrate Bharat's rich cultural diversity, fostering a sense of unity and understanding among students from various backgrounds. The festival gives youth a platform to showcase their creative skills, encouraging appreciation and support for one another's unique abilities.",
@@ -38,7 +38,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'Secretary General, AIU (Former Vice Chancellor, BPS Women University, Haryana)',
     organization: 'Association of Indian Universities, AIU House, 16, Comrade Indrajit Gupta Marg (Kotla Marg), New Delhi-110 002',
     contactLines: [],
-    photo: '/assets/aistudio/pankaj_mittal_5df5d7c0.jpg',
+    photo: '/images/dignitaries/pankaj_mittal.jpg',
     paragraphs: [
       "It gives me immense pleasure to congratulate Banaras Hindu University, Varanasi on being entrusted with the prestigious responsibility of hosting the AIU's 40th Inter-University North Central Zone Youth Festival, scheduled to be held from 6th to 10th January 2027.",
       'The Inter-University Youth Festival is a vibrant platform that celebrates the creativity, talent, cultural diversity, and artistic excellence of young minds from universities across the country. Such events play a significant role in fostering cultural exchange, promoting mutual understanding, and strengthening the spirit of unity, collaboration, and national integration among students.',
@@ -53,7 +53,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'Registrar',
     organization: 'Banaras Hindu University, Varanasi - 221005, U.P., India',
     contactLines: ['T: 0542-2368558', 'E: registrar@bhu.ac.in', 'W: www.bhu.ac.in'],
-    photo: '/assets/aistudio/rajan_srivastava_2d24f443.jpg',
+    photo: '/images/dignitaries/rajan_srivastava.jpg',
     paragraphs: [
       "It is a matter of immense pride and pleasure that Banaras Hindu University (A Central University), Varanasi, Uttar Pradesh, is hosting the 'Kashi Yuva Mahotsav' 40th Inter-University North-Central Zone Youth Festival (UNIFEST) 2026-27 of the Association of Indian Universities (AIU), New Delhi, from 6th to 10th January, 2027.",
       "'Kashi Yuva Mahotsav' is much more than a cultural celebration; it is a vibrant confluence of talent, creativity, intellect, and youthful aspirations. Through its 28 diverse events encompassing Music, Dance, Theatre, Fine Arts, and Literary activities, the festival provides an enriching platform for students from various universities to showcase their talents, exchange ideas, develop leadership qualities, and build lasting bonds of friendship and mutual understanding.",
@@ -69,7 +69,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'Joint Secretary (Post-Doc. AIIMS, Ph.D Psy., LLM U.K., MBA IIM)',
     organization: 'Association of Indian Universities, AIU House, 16, Comrade Indrajit Gupta Marg (Kotla Marg), New Delhi-110 002',
     contactLines: [],
-    photo: '/assets/aistudio/alok_kumar_mishra_f383bb8b.jpg',
+    photo: '/images/dignitaries/alok_kumar_mishra.jpg',
     paragraphs: [
       "It gives me immense pleasure to extend my warm greetings to all participants of the AIU's 40th Inter-University North Central Zone Youth Festival (UNIFEST) 2026-27 to be hosted by Banaras Hindu University (BHU), Varanasi.",
       'UNIFEST celebrates the creativity, talent, and leadership of our youth while fostering cultural appreciation, teamwork, and national integration. It provides a vibrant platform for students to showcase their abilities, build friendships, and develop into confident and responsible citizens.',
@@ -86,7 +86,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'Head IT & Youth Affairs (Addl. Duties)',
     organization: 'Association of Indian Universities, AIU House, 16, Comrade Indrajit Gupta Marg (Kotla Marg), New Delhi-110 002',
     contactLines: [],
-    photo: '/assets/aistudio/shivam_dixit_1e8d166c.jpg',
+    photo: '/images/dignitaries/shivam_dixit.jpg',
     paragraphs: [
       "It is a matter of great honour and pleasure to invite you on the occasion of the AIU's 40th Inter-University North Central Zone Youth Festival (UNIFEST) 2026-27, being hosted by Banaras Hindu University, Varanasi from 6th to 10th January 2027.",
       "UNIFEST reflects AIU's continued commitment to the holistic development of university students beyond academics. It provides a valuable platform for nurturing leadership, confidence, teamwork, discipline and a spirit of healthy competition. By bringing together students from diverse universities and backgrounds, the festival strengthens institutional bonds, promotes national integration and encourages young people to become responsible citizens and active contributors to nation-building.",
@@ -101,7 +101,7 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     designation: 'Dean of Students & Organizing Secretary',
     organization: 'Banaras Hindu University, Varanasi',
     contactLines: ['T: 9453040923', 'E: dean_students@bhu.ac.in', 'W: www.bhu.ac.in'],
-    photo: '/assets/aistudio/ranjan_kumar_singh_d29bb5c6.jpg',
+    photo: '/images/dignitaries/ranjan_kumar_singh.jpg',
     paragraphs: [
       "Invitation from the Dean of Students & Organising Secretary, 'Kashi Yuva Mahotsav' - the AIU's 40th Inter-university North Central Zone Youth Festival 2026-27 (UNIFEST)",
       "I am happy to invite universities from across the North-Central Zone to participate in 'Kashi Yuva Mahotsav' - AIU's 40th Inter-university North Central Zone Youth Festival 2026-27 (UNIFEST), being hosted by Banaras Hindu University, Varanasi, under the aegis of the Association of Indian Universities (AIU), New Delhi, from 6th to 10th January, 2027.",
@@ -116,31 +116,31 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
 ];
 
 export const HOSTELS: Hostel[] = [
-  { id: 'birla_a', name: 'Birla A Hostel', imageUrl: '/assets/aistudio/hostel_birla_f50881ae.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+A+Hostel+BHU+Varanasi' },
-  { id: 'birla_c', name: 'Birla C Hostel', imageUrl: '/assets/aistudio/hostel_birla_f50881ae.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+C+Hostel+BHU+Varanasi' },
-  { id: 'svbp', name: 'Sardar Vallabhbhai Patel (SVBP) Hostel', imageUrl: '/assets/aistudio/hostel_svbp_e1ae7aba.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SVBP+Hostel+BHU+Varanasi' },
-  { id: 'and', name: 'Acharya Narendra Dev (AND) Hostel', imageUrl: '/assets/aistudio/hostel_and_1b62e63a.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=AND+Hostel+BHU+Varanasi' },
-  { id: 'rrmr', name: 'Raja Ram Mohan Roy (RRMR) Hostel', imageUrl: '/assets/aistudio/hostel_rrmr_4a53bcb5.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Raja+Ram+Mohan+Roy+Hostel+BHU' },
-  { id: 'bhabha', name: 'Bhabha Hostel', imageUrl: '/assets/aistudio/hostel_bhabha_952973fe.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bhabha+Hostel+BHU+Varanasi' },
-  { id: 'brajnath', name: 'Pandit Brajnath Hostel', imageUrl: '/assets/aistudio/hostel_brajnath_c6091b5f.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pt+Brajnath+Hostel+BHU' },
-  { id: 'new_intl_boys', name: 'New International Boys Hostel', imageUrl: '/assets/aistudio/hostel_new_intl_boys_3fc0c275.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=New+International+Boys+Hostel+BHU' },
-  { id: 'moona_devi', name: 'Moona Devi Hostel', imageUrl: '/assets/aistudio/hostel_moona_devi_de4316bb.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Moona+Devi+Hostel+BHU' },
-  { id: 'new_pg_girls', name: 'New Postgraduate Girls Hostel', imageUrl: '/assets/aistudio/hostel_new_pg_girls_5f194a33.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=New+PG+Girls+Hostel+BHU' },
+  { id: 'birla_a', name: 'Birla A Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+A+Hostel+BHU+Varanasi' },
+  { id: 'birla_c', name: 'Birla C Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+C+Hostel+BHU+Varanasi' },
+  { id: 'svbp', name: 'Sardar Vallabhbhai Patel (SVBP) Hostel', imageUrl: '/images/hostels/hostel_svbp.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SVBP+Hostel+BHU+Varanasi' },
+  { id: 'and', name: 'Acharya Narendra Dev (AND) Hostel', imageUrl: '/images/hostels/hostel_and.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=AND+Hostel+BHU+Varanasi' },
+  { id: 'rrmr', name: 'Raja Ram Mohan Roy (RRMR) Hostel', imageUrl: '/images/hostels/hostel_rrmr.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Raja+Ram+Mohan+Roy+Hostel+BHU' },
+  { id: 'bhabha', name: 'Bhabha Hostel', imageUrl: '/images/hostels/hostel_bhabha.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bhabha+Hostel+BHU+Varanasi' },
+  { id: 'brajnath', name: 'Pandit Brajnath Hostel', imageUrl: '/images/hostels/hostel_brajnath.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pt+Brajnath+Hostel+BHU' },
+  { id: 'new_intl_boys', name: 'New International Boys Hostel', imageUrl: '/images/hostels/hostel_new_intl_boys.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=New+International+Boys+Hostel+BHU' },
+  { id: 'moona_devi', name: 'Moona Devi Hostel', imageUrl: '/images/hostels/hostel_moona_devi.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Moona+Devi+Hostel+BHU' },
+  { id: 'new_pg_girls', name: 'New Postgraduate Girls Hostel', imageUrl: '/images/hostels/hostel_new_pg_girls.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=New+PG+Girls+Hostel+BHU' },
   { id: 'nursing', name: 'Nursing Hostel', imageUrl: '', mapsUrl: 'https://maps.app.goo.gl/3aXgJNcGLgA3Gq9M8' },
 ];
 
 export const VENUE_PHOTOS: Record<string, string> = {
-  swatantrata_bhawan: '/assets/aistudio/venue_swatantrata_bhawan_29e4f8f8.jpg',
-  pt_onkar_nath_thakur_prekshagrih: '/assets/aistudio/venue_onkar_nath_21bf79da.jpg',
-  faculty_lounge_faculty_of_law: '/assets/aistudio/venue_faculty_of_law_05ff92e3.jpg',
-  faculty_of_visual_arts: '/assets/aistudio/venue_visual_arts_4c8a5e18.jpg',
-  k_n_udupa_auditorium: '/assets/aistudio/venue_k_n_udupa_c11a1bd0.webp',
+  swatantrata_bhawan: '/images/venues/venue_swatantrata_bhawan.jpg',
+  pt_onkar_nath_thakur_prekshagrih: '/images/venues/venue_onkar_nath.jpg',
+  faculty_lounge_faculty_of_law: '/images/venues/venue_faculty_of_law.jpg',
+  faculty_of_visual_arts: '/images/venues/venue_visual_arts.jpg',
+  k_n_udupa_auditorium: '/images/venues/venue_k_n_udupa.webp',
 };
 
 export const GALLERY_LOCAL_PHOTOS: Record<string, string> = {
-  bhu_hero: '/assets/aistudio/desktop_f9cb57b1.jpg',
-  '/images/venues/venue_swatantrata_bhawan.jpg': '/assets/aistudio/venue_swatantrata_bhawan_29e4f8f8.jpg',
-  '/images/venues/venue_onkar_nath.jpg': '/assets/aistudio/venue_onkar_nath_21bf79da.jpg',
+  bhu_hero: '/images/img_bhu_hero_banner.webp',
+  '/images/venues/venue_swatantrata_bhawan.jpg': '/images/venues/venue_swatantrata_bhawan.jpg',
+  '/images/venues/venue_onkar_nath.jpg': '/images/venues/venue_onkar_nath.jpg',
 };
 
 export const BHU_EMERGENCY_GROUPS: EmergencyGroup[] = [

@@ -11,6 +11,77 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { safeMediaUrl } from '../utils/helpers';
+
+export type BannerTone =
+  | 'violet'
+  | 'rani'
+  | 'teal'
+  | 'maroon'
+  | 'plum'
+  | 'indigo'
+  | 'saffron'
+  | 'marigold'
+  | 'ganga';
+
+export function PageBanner({
+  title,
+  subtitle = '',
+  kicker = '',
+  image = '/images/img_bhu_hero_banner.webp',
+  tone = 'violet',
+  showBack = false,
+  backFallback = '/',
+  actions = null,
+}: {
+  title: string;
+  subtitle?: string;
+  kicker?: string;
+  image?: string;
+  tone?: BannerTone;
+  showBack?: boolean;
+  backFallback?: string;
+  actions?: React.ReactNode;
+}) {
+  const { goBack, s } = useApp();
+  const safeImg = safeMediaUrl(image) || '/images/img_bhu_hero_banner.webp';
+  return (
+    <header className={`page-banner page-banner-${tone}`}>
+      <img
+        src={safeImg}
+        alt=""
+        className="page-banner-bg"
+        width={1200}
+        height={480}
+        loading="eager"
+        decoding="async"
+        aria-hidden="true"
+        referrerPolicy="no-referrer"
+      />
+      <div className="page-banner-scrim" aria-hidden="true" />
+      <div className="page-banner-inner">
+        <div className="page-banner-main">
+          {showBack ? (
+            <button
+              type="button"
+              className="page-banner-back"
+              aria-label={s.back_cd}
+              onClick={() => goBack(backFallback)}
+            >
+              <ArrowLeft size={20} aria-hidden="true" />
+            </button>
+          ) : null}
+          <div className="page-banner-copy">
+            {kicker ? <span className="page-banner-kicker">{kicker}</span> : null}
+            <h1 className="page-banner-title">{title}</h1>
+            {subtitle ? <p className="page-banner-sub">{subtitle}</p> : null}
+          </div>
+        </div>
+        {actions ? <div className="page-banner-actions">{actions}</div> : null}
+      </div>
+    </header>
+  );
+}
 
 export function CategoryIcon({ category, size = 14 }: { category: string; size?: number }) {
   switch (category.trim().toLowerCase()) {
@@ -147,11 +218,12 @@ export function ResilientImg({
 }) {
   const { s } = useApp();
   const [failed, setFailed] = useState(false);
+  const safeSrc = safeMediaUrl(src);
 
-  if (!src || failed) {
+  if (!safeSrc || failed) {
     return (
-      <div className="fest-media-placeholder" role="img" aria-label={alt}>
-        <ImageOff size={24} aria-hidden="true" />
+      <div className="media-fallback" role="img" aria-label={alt || fallbackText || s.image_unavailable}>
+        <ImageOff size={20} aria-hidden="true" />
         <span>{fallbackText || s.image_unavailable}</span>
       </div>
     );
@@ -159,12 +231,13 @@ export function ResilientImg({
 
   return (
     <img
-      src={src}
+      src={safeSrc}
       alt={alt}
       className={className}
       width={width}
       height={height}
       loading={loading}
+      referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
     />
   );
@@ -235,24 +308,24 @@ export function InstallCard({ compact = false }: { compact?: boolean }) {
       ? s.ios_install_hint
       : s.install_card_sub;
   return (
-    <div className={compact ? 'fest-card fest-card-secondary fest-card-pad stack-xs' : 'fest-card fest-card-secondary fest-card-pad stack-sm'}>
+    <div className={compact ? 'utility-block install-strip-standalone stack-xs' : 'utility-block stack-xs'}>
       <div className="install-card-row">
         <img
-          src="/assets/aistudio/launcher_emblem_0a95ae86.jpg"
+          src="/images/launcher_emblem.jpg"
           alt={s.app_name}
           className="install-card-logo"
           width={48}
           height={48}
         />
         <div className="stack-xs flex-1">
-          <h2 className="m-0 font-display text-base">{s.install_card_title}</h2>
+          <h2 className="utility-heading">{s.install_card_title}</h2>
           <p className="m-0 text-sm muted-text">{subText}</p>
         </div>
       </div>
-      <div className="row-wrap">
+      <div className="mt-sm">
         <button
           type="button"
-          className="btn btn-primary btn-sm"
+          className="btn btn-outline btn-sm"
           onClick={() => triggerInstallPrompt()}
         >
           <Download size={15} aria-hidden="true" />

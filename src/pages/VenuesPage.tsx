@@ -9,7 +9,7 @@ import {
   venueDirectionsHref,
   venueEmbedSrc,
 } from '../utils/helpers';
-import { InfoLine, LiveStatusBadge, PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
+import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader } from '../components/ui';
 
 export function VenuesPage() {
   const { s, venues, officialContent, navigate } = useApp();
@@ -20,7 +20,13 @@ export function VenuesPage() {
 
   return (
     <div className="stack-lg">
-      <PageTopBar title={s.nav_venues} showBack={false} />
+      <PageBanner
+        title={s.nav_venues}
+        subtitle={s.venues_banner_sub}
+        kicker={venues.length > 0 ? `${venues.length} · ${s.date_pill}` : s.date_pill}
+        image="/images/img_bhu_hero_banner.webp"
+        tone="teal"
+      />
 
       <div className="venues-layout">
         <section className="stack-sm">
@@ -188,7 +194,14 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
   if (!venue) {
     return (
       <div className="stack-md">
-        <PageTopBar title={s.nav_venues} backFallback="/venues" />
+        <PageBanner
+          title={s.nav_venues}
+          subtitle={s.venues_banner_sub}
+          image="/images/img_bhu_hero_banner.webp"
+          tone="teal"
+          showBack
+          backFallback="/venues"
+        />
         <div className="fest-card fest-card-pad empty-state">{s.empty_results}</div>
       </div>
     );
@@ -204,7 +217,19 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
 
   return (
     <div className="stack-md">
-      <PageTopBar title={venue.name} backFallback="/venues" />
+      <PageBanner
+        title={venue.name}
+        subtitle={
+          venue.capacity && venue.capacity > 0
+            ? `${s.capacity_prefix} ${venue.capacity}`
+            : s.to_be_announced
+        }
+        kicker={venue.qrOnBrochure ? s.brochure_qr_badge : s.nav_venues}
+        image={photo || '/images/img_bhu_hero_banner.webp'}
+        tone="teal"
+        showBack
+        backFallback="/venues"
+      />
 
       {photo ? (
         <div className="fest-card gallery-card-media">

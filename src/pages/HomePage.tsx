@@ -1,37 +1,30 @@
-import { useEffect, useState } from 'react';
 import {
   BookmarkCheck,
+  Building2,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   Compass,
-  Download,
-  ExternalLink,
-  FileText,
   Gavel,
-  IdCard,
   Images,
   Info,
-  Landmark,
-  Mail,
   Megaphone,
-  MessageSquareQuote,
-  PackageSearch,
+  Package,
   Phone,
   Settings,
+  Shield,
   ShieldAlert,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES, resolveGalleryImage } from '../data/staticContent';
-import { formatDay } from '../i18n/strings';
+import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
 import {
-  getDriveThumbnailUrl,
   isCompetitionEvent,
   safeMailtoHref,
   safeTelHref,
+  youtubeLiveEmbedUrl,
+  youtubeWatchUrl,
 } from '../utils/helpers';
-import { InstallCard, ResilientImg, SectionHeader } from '../components/ui';
+import { InstallCard, ResilientImg } from '../components/ui';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 
@@ -42,347 +35,314 @@ export function HomePage() {
     events,
     venues,
     notices,
-    contingents,
-    gallery,
     prefs,
     navigate,
     staff,
+    isStandalone,
+    youtubeLiveUrl,
   } = useApp();
 
   const readSet = new Set(prefs.readNoticeIds);
-  const unreadNoticesCount = notices.filter((n) => !readSet.has(n.id)).length;
-  const myContingent = contingents.find((c) => c.id === prefs.myContingentId);
+  const unreadNotices = notices.filter((n) => !readSet.has(n.id)).length;
   const contacts = officialContent?.contacts || [];
   const fest = officialContent?.festival;
   const eventsCount = events.filter(
     (ev) => isCompetitionEvent(ev) || ev.id === 'cultural-procession',
   ).length;
+  const venuesCount = venues.length;
+  const savedCount = prefs.savedEventIds.length;
 
-  // Featured gallery carousel (exclude items without a resolvable image URL)
-  const carouselItems = gallery
-    .filter((g) => g.featured !== false)
-    .map((g) => ({
-      ...g,
-      thumbSrc: getDriveThumbnailUrl(resolveGalleryImage(g.imageKey), 1000),
-    }))
-    .filter((g) => Boolean(g.thumbSrc))
-    .sort((a, b) => a.order - b.order);
-  const [carouselIdx, setCarouselIdx] = useState(0);
-  const [carouselPaused, setCarouselPaused] = useState(false);
+  const liveEmbedUrl = youtubeLiveEmbedUrl(youtubeLiveUrl);
+  const liveWatchUrl = youtubeWatchUrl(youtubeLiveUrl);
 
-  useEffect(() => {
-    if (carouselItems.length <= 1 || carouselPaused) return;
-    const timer = window.setInterval(() => {
-      setCarouselIdx((prev) => (prev + 1) % carouselItems.length);
-    }, 3500);
-    return () => window.clearInterval(timer);
-  }, [carouselItems.length, carouselPaused]);
-
-  const activeSlide =
-    carouselItems.length > 0 ? carouselItems[carouselIdx % carouselItems.length] : null;
-
-  const tiles = [
+  // 12-colour Quick Access grid (Official Messages tile intentionally excluded per user preference; Messages section & /messages route remain)
+  const quickAccessItems = [
     {
       path: '/events',
+      Icon: Calendar,
+      tone: 'rani',
       title: s.tile_events,
       sub: eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub,
-      Icon: Calendar,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/venues',
-      title: s.tile_venues,
-      sub: venues.length > 0 ? `${venues.length} · ${s.tile_venues_sub}` : s.tile_venues_sub,
       Icon: Compass,
-      badge: 0,
-      emergency: false,
+      tone: 'violet',
+      title: s.tile_venues,
+      sub: venuesCount > 0 ? `${venuesCount} · ${s.tile_venues_sub}` : s.tile_venues_sub,
     },
     {
       path: '/accommodation',
+      Icon: Building2,
+      tone: 'marigold',
       title: s.tile_accommodation,
       sub: s.tile_accommodation_sub,
-      Icon: Landmark,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/gallery',
+      Icon: Images,
+      tone: 'teal',
       title: s.tile_gallery,
       sub: s.tile_gallery_sub,
-      Icon: Images,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/lost-found',
+      Icon: Package,
+      tone: 'maroon',
       title: s.tile_lost_found,
       sub: s.tile_lost_found_sub,
-      Icon: PackageSearch,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/committee',
+      Icon: Users,
+      tone: 'indigo',
       title: s.tile_committee,
       sub: s.tile_committee_sub,
-      Icon: IdCard,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/rules-info',
+      Icon: Gavel,
+      tone: 'saffron',
       title: s.tile_rules_info,
       sub: s.tile_rules_info_sub,
-      Icon: Gavel,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/about',
+      Icon: Info,
+      tone: 'emerald',
       title: s.tile_about,
       sub: s.tile_about_sub,
-      Icon: Info,
-      badge: 0,
-      emergency: false,
     },
     {
       path: '/notices',
+      Icon: Megaphone,
+      tone: 'plum',
       title: s.tile_notices,
       sub: s.tile_notices_sub,
-      Icon: Megaphone,
-      badge: unreadNoticesCount,
-      emergency: false,
+      badge: unreadNotices > 0 ? String(unreadNotices) : '',
     },
     {
       path: '/help',
+      Icon: Shield,
+      tone: 'maroon',
       title: s.tile_emergency,
       sub: s.tile_emergency_sub,
-      Icon: ShieldAlert,
-      badge: 0,
       emergency: true,
     },
     {
       path: '/settings',
-      title: s.tile_schedule,
-      sub: prefs.savedEventIds.length > 0 ? `${prefs.savedEventIds.length} · ${s.tile_schedule_sub}` : s.tile_schedule_sub,
       Icon: BookmarkCheck,
-      badge: 0,
-      emergency: false,
+      tone: 'ganga',
+      title: s.tile_schedule,
+      sub: savedCount > 0 ? `${savedCount} · ${s.tile_schedule_sub}` : s.tile_schedule_sub,
     },
     {
       path: '/settings',
+      Icon: Settings,
+      tone: 'gold',
       title: s.tile_settings,
       sub: s.tile_settings_sub,
-      Icon: Settings,
-      badge: 0,
-      emergency: false,
     },
     ...(staff
       ? [
           {
             path: '/admin',
+            Icon: ShieldCheck,
+            tone: 'indigo',
             title: s.tile_admin,
             sub: staff.role,
-            Icon: ShieldCheck,
-            badge: 0,
-            emergency: false,
           },
         ]
       : []),
   ];
 
-  return (
-    <div className="stack-md">
-      {/* Hero Text + Brochure Split */}
-      <div className="home-hero-grid">
-        <section className="hero-text">
-          <span className="pill pill-saffron-solid">{s.date_pill}</span>
-          <h1 className="hero-banner-title">
-            {fest?.brandNameHindi
-              ? `${fest.brandName} • ${fest.brandNameHindi}`
-              : s.welcome_title}
-          </h1>
-          <p className="hero-banner-sub">
-            {myContingent
-              ? `${myContingent.universityName} (${myContingent.state})`
-              : fest?.fullName
-                ? `${fest.fullName} • ${fest.host}`
-                : s.welcome_desc}
-          </p>
-        </section>
+  const showcaseItems = [
+    {
+      href: '/events',
+      src: '/images/img_cultural_music_dance.webp',
+      alt: 'Indian classical dancer, sitar, and tabla under warm stage lights',
+      title: s.fest_showcase_music_title,
+      sub: s.fest_showcase_music_sub,
+    },
+    {
+      href: '/events',
+      src: '/images/img_theatre_literary_arts.webp',
+      alt: 'Theatre masks, painter palette, diya lamp, and literary manuscript under spotlights',
+      title: s.fest_showcase_arts_title,
+      sub: s.fest_showcase_arts_sub,
+    },
+    {
+      href: '/venues',
+      src: '/images/img_bhu_hero_banner.webp',
+      alt: 'Banaras Hindu University gate decorated with marigold garlands at dusk',
+      title: s.fest_showcase_campus_title,
+      sub: s.fest_showcase_campus_sub,
+    },
+  ];
 
-        {/* Official Brochure Card */}
-        <section className="fest-card fest-card-primary fest-card-pad stack-sm">
-          <div className="row-center">
-            <span className="quick-tile-icon">
-              <FileText size={20} aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="font-bold text-base">{s.official_brochure_title}</div>
-              <div className="muted-text text-xs">{s.official_brochure_sub}</div>
+  return (
+    <div className="home-layout">
+      <h1 className="sr-only">{s.welcome_title}</h1>
+
+      {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
+      {liveEmbedUrl ? (
+        <section className="home-live-banner" aria-label={s.live_stream_title}>
+          <div className="home-live-header">
+            <div className="home-live-heading">
+              <span className="home-live-badge">
+                <span className="home-live-dot" aria-hidden="true" />
+                {s.live_stream_badge}
+              </span>
+              <h2 className="home-live-title">{s.live_stream_title}</h2>
             </div>
+            {liveWatchUrl ? (
+              <a
+                href={liveWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="home-live-link"
+              >
+                {s.live_stream_open_yt}
+              </a>
+            ) : null}
           </div>
-          <div className="row-wrap">
+          <div className="home-live-frame-wrap">
+            <iframe
+              src={liveEmbedUrl}
+              className="home-live-iframe"
+              title={s.live_stream_title}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              loading="eager"
+            />
+          </div>
+          <p className="home-live-hint">{s.live_stream_hint}</p>
+        </section>
+      ) : null}
+
+      {/* 1. Quick Access grid — 12 festival-coloured tiles */}
+      <section className="home-section stack-sm" aria-label={s.quick_access}>
+        <div className="section-header">
+          <h2 className="section-title">{s.quick_access}</h2>
+        </div>
+        <div className="quick-access-grid">
+          {quickAccessItems.map((item) => {
+            const Icon = item.Icon;
+            return (
+              <a
+                key={`${item.path}-${item.title}`}
+                href={item.path}
+                className={
+                  item.emergency
+                    ? 'quick-tile quick-tile-emergency'
+                    : `quick-tile quick-tone-${item.tone}`
+                }
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.path);
+                }}
+              >
+                <div className="quick-tile-top">
+                  <span className="quick-tile-icon" aria-hidden="true">
+                    <Icon size={28} />
+                  </span>
+                  {item.badge ? <span className="quick-tile-badge">{item.badge}</span> : null}
+                </div>
+                <div className="quick-tile-body">
+                  <span className="quick-tile-title">{item.title}</span>
+                  <span className="quick-tile-sub">{item.sub}</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. Festival Spirit Showcase */}
+      <section className="home-section stack-sm" aria-label={s.fest_showcase_heading}>
+        <div className="section-header">
+          <h2 className="section-title">{s.fest_showcase_heading}</h2>
+        </div>
+        <div className="fest-showcase-grid">
+          {showcaseItems.map((card) => (
+            <a
+              key={card.title}
+              href={card.href}
+              className="fest-showcase-card"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(card.href);
+              }}
+            >
+              <img
+                src={card.src}
+                alt={card.alt}
+                className="fest-showcase-img"
+                width={1200}
+                height={900}
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="fest-showcase-overlay">
+                <span className="fest-showcase-title">{card.title}</span>
+                <span className="fest-showcase-sub">{card.sub}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Brochure + Install App side-by-side utility band */}
+      <section
+        className={
+          !isStandalone ? 'home-section utility-strip' : 'home-section utility-strip utility-strip-single'
+        }
+      >
+        <div className="utility-block stack-xs">
+          <h2 className="utility-heading">{s.official_brochure_title}</h2>
+          <p className="m-0 text-sm muted-text">{s.official_brochure_sub}</p>
+          <div className="row-wrap mt-sm">
             <a
               href={BROCHURE_PATH}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary btn-sm"
             >
-              <ExternalLink size={15} aria-hidden="true" />
               {s.view_brochure}
             </a>
             <a
               href={BROCHURE_PATH}
               download="Kashi_Yuva_Mahotsav_2027_Brochure.pdf"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-outline btn-sm"
             >
-              <Download size={15} aria-hidden="true" />
               {s.download_brochure}
             </a>
           </div>
-        </section>
-      </div>
-
-      {/* PWA Install Card */}
-      <InstallCard />
-
-      {/* Gallery Carousel */}
-      {activeSlide ? (
-        <section className="stack-sm">
-          <div className="row-between">
-            <SectionHeader title={s.gallery_title} icon={<Images size={18} aria-hidden="true" />} />
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => navigate('/gallery')}
-            >
-              {s.view_details}
-            </button>
-          </div>
-          <div
-            className="fest-card gallery-carousel"
-            onMouseEnter={() => setCarouselPaused(true)}
-            onMouseLeave={() => setCarouselPaused(false)}
-          >
-            <div
-              className="gallery-slide"
-              role="button"
-              tabIndex={0}
-              onClick={() => navigate('/gallery')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  navigate('/gallery');
-                }
-              }}
-            >
-              <ResilientImg
-                src={activeSlide.thumbSrc}
-                alt={activeSlide.title}
-                loading="eager"
-              />
-              <div className="gallery-slide-scrim">
-                <span className="pill pill-saffron-solid">
-                  {formatDay(prefs.lang, activeSlide.day)}
-                </span>
-                <div className="gallery-slide-title">{activeSlide.title}</div>
-                {activeSlide.caption ? (
-                  <div className="gallery-slide-caption">{activeSlide.caption}</div>
-                ) : null}
-              </div>
-            </div>
-            {carouselItems.length > 1 ? (
-              <>
-                <button
-                  type="button"
-                  className="gallery-nav-btn prev"
-                  aria-label="Previous photo"
-                  onClick={() =>
-                    setCarouselIdx((prev) => (prev - 1 + carouselItems.length) % carouselItems.length)
-                  }
-                >
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="gallery-nav-btn next"
-                  aria-label="Next photo"
-                  onClick={() => setCarouselIdx((prev) => (prev + 1) % carouselItems.length)}
-                >
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-                <div className="gallery-dots">
-                  {carouselItems.map((item, i) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={i === carouselIdx % carouselItems.length ? 'gallery-dot active' : 'gallery-dot'}
-                      aria-label={`Slide ${i + 1}`}
-                      onClick={() => setCarouselIdx(i)}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {/* Quick Access Tile Grid */}
-      <section className="stack-sm">
-        <SectionHeader title={s.quick_access} />
-        <div className="quick-grid">
-          {tiles.map((tile) => {
-            const Icon = tile.Icon;
-            return (
-              <button
-                key={`${tile.path}-${tile.title}`}
-                type="button"
-                className={
-                  tile.emergency
-                    ? 'fest-card fest-card-clickable quick-tile emergency'
-                    : 'fest-card fest-card-clickable quick-tile'
-                }
-                onClick={() => navigate(tile.path)}
-              >
-                <div className="quick-tile-top">
-                  <span className="quick-tile-icon">
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                  {tile.badge > 0 ? <span className="pill pill-alert">{tile.badge}</span> : null}
-                </div>
-                <div>
-                  <p className="quick-tile-title">{tile.title}</p>
-                  <p className="quick-tile-sub">{tile.sub}</p>
-                </div>
-              </button>
-            );
-          })}
         </div>
+        <InstallCard />
       </section>
 
-      {/* Dignitary Messages Preview */}
-      <section className="stack-sm">
-        <div className="row-between">
-          <SectionHeader
-            title={s.messages_title}
-            icon={<MessageSquareQuote size={18} aria-hidden="true" />}
-          />
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => navigate('/messages')}
+      {/* 4. Official Messages — flat editorial rows */}
+      <section className="home-section stack-sm">
+        <div className="section-header">
+          <h2 className="section-title">{s.messages_title}</h2>
+          <a
+            href="/messages"
+            className="text-link text-sm"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/messages');
+            }}
           >
             {s.all_messages_link}
-          </button>
+          </a>
         </div>
-        <div className="grid-2">
+        <div className="messages-grid">
           {OFFICIAL_MESSAGES.slice(0, 2).map((msg) => (
             <article
               key={msg.id}
-              className="fest-card fest-card-clickable fest-card-pad row-start"
+              className="message-excerpt row-start"
               role="button"
               tabIndex={0}
               onClick={() => navigate('/messages')}
@@ -397,52 +357,60 @@ export function HomePage() {
                 src={msg.photo}
                 alt={msg.name}
                 className="dignitary-photo"
-                width={80}
-                height={96}
+                width={72}
+                height={88}
                 loading="lazy"
               />
               <div className="flex-1 stack-xs">
-                <h3 className="m-0 font-display text-base">{msg.name}</h3>
+                <h3 className="card-subheading">{msg.name}</h3>
                 <div className="text-xs muted-text font-semibold">{msg.designation}</div>
-                <p className="m-0 text-sm muted-text">{`${msg.paragraphs[0].slice(0, 130)}…`}</p>
+                <p className="m-0 text-sm muted-text">{`${msg.paragraphs[0].slice(0, 140)}…`}</p>
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      {/* Official Festival Contacts */}
+      {/* 5. Official Festival Contacts — hairline-divided rows */}
       {contacts.length > 0 ? (
-        <section className="fest-card fest-card-pad stack-sm">
-          <SectionHeader
-            title={s.emergency_contacts_title}
-            icon={<Phone size={18} aria-hidden="true" />}
-          />
-          <div className="stack-sm">
+        <section className="home-section stack-sm">
+          <div className="section-header">
+            <h2 className="section-title">{s.emergency_banner_title}</h2>
+            <a
+              href="/help"
+              className="text-link text-sm"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/help');
+              }}
+            >
+              {s.emergency_bhu_title}
+            </a>
+          </div>
+          <div className="editorial-list">
             {contacts.map((c) => (
-              <div key={`${c.name}-${c.role}`} className="fest-card fest-card-muted fest-card-pad row-between-wrap">
-                <div className="min-w-0">
+              <div key={`${c.name}-${c.role}`} className="editorial-row stack-xs">
+                <div className="stack-xs">
                   <div className="font-bold">{c.name}</div>
-                  <div className="muted-text text-xs">{c.role}</div>
-                  {c.phone ? (
-                    <div className="text-danger font-semibold text-sm">{c.phone}</div>
-                  ) : c.email ? (
-                    <div className="text-primary font-semibold text-sm">{c.email}</div>
-                  ) : null}
+                  <div className="text-sm muted-text">
+                    {[c.role, c.phone || c.email].filter(Boolean).join(' · ')}
+                  </div>
                 </div>
                 {c.phone ? (
-                  <a href={safeTelHref(c.phone)} className="btn btn-danger btn-sm">
-                    <Phone size={15} aria-hidden="true" />
-                    {s.call_now}
-                  </a>
+                  <div className="row-wrap">
+                    <a href={safeTelHref(c.phone)} className="btn btn-danger btn-sm">
+                      {s.call_now}
+                    </a>
+                  </div>
                 ) : c.email ? (
-                  <a
-                    href={safeMailtoHref(c.email, fest?.brandName || s.welcome_title)}
-                    className="btn btn-outline btn-sm"
-                  >
-                    <Mail size={15} aria-hidden="true" />
-                    {s.email_now}
-                  </a>
+                  <div className="row-wrap">
+                    <a
+                      href={safeMailtoHref(c.email, fest?.brandName || s.welcome_title)}
+                      className="btn btn-outline btn-sm"
+                    >
+                      {s.email_now}
+                    </a>
+                  </div>
                 ) : null}
               </div>
             ))}
@@ -450,8 +418,8 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* BHU Emergency Contacts */}
-      <section className="fest-card fest-card-alert fest-card-pad stack-sm">
+      {/* 6. TARGET extra: BHU Emergency Contacts on homepage */}
+      <section className="home-section fest-card fest-card-alert fest-card-pad stack-sm">
         <div className="row-between-wrap">
           <div className="row-center">
             <span className="alert-icon-circle">
@@ -459,19 +427,22 @@ export function HomePage() {
             </span>
             <h2 className="m-0 font-display text-lg">{s.emergency_bhu_title}</h2>
           </div>
-          <button
-            type="button"
+          <a
+            href="/help"
             className="btn btn-outline btn-sm"
-            onClick={() => navigate('/help')}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/help');
+            }}
           >
             {s.nav_help}
-          </button>
+          </a>
         </div>
-        <div className="grid-2">
+        <div className="home-emergency-grid">
           {BHU_EMERGENCY_GROUPS.map((g) => (
             <div key={g.title} className="fest-card fest-card-pad stack-xs">
               <div className="font-bold text-sm">{g.title}</div>
-              <div className="chip-row">
+              <div className="row-wrap">
                 {g.phones.map((num) => (
                   <a key={num} href={safeTelHref(num)} className="btn btn-danger btn-sm">
                     <Phone size={14} aria-hidden="true" />

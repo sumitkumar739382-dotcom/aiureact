@@ -5,6 +5,7 @@ import {
   fetchAllPublicData,
   fetchCurrentStaffProfile,
   getEffectiveDriveUrl,
+  getValidAccessToken,
   isSessionExpiredByInactivity,
   isSupabaseConfigured,
   loadBundledData,
@@ -140,6 +141,8 @@ export interface AppContextValue {
   gallery: GalleryItem[];
   officialContent: OfficialContent;
   driveUrl: string;
+  youtubeLiveUrl: string;
+  setYoutubeLiveUrl: (url: string) => void;
   dataSource: 'supabase' | 'bundled';
   fallbackReason: '' | 'unconfigured' | 'offline';
   isOnline: boolean;
@@ -203,6 +206,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     initialBundled.officialContent,
   );
   const [rawDriveUrl, setRawDriveUrl] = useState<string>(initialBundled.driveUploadUrl);
+  const [youtubeLiveUrl, setYoutubeLiveUrl] = useState<string>(initialBundled.youtubeLiveUrl);
   const [dataSource, setDataSource] = useState<'supabase' | 'bundled'>('bundled');
   const [fallbackReason, setFallbackReason] = useState<'' | 'unconfigured' | 'offline'>(
     isSupabaseConfigured() ? '' : 'unconfigured',
@@ -446,6 +450,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setGallery(bundle.gallery);
     setOfficialContent(bundle.officialContent);
     setRawDriveUrl(bundle.driveUploadUrl);
+    setYoutubeLiveUrl(bundle.youtubeLiveUrl || '');
     setDataSource(bundle.source);
     setFallbackReason(bundle.source === 'supabase' ? '' : 'offline');
   }, []);
@@ -579,24 +584,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   }, [refreshCacheStats, showToast, prefs.lang]);
 
-  // Restore staff session & enforce 12-hour inactivity auto-logout
+  // Restore staff session (auto-refreshing expired JWT if refresh token exists) & enforce 12-hour inactivity auto-logout
   useEffect(() => {
     const stored = readStoredSession();
     if (!stored) return;
-    if (isSessionExpiredByInactivity(stored)) {
+    if (Date.now() - Number(stored.lastActivityAt || 0) > 12 * 60 * 60 * 1000) {
       clearStoredSession();
       return;
     }
     if (!isSupabaseConfigured()) return;
     touchSessionActivity();
-    fetchCurrentStaffProfile(stored.accessToken, stored.userId)
-      .then((profile) => {
-        if (profile && !profile.disabled) {
-          setAccessToken(stored.accessToken);
-          setStaff(profile);
-        } else {
+    getValidAccessToken()
+      .then((validToken) => {
+        if (!validToken) {
           clearStoredSession();
+          return;
         }
+        return fetchCurrentStaffProfile(validToken, stored.userId).then((profile) => {
+          if (profile && !profile.disabled) {
+            setAccessToken(validToken);
+            setStaff(profile);
+          } else {
+            clearStoredSession();
+          }
+        });
       })
       .catch(() => {
         clearStoredSession();
@@ -703,6 +714,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       gallery,
       officialContent,
       driveUrl,
+      youtubeLiveUrl,
+      setYoutubeLiveUrl,
       dataSource,
       fallbackReason,
       isOnline,
@@ -753,6 +766,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       gallery,
       officialContent,
       driveUrl,
+      youtubeLiveUrl,
       dataSource,
       fallbackReason,
       isOnline,
