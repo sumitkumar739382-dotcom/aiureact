@@ -205,6 +205,19 @@ export const FAQ_ITEMS: Record<Language, FaqItem[]> = {
   ],
 };
 
+export function getVenuePhotoUrl(venueId: string): string {
+  return VENUE_PHOTOS[venueId] || '';
+}
+
+export function resolveGalleryImage(imageKey: string): string {
+  const key = String(imageKey || '').trim();
+  if (!key) return '';
+  if (GALLERY_LOCAL_PHOTOS[key]) return GALLERY_LOCAL_PHOTOS[key];
+  if (VENUE_PHOTOS[key]) return VENUE_PHOTOS[key];
+  if (key.startsWith('/') || key.startsWith('https://')) return key;
+  return '';
+}
+
 export function getInitials(name: string): string {
   const cleaned = name
     .replace(/^(Prof\.|Dr\.|Shri|Ms\.|Mrs\.)\s*/gi, '')

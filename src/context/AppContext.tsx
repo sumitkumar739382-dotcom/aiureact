@@ -1,7 +1,31 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import rawFestData from '../data/official_fest_data.json';
-import rawOfficialContent from '../data/aiu_unifest_content.json';
 import { getStrings, type AppStrings } from '../i18n/strings';
+import {
+  clearStoredSession,
+  fetchAllPublicData,
+  fetchCurrentStaffProfile,
+  getEffectiveDriveUrl,
+  isSessionExpiredByInactivity,
+  isSupabaseConfigured,
+  loadBundledData,
+  readStoredSession,
+  signOutStaff,
+  touchSessionActivity,
+  type PublicDataBundle,
+  type StoredSession,
+} from '../services/api';
+import {
+  clearAllOptionalCaches,
+  clearPrefsStorage,
+  getCacheStats,
+  notifyServiceWorkerCacheMode,
+  readDataSnapshot,
+  readStoredConsent,
+  writeDataSnapshot,
+  writeStoredConsent,
+  type CacheStats,
+  type StorageConsent,
+} from '../services/storageConsent';
 import type {
   Contingent,
   EmergencyContact,
@@ -10,260 +34,236 @@ import type {
   Language,
   Notice,
   OfficialContent,
-  PerformerEntry,
   StaffProfile,
   ToastState,
   ToastVariant,
   UserPrefs,
   Venue,
 } from '../types';
-import { normalizePath, sortEvents } from '../utils/helpers';
+import { normalizePath } from '../utils/helpers';
 
-const PREFS_KEY = 'kym_prefs_v1';
-const LOCKOUT_KEY = 'kym_staff_lockout_v1';
-const SESSION_KEY = 'kym_staff_session_v1';
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_MS = 15 * 60 * 1000;
-
-export const SUPABASE_URL = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-export const SUPABASE_ANON_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
-export const TURNSTILE_SITE_KEY = String(import.meta.env.VITE_TURNSTILE_SITE_KEY || '').trim();
-export const INTERNAL_EMAIL_DOMAIN = 'aiuBHU.internal';
-
-export function isSupabaseConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-}
-
-export function getLostFoundEndpoint(): string {
-  return SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-lost-found` : '';
-}
-
-const defaultPrefs: UserPrefs = {
-  lang: 'en',
-  savedEventIds: [],
-  readNoticeIds: [],
-  myContingentId: '',
-};
-
-function loadPrefs(): UserPrefs {
-  try {
-    const raw = window.localStorage.getItem(PREFS_KEY);
-    if (!raw) return { ...defaultPrefs };
-    const p = JSON.parse(raw);
-    return {
-      lang: p.lang === 'hi' ? 'hi' : 'en',
-      savedEventIds: Array.isArray(p.savedEventIds) ? p.savedEventIds.map(String) : [],
-      readNoticeIds: Array.isArray(p.readNoticeIds) ? p.readNoticeIds.map(String) : [],
-      myContingentId: typeof p.myContingentId === 'string' ? p.myContingentId : '',
-    };
-  } catch {
-    return { ...defaultPrefs };
-  }
-}
-
-function savePrefs(prefs: UserPrefs): void {
-  try {
-    window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-export interface LockoutState {
-  attempts: number;
-  lockedUntil: number;
-}
-
-export function getLockoutState(): LockoutState {
-  try {
-    const raw = window.localStorage.getItem(LOCKOUT_KEY);
-    if (!raw) return { attempts: 0, lockedUntil: 0 };
-    const p = JSON.parse(raw);
-    const lockedUntil = Number(p.lockedUntil || 0);
-    if (lockedUntil > 0 && Date.now() >= lockedUntil) {
-      window.localStorage.removeItem(LOCKOUT_KEY);
-      return { attempts: 0, lockedUntil: 0 };
-    }
-    return { attempts: Number(p.attempts || 0), lockedUntil };
-  } catch {
-    return { attempts: 0, lockedUntil: 0 };
-  }
-}
-
-export function recordFailedLogin(): LockoutState {
-  const cur = getLockoutState();
-  const attempts = cur.attempts + 1;
-  const lockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? Date.now() + LOCKOUT_MS : 0;
-  try {
-    window.localStorage.setItem(LOCKOUT_KEY, JSON.stringify({ attempts, lockedUntil }));
-  } catch {
-    // ignore
-  }
-  return { attempts, lockedUntil };
-}
-
-export function resetLoginLockout(): void {
-  try {
-    window.localStorage.removeItem(LOCKOUT_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-const bundledVenues: Venue[] = (rawFestData.venues || []).map((v) => ({
-  id: String(v.id),
-  name: String(v.name),
-  qrOnBrochure: Boolean(v.qrOnBrochure),
-  hasCoordinates: Boolean(v.hasCoordinates),
-  lat: typeof v.lat === 'number' ? v.lat : null,
-  lng: typeof v.lng === 'number' ? v.lng : null,
-  mapsUrl: v.mapsUrl ? String(v.mapsUrl) : '',
-  coordinatorName: v.coordinatorName ? String(v.coordinatorName) : '',
-  description: '',
-  capacity: 0,
-  liveStatus: '',
-  facilities: [],
-  howToReach: '',
-  directions: [],
-}));
-
-const bundledEvents: FestivalEvent[] = sortEvents(
-  (rawFestData.events || []).map((ev) => ({
-    id: String(ev.id),
-    title: String(ev.title),
-    hindiName: ev.hindiName ? String(ev.hindiName) : null,
-    category: String(ev.category || 'Miscellaneous'),
-    description: String(ev.description || ''),
-    rules: String(ev.rules || ''),
-    judgingCriteria: String(ev.judgingCriteria || ''),
-    day: Number(ev.day || 0),
-    startTime: String(ev.startTime || ''),
-    venueId: String(ev.venueId || ''),
-    durationMin: Number(ev.durationMin || 0),
-    maxParticipants: Number(ev.maxParticipants || 0),
-    maxAccompanists: Number(ev.maxAccompanists || 0),
-    maxTotal: Number(ev.maxTotal || 0),
-    minMinutes: ev.minMinutes != null ? Number(ev.minMinutes) : null,
-    maxMinutes: ev.maxMinutes != null ? Number(ev.maxMinutes) : null,
-    setupMinutes: ev.setupMinutes != null ? Number(ev.setupMinutes) : null,
-    entriesPerUniversity: Number(ev.entriesPerUniversity || 1),
-    coordinatorName: String(ev.coordinatorName || ''),
-    coordinatorPhone: String(ev.coordinatorPhone || ''),
-  })),
-);
-
-const bundledNotices: Notice[] = (rawFestData.notices || []).map((n) => ({
-  id: String(n.id),
-  title: String(n.title),
-  body: String(n.body),
-  type: n.type === 'alert' || n.type === 'event' ? n.type : 'general',
-  eventId: n.eventId ? String(n.eventId) : null,
-  pinned: Boolean(n.pinned),
-  createdBy: String(n.createdBy || ''),
-  createdAtMillis: Number(n.createdAtMillis || Date.now()),
-}));
-
-const bundledContacts: EmergencyContact[] = (rawFestData.emergencyContacts || []).map((c) => ({
-  id: String(c.id),
-  label: String(c.label),
-  phone: String(c.phone),
-  order: Number(c.order || 0),
-}));
-
-const bundledGallery: GalleryItem[] = (rawFestData.gallery || []).map((g) => ({
-  id: String(g.id),
-  title: String(g.title),
-  caption: String(g.caption || ''),
-  day: Number(g.day || 1),
-  imageKey: String(g.imageKey || ''),
-  featured: Boolean(g.featured),
-  order: Number(g.order || 0),
-}));
-
-const bundledOfficialContent = rawOfficialContent as unknown as OfficialContent;
-
-interface RouteState {
+export interface ParsedRoute {
   path: string;
   parts: string[];
 }
 
-function readCurrentRoute(): RouteState {
-  const hash = window.location.hash || '';
-  const raw = hash.startsWith('#/') ? hash.slice(1) : window.location.pathname || '/';
-  const path = normalizePath(raw);
-  const parts = path.split('/').filter(Boolean);
+export interface PersistentFilters {
+  eventSearch: string;
+  eventCategory: string;
+  eventDay: number;
+  eventSavedOnly: boolean;
+  noticeFilter: 'all' | 'general' | 'event' | 'alert';
+  galleryDay: number;
+  committeeSearch: string;
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const PREFS_KEY = 'kym_2027_prefs';
+const LOCKOUT_KEY = 'kym_2027_login_lockout';
+
+function parseRoute(pathname: string): ParsedRoute {
+  const path = normalizePath(pathname);
+  const parts = path === '/' ? [] : path.slice(1).split('/').map(decodeURIComponent);
   return { path, parts };
 }
 
-interface AppContextValue {
-  route: RouteState;
-  navigate: (path: string) => void;
+function readPrefs(): UserPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) {
+      return { lang: 'en', savedEventIds: [], readNoticeIds: [], myContingentId: '' };
+    }
+    const parsed = JSON.parse(raw) as Partial<UserPrefs>;
+    return {
+      lang: parsed.lang === 'hi' ? 'hi' : 'en',
+      savedEventIds: Array.isArray(parsed.savedEventIds) ? parsed.savedEventIds : [],
+      readNoticeIds: Array.isArray(parsed.readNoticeIds) ? parsed.readNoticeIds : [],
+      myContingentId: typeof parsed.myContingentId === 'string' ? parsed.myContingentId : '',
+    };
+  } catch {
+    return { lang: 'en', savedEventIds: [], readNoticeIds: [], myContingentId: '' };
+  }
+}
+
+export function getLockoutState(): { count: number; lockedUntil: number } {
+  try {
+    const raw = localStorage.getItem(LOCKOUT_KEY);
+    if (!raw) return { count: 0, lockedUntil: 0 };
+    const parsed = JSON.parse(raw) as { count?: number; lockedUntil?: number };
+    return { count: Number(parsed.count || 0), lockedUntil: Number(parsed.lockedUntil || 0) };
+  } catch {
+    return { count: 0, lockedUntil: 0 };
+  }
+}
+
+export function recordFailedLogin(): { count: number; lockedUntil: number } {
+  const cur = getLockoutState();
+  const count = cur.count + 1;
+  const lockedUntil = count >= 5 ? Date.now() + 5 * 60 * 1000 : 0;
+  const next = { count, lockedUntil };
+  try {
+    localStorage.setItem(LOCKOUT_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function resetLoginLockout(): void {
+  try {
+    localStorage.removeItem(LOCKOUT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export interface AppContextValue {
+  route: ParsedRoute;
+  navigate: (to: string, opts?: { replace?: boolean }) => void;
+  goBack: (fallback?: string) => void;
   prefs: UserPrefs;
   s: AppStrings;
-  online: boolean;
-  officialContent: OfficialContent;
+  setLanguage: (lang: Language) => void;
+  toggleSavedEvent: (eventId: string) => void;
+  markNoticeRead: (noticeId: string) => void;
+  markAllNoticesRead: () => void;
+  setMyContingentId: (id: string) => void;
   events: FestivalEvent[];
   venues: Venue[];
   notices: Notice[];
   contingents: Contingent[];
   emergencyContacts: EmergencyContact[];
   gallery: GalleryItem[];
-  performersByEvent: Record<string, PerformerEntry[]>;
-  venueMap: Map<string, Venue>;
-  unreadCount: number;
+  officialContent: OfficialContent;
+  driveUrl: string;
+  dataSource: 'supabase' | 'bundled';
+  fallbackReason: '' | 'unconfigured' | 'offline';
+  isOnline: boolean;
+  refreshRemoteData: () => Promise<void>;
   staff: StaffProfile | null;
   accessToken: string | null;
+  setStaffSession: (session: StoredSession | null, profile: StaffProfile | null) => void;
+  logoutStaff: () => Promise<void>;
   toast: ToastState | null;
   showToast: (message: string, variant?: ToastVariant) => void;
-  dismissToast: () => void;
-  setLanguage: (lang: Language) => void;
-  toggleSavedEvent: (eventId: string) => void;
-  markNoticeRead: (noticeId: string) => void;
-  markAllNoticesRead: () => void;
-  setMyContingent: (id: string) => void;
-  setStaffSession: (staff: StaffProfile | null, token?: string | null) => void;
-  refreshRemoteData: () => Promise<void>;
-  addLocalNotice: (notice: Notice) => void;
+  clearToast: () => void;
+  // PWA
+  isStandalone: boolean;
+  isIos: boolean;
+  canPromptInstall: boolean;
+  installGuideOpen: boolean;
+  setInstallGuideOpen: (open: boolean) => void;
+  triggerInstallPrompt: () => Promise<void>;
+  swUpdateReady: boolean;
+  applySwUpdate: () => void;
+  // Cookie & offline caching consent
+  consent: StorageConsent | null;
+  consentModalOpen: boolean;
+  setConsentModalOpen: (open: boolean) => void;
+  acceptAllConsent: () => Promise<void>;
+  acceptEssentialConsent: () => Promise<void>;
+  saveCustomConsent: (opts: { offlineCache: boolean; preferences: boolean }) => Promise<void>;
+  clearOptionalCaches: () => Promise<void>;
+  cacheStats: CacheStats;
+  refreshCacheStats: () => Promise<void>;
+  // Persistent filters across navigation (parity with module-level ui state in original pages)
+  filters: PersistentFilters;
+  setFilters: React.Dispatch<React.SetStateAction<PersistentFilters>>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [route, setRoute] = useState<RouteState>(() => {
-    const hash = window.location.hash || '';
+  const initialBundled = useMemo(() => loadBundledData(), []);
+
+  const [route, setRoute] = useState<ParsedRoute>(() => {
+    const hash = window.location.hash;
     if (hash.startsWith('#/')) {
-      const clean = normalizePath(hash.slice(1));
-      window.history.replaceState(null, '', clean);
+      const target = normalizePath(hash.slice(1));
+      window.history.replaceState({}, '', target);
+      return parseRoute(target);
     }
-    return readCurrentRoute();
+    return parseRoute(window.location.pathname);
   });
 
-  const [prefs, setPrefs] = useState<UserPrefs>(() => loadPrefs());
-  const [online, setOnline] = useState<boolean>(() =>
+  const [prefs, setPrefs] = useState<UserPrefs>(readPrefs);
+  const [events, setEvents] = useState<FestivalEvent[]>(initialBundled.events);
+  const [venues, setVenues] = useState<Venue[]>(initialBundled.venues);
+  const [notices, setNotices] = useState<Notice[]>(initialBundled.notices);
+  const [contingents, setContingents] = useState<Contingent[]>(initialBundled.contingents);
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(
+    initialBundled.emergencyContacts,
+  );
+  const [gallery, setGallery] = useState<GalleryItem[]>(initialBundled.gallery);
+  const [officialContent, setOfficialContent] = useState<OfficialContent>(
+    initialBundled.officialContent,
+  );
+  const [rawDriveUrl, setRawDriveUrl] = useState<string>(initialBundled.driveUploadUrl);
+  const [dataSource, setDataSource] = useState<'supabase' | 'bundled'>('bundled');
+  const [fallbackReason, setFallbackReason] = useState<'' | 'unconfigured' | 'offline'>(
+    isSupabaseConfigured() ? '' : 'unconfigured',
+  );
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
-  const [events, setEvents] = useState<FestivalEvent[]>(bundledEvents);
-  const [venues, setVenues] = useState<Venue[]>(bundledVenues);
-  const [notices, setNotices] = useState<Notice[]>(bundledNotices);
-  const [contingents, setContingents] = useState<Contingent[]>([]);
-  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(bundledContacts);
-  const [gallery, setGallery] = useState<GalleryItem[]>(bundledGallery);
-  const [performersByEvent] = useState<Record<string, PerformerEntry[]>>({});
+
   const [staff, setStaff] = useState<StaffProfile | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  // PWA install & SW update state
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<BeforeInstallPromptEvent | null>(
+    null,
+  );
+  const [isStandalone, setIsStandalone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    return (
+      window.matchMedia?.('(display-mode: standalone)').matches === true ||
+      nav.standalone === true
+    );
+  });
+  const isIos = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    return /iphone|ipad|ipod/i.test(navigator.userAgent);
+  }, []);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [swUpdateReady, setSwUpdateReady] = useState(false);
+  const swWaitingRef = useRef<ServiceWorker | null>(null);
+
+  const [consent, setConsent] = useState<StorageConsent | null>(() => readStoredConsent());
+  const [consentModalOpen, setConsentModalOpen] = useState(false);
+  const [cacheStats, setCacheStats] = useState<CacheStats>({
+    entries: 0,
+    approxBytes: 0,
+    hasSw: false,
+    snapshotUpdatedAt: null,
+  });
+
+  const [filters, setFilters] = useState<PersistentFilters>({
+    eventSearch: '',
+    eventCategory: 'All',
+    eventDay: 0,
+    eventSavedOnly: false,
+    noticeFilter: 'all',
+    galleryDay: 0,
+    committeeSearch: '',
+  });
 
   const s = useMemo(() => getStrings(prefs.lang), [prefs.lang]);
 
   useEffect(() => {
-    document.documentElement.lang = prefs.lang === 'hi' ? 'hi' : 'en';
+    document.documentElement.lang = prefs.lang;
   }, [prefs.lang]);
 
   const showToast = useCallback((message: string, variant: ToastVariant = 'info') => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast({ message, variant, id: Date.now() });
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
@@ -271,35 +271,88 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 3400);
   }, []);
 
-  const dismissToast = useCallback(() => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
+  const clearToast = useCallback(() => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast(null);
   }, []);
 
-  const navigate = useCallback((to: string) => {
+  const persistPrefs = useCallback(
+    (next: UserPrefs) => {
+      setPrefs(next);
+      // Persist preferences in localStorage only when user has not opted out
+      if (consent?.preferences !== false) {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [consent],
+  );
+
+  const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
     const target = normalizePath(to);
-    if (window.location.pathname !== target || window.location.hash.startsWith('#/')) {
-      window.history.pushState(null, '', target);
+    if (window.location.pathname !== target) {
+      if (opts?.replace) window.history.replaceState({}, '', target);
+      else window.history.pushState({}, '', target);
     }
-    setRoute(readCurrentRoute());
+    setRoute(parseRoute(target));
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  useEffect(() => {
-    const onPopState = () => {
-      setRoute(readCurrentRoute());
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  const goBack = useCallback(
+    (fallback = '/') => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        navigate(fallback, { replace: true });
+      }
+    },
+    [navigate],
+  );
 
+  // Listen to popstate & SPA internal link clicks
   useEffect(() => {
-    const onOnline = () => setOnline(true);
-    const onOffline = () => setOnline(false);
+    const onPop = () => {
+      setRoute(parseRoute(window.location.pathname));
+    };
+    const onLinkClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.('a') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank') return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+        return;
+      }
+      let url: URL;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      // Leave static files (.html, .pdf, etc.) to the browser
+      if (/\.[a-z0-9]+$/i.test(url.pathname)) return;
+      e.preventDefault();
+      navigate(url.pathname);
+    };
+    window.addEventListener('popstate', onPop);
+    document.addEventListener('click', onLinkClick);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      document.removeEventListener('click', onLinkClick);
+    };
+  }, [navigate]);
+
+  // Online/offline listeners
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     return () => {
@@ -308,296 +361,425 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const refreshRemoteData = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
-    const headers = {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+  // PWA install prompt & Service Worker registration + update toast
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    try {
-      const [evRes, venRes, notRes, contRes, galRes] = await Promise.all([
-        fetch(`${SUPABASE_URL}/rest/v1/events?select=*`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/venues?select=*`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/notices?select=*&order=pinned.desc,created_at.desc`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/contingents?select=*&order=position.asc`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/gallery_images?select=*&order=day.asc,position.asc`, { headers }),
-      ]);
+    const onAppInstalled = () => {
+      setDeferredInstallPrompt(null);
+      setIsStandalone(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
 
-      if (evRes.ok) {
-        const rows = await evRes.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          const byId = new Map(bundledEvents.map((e) => [e.id, e]));
-          const merged = rows.map((r: Record<string, unknown>) => {
-            const b = byId.get(String(r.id || ''));
-            return {
-              id: String(r.id || b?.id || ''),
-              title: String(r.title || b?.title || ''),
-              hindiName: r.hindi_name ? String(r.hindi_name) : b?.hindiName || null,
-              category: String(r.category || b?.category || 'Miscellaneous'),
-              description: String(r.description ?? b?.description ?? ''),
-              rules: String(r.rules ?? b?.rules ?? ''),
-              judgingCriteria: String(r.judging_criteria ?? b?.judgingCriteria ?? ''),
-              day: Number(r.day || b?.day || 0),
-              startTime: String(r.start_time || b?.startTime || ''),
-              venueId: String(r.venue_id || b?.venueId || ''),
-              durationMin: Number(r.duration_min || b?.durationMin || 0),
-              maxParticipants: Number(r.max_participants ?? b?.maxParticipants ?? 0),
-              maxAccompanists: Number(r.max_accompanists ?? b?.maxAccompanists ?? 0),
-              maxTotal: Number(r.max_total ?? b?.maxTotal ?? 0),
-              minMinutes: r.min_minutes != null ? Number(r.min_minutes) : b?.minMinutes ?? null,
-              maxMinutes: r.max_minutes != null ? Number(r.max_minutes) : b?.maxMinutes ?? null,
-              setupMinutes: r.setup_minutes != null ? Number(r.setup_minutes) : b?.setupMinutes ?? null,
-              entriesPerUniversity: Number(r.entries_per_university ?? b?.entriesPerUniversity ?? 1),
-              coordinatorName: String(r.venue_coordinator_name ?? b?.coordinatorName ?? ''),
-              coordinatorPhone: String(r.venue_coordinator_phone ?? b?.coordinatorPhone ?? ''),
-            };
+    if ('serviceWorker' in navigator && import.meta.env.PROD && consent?.offlineCache === true) {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          notifyServiceWorkerCacheMode(true);
+          if (reg.waiting) {
+            swWaitingRef.current = reg.waiting;
+            setSwUpdateReady(true);
+          }
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                swWaitingRef.current = installing;
+                setSwUpdateReady(true);
+              }
+            });
           });
-          setEvents(sortEvents(merged));
-        }
-      }
-
-      if (venRes.ok) {
-        const rows = await venRes.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          const byId = new Map(bundledVenues.map((v) => [v.id, v]));
-          setVenues(
-            rows.map((r: Record<string, unknown>) => {
-              const b = byId.get(String(r.id || ''));
-              return {
-                id: String(r.id || b?.id || ''),
-                name: String(r.name || b?.name || ''),
-                qrOnBrochure: Boolean(b?.qrOnBrochure),
-                lat: typeof r.lat === 'number' ? r.lat : b?.lat ?? null,
-                lng: typeof r.lng === 'number' ? r.lng : b?.lng ?? null,
-                mapsUrl: String(r.maps_url || b?.mapsUrl || ''),
-                coordinatorName: String(r.coordinator_name ?? b?.coordinatorName ?? ''),
-                description: String(r.description ?? b?.description ?? ''),
-                capacity: Number(r.capacity ?? b?.capacity ?? 0),
-                liveStatus: String(r.live_status ?? ''),
-                facilities: Array.isArray(r.facilities) ? r.facilities.map(String) : b?.facilities || [],
-                howToReach: String(r.how_to_reach ?? ''),
-                directions: Array.isArray(r.directions) ? r.directions : b?.directions || [],
-              };
-            }),
-          );
-        }
-      }
-
-      if (notRes.ok) {
-        const rows = await notRes.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          setNotices(
-            rows.map((r: Record<string, unknown>) => ({
-              id: String(r.id || ''),
-              title: String(r.title || ''),
-              body: String(r.body || ''),
-              type: r.type === 'alert' || r.type === 'event' ? r.type : 'general',
-              eventId: r.event_id ? String(r.event_id) : null,
-              pinned: Boolean(r.pinned),
-              createdBy: String(r.created_by || ''),
-              createdAtMillis: r.created_at ? Date.parse(String(r.created_at)) : Date.now(),
-            })),
-          );
-        }
-      }
-
-      if (contRes.ok) {
-        const rows = await contRes.json();
-        if (Array.isArray(rows)) {
-          setContingents(
-            rows.map((r: Record<string, unknown>) => ({
-              id: String(r.id || ''),
-              universityName: String(r.university_name || ''),
-              state: String(r.state || ''),
-            })),
-          );
-        }
-      }
-
-      if (galRes.ok) {
-        const rows = await galRes.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          setGallery(
-            rows.map((r: Record<string, unknown>, idx: number) => ({
-              id: String(r.id || idx),
-              title: String(r.caption || 'Festival Photo'),
-              caption: String(r.caption || ''),
-              day: Number(r.day || 1),
-              imageKey: String(r.image_url || ''),
-              order: Number(r.position || idx),
-            })),
-          );
-        }
-      }
-    } catch {
-      // Keep bundled data silently when network/backend unreachable
+        })
+        .catch(() => {
+          // ignore SW registration failures in unsupported contexts
+        });
+    } else if ('serviceWorker' in navigator && consent?.offlineCache === false) {
+      notifyServiceWorkerCacheMode(false);
     }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, [consent?.offlineCache]);
+
+  const triggerInstallPrompt = useCallback(async () => {
+    if (deferredInstallPrompt) {
+      try {
+        await deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setDeferredInstallPrompt(null);
+          setIsStandalone(true);
+        }
+        return;
+      } catch {
+        // fall through to guide modal
+      }
+    }
+    setInstallGuideOpen(true);
+  }, [deferredInstallPrompt]);
+
+  const applySwUpdate = useCallback(() => {
+    const waiting = swWaitingRef.current;
+    if (waiting) {
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    window.location.reload();
   }, []);
 
+  const refreshCacheStats = useCallback(async () => {
+    const next = await getCacheStats();
+    setCacheStats(next);
+  }, []);
+
+  const applyPublicBundle = useCallback((bundle: PublicDataBundle) => {
+    setEvents(bundle.events);
+    setVenues(bundle.venues);
+    setNotices(bundle.notices);
+    setContingents(bundle.contingents);
+    setEmergencyContacts(bundle.emergencyContacts);
+    setGallery(bundle.gallery);
+    setOfficialContent(bundle.officialContent);
+    setRawDriveUrl(bundle.driveUploadUrl);
+    setDataSource(bundle.source);
+    setFallbackReason(bundle.source === 'supabase' ? '' : 'offline');
+  }, []);
+
+  const refreshRemoteData = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setDataSource('bundled');
+      setFallbackReason('unconfigured');
+      return;
+    }
+    try {
+      const bundle = await fetchAllPublicData();
+      applyPublicBundle(bundle);
+      if (bundle.source === 'supabase') {
+        writeDataSnapshot(bundle);
+        void refreshCacheStats();
+      }
+    } catch {
+      const cached = readDataSnapshot<PublicDataBundle>();
+      if (cached) {
+        applyPublicBundle(cached.data);
+      } else {
+        setDataSource('bundled');
+        setFallbackReason('offline');
+      }
+    }
+  }, [applyPublicBundle, refreshCacheStats]);
+
+  // Hydrate immediately from consented TTL snapshot cache, then revalidate in background
   useEffect(() => {
+    if (isSupabaseConfigured()) {
+      const cached = readDataSnapshot<PublicDataBundle>();
+      if (cached) {
+        applyPublicBundle(cached.data);
+      }
+    }
     void refreshRemoteData();
-  }, [refreshRemoteData]);
+    void refreshCacheStats();
+  }, [applyPublicBundle, refreshRemoteData, refreshCacheStats]);
 
-  // Restore staff session from sessionStorage if present
-  useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed?.staff && parsed?.token && Date.now() - Number(parsed.lastActive || 0) < 12 * 3600 * 1000) {
-        setStaff(parsed.staff);
-        setAccessToken(parsed.token);
+  const applyConsent = useCallback(
+    async (next: StorageConsent) => {
+      writeStoredConsent(next);
+      setConsent(next);
+      setConsentModalOpen(false);
+      if (next.preferences) {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        } catch {
+          // ignore
+        }
       } else {
-        window.sessionStorage.removeItem(SESSION_KEY);
+        clearPrefsStorage();
       }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const setStaffSession = useCallback((nextStaff: StaffProfile | null, token: string | null = null) => {
-    setStaff(nextStaff);
-    setAccessToken(token);
-    try {
-      if (nextStaff && token) {
-        window.sessionStorage.setItem(
-          SESSION_KEY,
-          JSON.stringify({ staff: nextStaff, token, lastActive: Date.now() }),
-        );
+      if (next.offlineCache) {
+        notifyServiceWorkerCacheMode(true);
+        await refreshRemoteData();
       } else {
-        window.sessionStorage.removeItem(SESSION_KEY);
+        notifyServiceWorkerCacheMode(false);
+        await clearAllOptionalCaches({ clearPreferences: !next.preferences });
       }
-    } catch {
-      // ignore
-    }
-  }, []);
+      await refreshCacheStats();
+    },
+    [prefs, refreshRemoteData, refreshCacheStats],
+  );
 
-  const updatePrefs = useCallback((updater: (prev: UserPrefs) => UserPrefs) => {
-    setPrefs((prev) => {
-      const next = updater(prev);
-      savePrefs(next);
-      return next;
+  const acceptAllConsent = useCallback(async () => {
+    await applyConsent({
+      version: 1,
+      status: 'accepted',
+      essential: true,
+      offlineCache: true,
+      preferences: true,
+      updatedAt: new Date().toISOString(),
     });
+    showToast(
+      prefs.lang === 'hi'
+        ? 'ऑफ़लाइन कैशिंग और स्थानीय प्राथमिकताएँ सक्षम की गईं।'
+        : 'Offline caching and local preferences enabled.',
+      'success',
+    );
+  }, [applyConsent, showToast, prefs.lang]);
+
+  const acceptEssentialConsent = useCallback(async () => {
+    await applyConsent({
+      version: 1,
+      status: 'essential',
+      essential: true,
+      offlineCache: false,
+      preferences: false,
+      updatedAt: new Date().toISOString(),
+    });
+    showToast(
+      prefs.lang === 'hi'
+        ? 'केवल आवश्यक स्टोरेज सक्रिय रखा गया है।'
+        : 'Only essential storage is active. Optional caches cleared.',
+      'info',
+    );
+  }, [applyConsent, showToast, prefs.lang]);
+
+  const saveCustomConsent = useCallback(
+    async (opts: { offlineCache: boolean; preferences: boolean }) => {
+      const status =
+        opts.offlineCache && opts.preferences
+          ? 'accepted'
+          : !opts.offlineCache && !opts.preferences
+            ? 'essential'
+            : 'custom';
+      await applyConsent({
+        version: 1,
+        status,
+        essential: true,
+        offlineCache: opts.offlineCache,
+        preferences: opts.preferences,
+        updatedAt: new Date().toISOString(),
+      });
+      showToast(
+        prefs.lang === 'hi' ? 'स्टोरेज प्राथमिकताएँ सहेजी गईं।' : 'Storage preferences saved.',
+        'success',
+      );
+    },
+    [applyConsent, showToast, prefs.lang],
+  );
+
+  const clearOptionalCaches = useCallback(async () => {
+    await clearAllOptionalCaches();
+    await refreshCacheStats();
+    showToast(
+      prefs.lang === 'hi' ? 'कैश किया गया डेटा साफ़ हो गया।' : 'Cached data cleared.',
+      'success',
+    );
+  }, [refreshCacheStats, showToast, prefs.lang]);
+
+  // Restore staff session & enforce 12-hour inactivity auto-logout
+  useEffect(() => {
+    const stored = readStoredSession();
+    if (!stored) return;
+    if (isSessionExpiredByInactivity(stored)) {
+      clearStoredSession();
+      return;
+    }
+    if (!isSupabaseConfigured()) return;
+    touchSessionActivity();
+    fetchCurrentStaffProfile(stored.accessToken, stored.userId)
+      .then((profile) => {
+        if (profile && !profile.disabled) {
+          setAccessToken(stored.accessToken);
+          setStaff(profile);
+        } else {
+          clearStoredSession();
+        }
+      })
+      .catch(() => {
+        clearStoredSession();
+      });
   }, []);
+
+  useEffect(() => {
+    if (!staff || !accessToken) return;
+    const onActivity = () => touchSessionActivity();
+    const interval = window.setInterval(() => {
+      const cur = readStoredSession();
+      if (!cur || isSessionExpiredByInactivity(cur)) {
+        signOutStaff(accessToken).finally(() => {
+          setAccessToken(null);
+          setStaff(null);
+          showToast('Session expired after inactivity. Please sign in again.', 'warning');
+        });
+      }
+    }, 60 * 1000);
+    window.addEventListener('pointerdown', onActivity);
+    window.addEventListener('keydown', onActivity);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('pointerdown', onActivity);
+      window.removeEventListener('keydown', onActivity);
+    };
+  }, [staff, accessToken, showToast]);
+
+  const setStaffSession = useCallback((session: StoredSession | null, profile: StaffProfile | null) => {
+    if (!session || !profile) {
+      clearStoredSession();
+      setAccessToken(null);
+      setStaff(null);
+      return;
+    }
+    setAccessToken(session.accessToken);
+    setStaff(profile);
+  }, []);
+
+  const logoutStaff = useCallback(async () => {
+    await signOutStaff(accessToken || undefined);
+    setAccessToken(null);
+    setStaff(null);
+  }, [accessToken]);
 
   const setLanguage = useCallback(
     (lang: Language) => {
-      updatePrefs((prev) => ({ ...prev, lang }));
+      persistPrefs({ ...prefs, lang });
     },
-    [updatePrefs],
+    [prefs, persistPrefs],
   );
 
   const toggleSavedEvent = useCallback(
     (eventId: string) => {
-      setPrefs((prev) => {
-        const exists = prev.savedEventIds.includes(eventId);
-        const savedEventIds = exists
-          ? prev.savedEventIds.filter((id) => id !== eventId)
-          : [...prev.savedEventIds, eventId];
-        const next = { ...prev, savedEventIds };
-        savePrefs(next);
-        showToast(exists ? s.removed_from_schedule : s.saved_in_schedule, 'success');
-        return next;
-      });
+      const exists = prefs.savedEventIds.includes(eventId);
+      const nextIds = exists
+        ? prefs.savedEventIds.filter((id) => id !== eventId)
+        : [...prefs.savedEventIds, eventId];
+      persistPrefs({ ...prefs, savedEventIds: nextIds });
+      showToast(exists ? s.removed_from_schedule : s.saved_in_schedule, 'success');
     },
-    [s.removed_from_schedule, s.saved_in_schedule, showToast],
+    [prefs, persistPrefs, showToast, s],
   );
 
   const markNoticeRead = useCallback(
     (noticeId: string) => {
-      updatePrefs((prev) => {
-        if (prev.readNoticeIds.includes(noticeId)) return prev;
-        return { ...prev, readNoticeIds: [...prev.readNoticeIds, noticeId] };
-      });
+      if (prefs.readNoticeIds.includes(noticeId)) return;
+      persistPrefs({ ...prefs, readNoticeIds: [...prefs.readNoticeIds, noticeId] });
     },
-    [updatePrefs],
+    [prefs, persistPrefs],
   );
 
   const markAllNoticesRead = useCallback(() => {
-    updatePrefs((prev) => {
-      const merged = new Set([...prev.readNoticeIds, ...notices.map((n) => n.id)]);
-      return { ...prev, readNoticeIds: Array.from(merged) };
-    });
-    showToast(s.mark_all_read, 'success');
-  }, [notices, s.mark_all_read, showToast, updatePrefs]);
+    const allIds = notices.map((n) => n.id);
+    persistPrefs({ ...prefs, readNoticeIds: Array.from(new Set([...prefs.readNoticeIds, ...allIds])) });
+  }, [notices, prefs, persistPrefs]);
 
-  const setMyContingent = useCallback(
+  const setMyContingentId = useCallback(
     (id: string) => {
-      updatePrefs((prev) => ({ ...prev, myContingentId: id }));
+      persistPrefs({ ...prefs, myContingentId: id });
     },
-    [updatePrefs],
+    [prefs, persistPrefs],
   );
 
-  const addLocalNotice = useCallback((notice: Notice) => {
-    setNotices((prev) => [notice, ...prev]);
-  }, []);
-
-  const venueMap = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
-
-  const unreadCount = useMemo(() => {
-    const readSet = new Set(prefs.readNoticeIds);
-    return notices.filter((n) => !readSet.has(n.id)).length;
-  }, [notices, prefs.readNoticeIds]);
+  const driveUrl = useMemo(() => getEffectiveDriveUrl(rawDriveUrl), [rawDriveUrl]);
 
   const value: AppContextValue = useMemo(
     () => ({
       route,
       navigate,
+      goBack,
       prefs,
       s,
-      online,
-      officialContent: bundledOfficialContent,
+      setLanguage,
+      toggleSavedEvent,
+      markNoticeRead,
+      markAllNoticesRead,
+      setMyContingentId,
       events,
       venues,
       notices,
       contingents,
       emergencyContacts,
       gallery,
-      performersByEvent,
-      venueMap,
-      unreadCount,
+      officialContent,
+      driveUrl,
+      dataSource,
+      fallbackReason,
+      isOnline,
+      refreshRemoteData,
       staff,
       accessToken,
+      setStaffSession,
+      logoutStaff,
       toast,
       showToast,
-      dismissToast,
-      setLanguage,
-      toggleSavedEvent,
-      markNoticeRead,
-      markAllNoticesRead,
-      setMyContingent,
-      setStaffSession,
-      refreshRemoteData,
-      addLocalNotice,
+      clearToast,
+      isStandalone,
+      isIos,
+      canPromptInstall: Boolean(deferredInstallPrompt),
+      installGuideOpen,
+      setInstallGuideOpen,
+      triggerInstallPrompt,
+      swUpdateReady,
+      applySwUpdate,
+      consent,
+      consentModalOpen,
+      setConsentModalOpen,
+      acceptAllConsent,
+      acceptEssentialConsent,
+      saveCustomConsent,
+      clearOptionalCaches,
+      cacheStats,
+      refreshCacheStats,
+      filters,
+      setFilters,
     }),
     [
       route,
       navigate,
+      goBack,
       prefs,
       s,
-      online,
+      setLanguage,
+      toggleSavedEvent,
+      markNoticeRead,
+      markAllNoticesRead,
+      setMyContingentId,
       events,
       venues,
       notices,
       contingents,
       emergencyContacts,
       gallery,
-      performersByEvent,
-      venueMap,
-      unreadCount,
+      officialContent,
+      driveUrl,
+      dataSource,
+      fallbackReason,
+      isOnline,
+      refreshRemoteData,
       staff,
       accessToken,
+      setStaffSession,
+      logoutStaff,
       toast,
       showToast,
-      dismissToast,
-      setLanguage,
-      toggleSavedEvent,
-      markNoticeRead,
-      markAllNoticesRead,
-      setMyContingent,
-      setStaffSession,
-      refreshRemoteData,
-      addLocalNotice,
+      clearToast,
+      isStandalone,
+      isIos,
+      deferredInstallPrompt,
+      installGuideOpen,
+      triggerInstallPrompt,
+      swUpdateReady,
+      applySwUpdate,
+      consent,
+      consentModalOpen,
+      acceptAllConsent,
+      acceptEssentialConsent,
+      saveCustomConsent,
+      clearOptionalCaches,
+      cacheStats,
+      refreshCacheStats,
+      filters,
     ],
   );
 
@@ -606,6 +788,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  if (!ctx) throw new Error('useApp must be used within AppProvider');
   return ctx;
 }

@@ -1,73 +1,57 @@
-import React from 'react';
-import { ExternalLink, MapPin } from 'lucide-react';
+import { Navigation } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { HOSTELS } from '../data/staticContent';
 import { safeHttpsUrl } from '../utils/helpers';
-import { EditorialArtwork, PageTopBar } from '../components/ui';
+import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
 
 export function AccommodationPage() {
   const { s } = useApp();
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1.5">
-        <PageTopBar title={s.accommodation_title} />
-        <p className="m-0 pl-12 text-sm sm:text-base text-bhu-ink-muted max-w-3xl leading-relaxed">
-          {s.accommodation_intro}
-        </p>
+    <div className="stack-md">
+      <PageTopBar title={s.accommodation_title} backFallback="/" />
+      <SectionHeader title={s.accommodation_subtitle} count={String(HOSTELS.length)} />
+
+      <div className="fest-card fest-card-secondary fest-card-pad stack-xs prose-measure">
+        <p className="m-0 text-sm">{s.accommodation_intro}</p>
+        <p className="m-0 text-xs muted-text">{s.accommodation_note}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid-2">
         {HOSTELS.map((h, idx) => {
-          const mapsHref = safeHttpsUrl(h.mapsUrl);
+          const mapsUrl = safeHttpsUrl(h.mapsUrl);
           return (
-            <article
-              key={h.id}
-              className="bg-bhu-ivory border border-bhu-sand-border rounded overflow-hidden flex flex-col justify-between"
-            >
-              {h.imageUrl ? (
-                <div className="aspect-[16/9] w-full overflow-hidden border-b border-bhu-sand-border bg-bhu-sand/40">
-                  <img
-                    src={h.imageUrl}
-                    alt={h.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ) : (
-                <EditorialArtwork
-                  variant="hostel"
-                  eyebrow={`BHU Hostel · ${String(idx + 1).padStart(2, '0')}`}
-                  title={h.name}
-                  aspect="aspect-[16/9]"
-                  className="rounded-none border-0 border-b border-bhu-sand-border"
+            <article key={h.id} className="fest-card fest-card-pad stack-sm">
+              <div className="gallery-card-media">
+                <ResilientImg
+                  src={h.imageUrl}
+                  alt={h.name}
+                  width={800}
+                  height={450}
+                  fallbackText={s.hostel_photo_pending}
                 />
-              )}
-              <div className="p-4 flex flex-col gap-3 flex-1 justify-between">
-                <div className="flex items-start gap-2">
-                  <MapPin className="w-4 h-4 text-bhu-maroon shrink-0 mt-1" />
-                  <h2 className="font-display text-lg font-bold text-bhu-ink m-0 leading-snug">
-                    {h.name}
-                  </h2>
-                </div>
-                {mapsHref && (
+              </div>
+              <div className="stack-xs">
+                <h2 className="m-0 font-display text-base">{`${idx + 1}. ${h.name}`}</h2>
+                <div className="text-xs muted-text">Banaras Hindu University, Varanasi</div>
+              </div>
+              {mapsUrl ? (
+                <div>
                   <a
-                    href={mapsHref}
+                    href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded bg-bhu-sand/70 hover:bg-bhu-sand text-bhu-maroon text-sm font-bold transition-colors"
+                    className="btn btn-primary btn-sm"
                   >
-                    <span>{s.open_in_google_maps}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <Navigation size={15} aria-hidden="true" />
+                    {s.open_in_google_maps}
                   </a>
-                )}
-              </div>
+                </div>
+              ) : null}
             </article>
           );
         })}
       </div>
-
-      <p className="m-0 text-xs text-bhu-ink-muted">{s.accommodation_note}</p>
     </div>
   );
 }

@@ -1,0 +1,45 @@
+{
+  "name": "Kashi Yuva Mahotsav 2027",
+  "short_name": "KYM 2027",
+  "description": "AIU's 40th Inter-University North Central Zone Youth Festival 2026-27 (UNIFEST) at Banaras Hindu University, Varanasi.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#fbf4dc",
+  "background_color": "#fbf4dc",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/assets/aistudio/launcher_emblem_0a95ae86.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/aistudio/launcher_emblem_0a95ae86.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Events Schedule",
+      "short_name": "Events",
+      "url": "/events",
+      "icons": [{ "src": "/assets/aistudio/launcher_emblem_0a95ae86.jpg", "sizes": "1024x1024", "type": "image/jpeg" }]
+    },
+    {
+      "name": "Notice Board",
+      "short_name": "Notices",
+      "url": "/notices",
+      "icons": [{ "src": "/assets/aistudio/launcher_emblem_0a95ae86.jpg", "sizes": "1024x1024", "type": "image/jpeg" }]
+    }
+  ]
+}
+
+
+
+

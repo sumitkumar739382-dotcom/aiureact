@@ -1,351 +1,581 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Package, Plus, RefreshCw, Shield } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw, Shield, Upload } from 'lucide-react';
+import { TURNSTILE_SITE_KEY } from '../config';
+import { useApp } from '../context/AppContext';
 import {
-  SUPABASE_ANON_KEY,
-  SUPABASE_URL,
+  fetchPublicLostItems,
   getLostFoundEndpoint,
-  isSupabaseConfigured,
-  useApp,
-} from '../context/AppContext';
+  isTurnstileConfigured,
+  submitLostFoundReport,
+} from '../services/api';
 import type { LostFoundItem } from '../types';
 import { RoleGuard, formatIsoDate } from '../utils/helpers';
-import { Modal, PageTopBar } from '../components/ui';
+import { LightboxModal, Modal, PageTopBar, ResilientImg } from '../components/ui';
+
+interface TurnstileApi {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      callback: (token: string) => void;
+      'expired-callback': () => void;
+      'error-callback': () => void;
+    },
+  ) => string;
+  reset: (widgetId: string) => void;
+  remove?: (widgetId: string) => void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let turnstileLoadPromise: Promise<TurnstileApi> | null = null;
+
+function loadTurnstileScript(): Promise<TurnstileApi> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (turnstileLoadPromise) return turnstileLoadPromise;
+  turnstileLoadPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(
+      'script[src*="challenges.cloudflare.com/turnstile"]',
+    ) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => {
+        if (window.turnstile) resolve(window.turnstile);
+        else {
+          turnstileLoadPromise = null;
+          reject(new Error('Turnstile unavailable'));
+        }
+      });
+      existing.addEventListener('error', () => {
+        turnstileLoadPromise = null;
+        reject(new Error('Turnstile failed to load'));
+      });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.turnstile) resolve(window.turnstile);
+      else {
+        turnstileLoadPromise = null;
+        reject(new Error('Turnstile unavailable'));
+      }
+    };
+    script.onerror = () => {
+      turnstileLoadPromise = null;
+      reject(new Error('Turnstile failed to load'));
+    };
+    document.head.appendChild(script);
+  });
+  return turnstileLoadPromise;
+}
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export function LostFoundPage() {
   const { s, staff, navigate, showToast } = useApp();
-  const configured = isSupabaseConfigured();
-  const canModerate = Boolean(staff && RoleGuard.canViewLostFound(staff.role, staff.disabled));
+  const endpoint = getLostFoundEndpoint();
+  const canViewStaffLf = Boolean(
+    staff && RoleGuard.canViewLostFound(staff.role, staff.disabled),
+  );
 
   const [items, setItems] = useState<LostFoundItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [lightboxItem, setLightboxItem] = useState<{
+    badge?: string;
+    imgSrc: string;
+    title: string;
+    caption?: string;
+  } | null>(null);
 
-  // Report form state
+  // Report modal state
+  const [modalOpen, setModalOpen] = useState(false);
   const [kind, setKind] = useState<'lost' | 'found'>('lost');
-  const [itemName, setItemName] = useState('');
+  const [itemTitle, setItemTitle] = useState('');
   const [place, setPlace] = useState('');
-  const [itemDate, setItemDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [description, setDescription] = useState('');
+  const [itemDate, setItemDate] = useState('');
+  const [desc, setDesc] = useState('');
   const [reporterName, setReporterName] = useState('');
   const [reporterPhone, setReporterPhone] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileStatus, setTurnstileStatus] = useState('');
+  const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const widgetIdRef = useRef<string | null>(null);
 
-  const loadPublicLost = useCallback(async () => {
-    if (!configured) return;
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/lost_found_public?select=id,kind,item,description,place,item_date,photo_url,status,created_at&kind=eq.lost&status=eq.open&order=created_at.desc`,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          },
-        },
-      );
-      if (res.ok) {
-        const rows = await res.json();
-        if (Array.isArray(rows)) {
-          setItems(
-            rows.map((r: Record<string, unknown>) => ({
-              id: String(r.id || ''),
-              kind: 'lost',
-              item: String(r.item || ''),
-              description: String(r.description || ''),
-              place: String(r.place || ''),
-              itemDate: String(r.item_date || ''),
-              photoUrl: String(r.photo_url || ''),
-              status: 'open',
-              createdAt: String(r.created_at || ''),
-            })),
-          );
-        }
-      }
-    } catch {
-      // ignore fetch errors cleanly
-    } finally {
+  const loadLf = useCallback(() => {
+    if (!endpoint) {
+      setItems([]);
       setLoading(false);
+      setError('');
+      return;
     }
-  }, [configured]);
+    setLoading(true);
+    setError('');
+    fetchPublicLostItems()
+      .then((list) => {
+        // Public list strictly shows open lost items only (no PII returned by Edge Function)
+        setItems(
+          list.filter((it) => it.kind !== 'found' && it.status !== 'hidden' && it.status !== 'returned'),
+        );
+        setLoading(false);
+      })
+      .catch(() => {
+        setError(s.lf_load_error);
+        setLoading(false);
+      });
+  }, [endpoint, s.lf_load_error]);
 
   useEffect(() => {
-    void loadPublicLost();
-  }, [loadPublicLost]);
+    if (endpoint) loadLf();
+  }, [endpoint, loadLf]);
+
+  // Mount Cloudflare Turnstile when modal opens
+  useEffect(() => {
+    if (!modalOpen) {
+      widgetIdRef.current = null;
+      setTurnstileToken('');
+      setTurnstileStatus('');
+      return;
+    }
+    if (!isTurnstileConfigured()) {
+      setTurnstileStatus(s.lf_turnstile_unconfigured);
+      return;
+    }
+    let cancelled = false;
+    loadTurnstileScript()
+      .then((turnstile) => {
+        if (cancelled || !turnstileRef.current) return;
+        turnstileRef.current.replaceChildren();
+        widgetIdRef.current = turnstile.render(turnstileRef.current, {
+          sitekey: TURNSTILE_SITE_KEY,
+          callback: (tok) => {
+            setTurnstileToken(String(tok || ''));
+            setFormError('');
+          },
+          'expired-callback': () => {
+            setTurnstileToken('');
+          },
+          'error-callback': () => {
+            setTurnstileToken('');
+            setTurnstileStatus(s.lf_turnstile_error);
+          },
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setTurnstileStatus(s.lf_turnstile_error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [modalOpen, s.lf_turnstile_unconfigured, s.lf_turnstile_error]);
+
+  const openModal = () => {
+    setKind('lost');
+    setItemTitle('');
+    setPlace('');
+    setItemDate('');
+    setDesc('');
+    setReporterName('');
+    setReporterPhone('');
+    setFile(null);
+    setFormError('');
+    setTurnstileToken('');
+    setTurnstileStatus('');
+    setModalOpen(true);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0] || null;
+    if (picked && (!picked.type || !ALLOWED_IMAGE_TYPES.includes(picked.type.toLowerCase()))) {
+      setFormError(s.lf_select_image_error);
+      setFile(null);
+      e.target.value = '';
+      return;
+    }
+    setFormError('');
+    setFile(picked);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (!itemName.trim() || !place.trim() || !description.trim() || !reporterName.trim() || !reporterPhone.trim()) {
-      setFormError('Please fill in all required fields.');
+    const isLost = kind === 'lost';
+
+    if (isLost && (!itemTitle.trim() || itemTitle.trim().length > 120)) {
+      setFormError(s.lf_item_required_error);
       return;
     }
-    if (description.trim().length > 500) {
-      setFormError('Description must be 500 characters or fewer.');
+    if (!place.trim() || place.trim().length > 160) {
+      setFormError(s.lf_place_required_error);
       return;
     }
-    if (!configured) {
-      setFormError(s.lost_found_unconfigured);
+    if (isLost && !itemDate.trim()) {
+      setFormError(s.lf_date_required_error);
+      return;
+    }
+    if (!desc.trim() || desc.trim().length > 500) {
+      setFormError(s.lf_desc_required_error);
+      return;
+    }
+    if (isLost && (!reporterName.trim() || reporterName.trim().length > 80)) {
+      setFormError(s.lf_name_required_error);
+      return;
+    }
+    if (isLost && (reporterPhone.trim().length < 6 || reporterPhone.trim().length > 24)) {
+      setFormError(s.lf_phone_required_error);
+      return;
+    }
+    if (!isLost && !file) {
+      setFormError(s.lf_photo_required_error);
+      return;
+    }
+    if (file && !ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase())) {
+      setFormError(s.lf_select_image_error);
+      return;
+    }
+    if (!isTurnstileConfigured()) {
+      setFormError(s.lf_turnstile_unconfigured);
+      return;
+    }
+    if (!turnstileToken) {
+      setFormError(s.lf_turnstile_required);
       return;
     }
 
     setSubmitting(true);
     try {
-      const endpoint = getLostFoundEndpoint();
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({
+      await submitLostFoundReport(
+        {
           kind,
-          item: itemName.trim(),
+          item: isLost ? itemTitle.trim() : '',
           place: place.trim(),
-          item_date: itemDate,
-          description: description.trim(),
-          reporter_name: reporterName.trim(),
-          reporter_phone: reporterPhone.trim(),
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(String(body?.error || 'Could not submit report. Please try again.'));
-      }
-      showToast(
-        kind === 'lost' ? s.lost_found_submitted_lost : s.lost_found_submitted_found,
-        'success',
+          itemDate: isLost ? itemDate.trim() : '',
+          description: desc.trim(),
+          reporterName: isLost ? reporterName.trim() : '',
+          reporterPhone: isLost ? reporterPhone.trim() : '',
+        },
+        file,
+        turnstileToken,
       );
-      setItemName('');
-      setPlace('');
-      setDescription('');
-      setReporterName('');
-      setReporterPhone('');
-      setReportOpen(false);
-      if (kind === 'lost') void loadPublicLost();
+      setModalOpen(false);
+      showToast(isLost ? s.lost_found_submitted_lost : s.lost_found_submitted_found, 'success');
+      if (isLost) loadLf();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : s.lost_found_unconfigured);
+      setFormError(err instanceof Error ? err.message : s.lf_upload_failed);
+      setTurnstileToken('');
+      if (widgetIdRef.current && window.turnstile?.reset) {
+        window.turnstile.reset(widgetIdRef.current);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
+  const isLost = kind === 'lost';
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageTopBar title={s.lost_found_title} />
-        <div className="flex flex-wrap items-center gap-2">
-          {canModerate && (
+    <div className="stack-md">
+      <div className="row-between-wrap">
+        <PageTopBar title={s.lost_found_title} showBack={false} />
+        <div className="row-wrap">
+          {endpoint ? (
             <button
               type="button"
-              onClick={() => navigate('/admin')}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded bg-bhu-ivory border border-bhu-indigo/40 text-bhu-indigo text-sm font-bold hover:bg-bhu-indigo/5 cursor-pointer"
+              className={loading ? 'btn btn-outline btn-sm btn-loading' : 'btn btn-outline btn-sm'}
+              disabled={loading}
+              aria-busy={loading}
+              onClick={loadLf}
             >
-              <Shield className="w-4 h-4" />
-              <span>{s.lf_moderate_btn}</span>
+              {!loading ? <RefreshCw size={15} aria-hidden="true" /> : null}
+              {s.refresh_button}
             </button>
-          )}
-          {configured && (
-            <>
-              <button
-                type="button"
-                onClick={() => void loadPublicLost()}
-                aria-label={s.refresh_button}
-                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-bhu-ivory border border-bhu-sand-border hover:border-bhu-gold text-bhu-ink cursor-pointer"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setReportOpen(true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded bg-bhu-maroon text-white text-sm font-bold hover:bg-bhu-maroon-dark cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{s.lf_report_btn}</span>
-              </button>
-            </>
-          )}
+          ) : null}
+          {endpoint ? (
+            <button type="button" className="btn btn-primary btn-sm" onClick={openModal}>
+              <Upload size={15} aria-hidden="true" />
+              {s.lf_report_btn}
+            </button>
+          ) : null}
+          {canViewStaffLf ? (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/admin')}>
+              <Shield size={15} aria-hidden="true" />
+              {s.lf_moderate_btn}
+            </button>
+          ) : null}
         </div>
       </div>
 
-      {!configured ? (
-        <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-6 flex flex-col gap-2">
-          <p className="m-0 font-bold text-bhu-ink">{s.lost_found_unconfigured}</p>
-          <p className="m-0 text-sm text-bhu-ink-muted">{s.lf_unconfigured_hint}</p>
-          <p className="m-0 text-sm text-bhu-ink-muted">{s.lf_public_contact_hint}</p>
+      {!endpoint ? (
+        <div className="fest-card fest-card-muted empty-state stack-xs">
+          <p className="m-0 font-semibold">{s.lost_found_unconfigured}</p>
+          {canViewStaffLf ? (
+            <p className="m-0 text-sm muted-text prose-measure">{s.lf_unconfigured_hint}</p>
+          ) : null}
         </div>
-      ) : (
-        <>
-          <p className="m-0 text-sm text-bhu-ink-muted leading-relaxed">
-            {s.lf_public_contact_hint}
-          </p>
+      ) : error ? (
+        <div className="inline-alert row-between-wrap" role="alert">
+          <span className="text-sm flex-1">{error}</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={loadLf}>
+            {s.retry_button}
+          </button>
+        </div>
+      ) : null}
 
-          {loading && items.length === 0 ? (
-            <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-8 text-center text-bhu-ink-muted">
-              {s.loading_data}
-            </div>
-          ) : items.length === 0 ? (
-            <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-8 text-center flex flex-col items-center gap-2">
-              <Package className="w-7 h-7 text-bhu-ink-muted" />
-              <p className="m-0 text-bhu-ink-muted">{s.lost_found_empty}</p>
-            </div>
-          ) : (
-            <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-              {items.map((it) => (
-                <article key={it.id} className="p-4 sm:p-5 flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="font-display text-lg font-bold text-bhu-ink m-0">
-                      {it.item}
-                    </h2>
-                    <span className="text-xs font-bold text-bhu-maroon tabular-nums">
-                      {s.lf_status_lost} · {formatIsoDate(it.itemDate)}
-                    </span>
+      {endpoint && loading && items.length === 0 ? (
+        <div className="fest-card fest-card-muted empty-state text-sm muted-text" aria-live="polite">
+          {s.loading_data}
+        </div>
+      ) : endpoint && !error && items.length === 0 ? (
+        <div className="fest-card fest-card-muted empty-state">
+          <p className="m-0 muted-text">{s.lost_found_empty}</p>
+        </div>
+      ) : items.length > 0 ? (
+        <div className="gallery-grid">
+          {items.map((it) => {
+            const title = it.item || it.description || 'Lost item';
+            const dateLabel = formatIsoDate(it.itemDate);
+            const metaParts = [s.lf_status_lost];
+            if (dateLabel) metaParts.push(dateLabel);
+            const show = () =>
+              setLightboxItem({
+                badge: metaParts.join(' · '),
+                imgSrc: it.photoUrl || '',
+                title,
+                caption: [
+                  it.description,
+                  it.place ? `${s.lf_place_prefix} ${it.place}` : '',
+                  s.lf_public_contact_hint,
+                ]
+                  .filter(Boolean)
+                  .join(' — '),
+              });
+            return (
+              <article
+                key={it.id}
+                className="fest-card fest-card-clickable gallery-card"
+                role="button"
+                tabIndex={0}
+                onClick={show}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    show();
+                  }
+                }}
+              >
+                {it.photoUrl ? (
+                  <div className="gallery-card-media">
+                    <ResilientImg src={it.photoUrl} alt={title} width={800} height={600} />
+                    <span className="pill pill-alert gallery-day-badge">{s.lf_status_lost}</span>
                   </div>
-                  <p className="m-0 text-sm text-bhu-ink leading-relaxed">{it.description}</p>
-                  <p className="m-0 text-xs text-bhu-ink-muted">
-                    {s.lf_place_prefix} <span className="font-semibold text-bhu-ink">{it.place}</span>
-                  </p>
-                </article>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+                ) : null}
+                <div className="fest-card-pad stack-xs">
+                  <div className="row-between-wrap">
+                    {!it.photoUrl ? <span className="pill pill-alert">{s.lf_status_lost}</span> : <span />}
+                    {dateLabel ? <span className="text-xs muted-text">{dateLabel}</span> : null}
+                  </div>
+                  <h2 className="m-0 font-display text-base">{title}</h2>
+                  {it.description ? <p className="m-0 text-sm muted-text">{it.description}</p> : null}
+                  {it.place ? (
+                    <div className="text-xs muted-text">{`${s.lf_place_prefix} ${it.place}`}</div>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : null}
 
-      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title={s.lf_form_title}>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-bhu-maroon">{s.lf_type_label}</span>
-            <div className="grid grid-cols-2 gap-2">
+      <Modal open={modalOpen} title={s.lf_form_title} onClose={() => setModalOpen(false)}>
+        <form className="stack-sm" noValidate onSubmit={handleSubmit}>
+          <div className="field-group">
+            <div className="field-label">{s.lf_type_label}</div>
+            <div className="chip-row" role="group" aria-label={s.lf_type_label}>
               <button
                 type="button"
-                aria-pressed={kind === 'lost'}
-                onClick={() => setKind('lost')}
-                className={`min-h-[44px] px-3 rounded text-sm font-bold border transition-colors cursor-pointer ${
-                  kind === 'lost'
-                    ? 'bg-bhu-maroon text-white border-bhu-maroon'
-                    : 'bg-white text-bhu-ink border-bhu-sand-border'
-                }`}
+                className={isLost ? 'chip active' : 'chip'}
+                aria-pressed={isLost}
+                onClick={() => {
+                  setKind('lost');
+                  setFormError('');
+                }}
               >
                 {s.lf_type_lost}
               </button>
               <button
                 type="button"
-                aria-pressed={kind === 'found'}
-                onClick={() => setKind('found')}
-                className={`min-h-[44px] px-3 rounded text-sm font-bold border transition-colors cursor-pointer ${
-                  kind === 'found'
-                    ? 'bg-bhu-indigo text-white border-bhu-indigo'
-                    : 'bg-white text-bhu-ink border-bhu-sand-border'
-                }`}
+                className={!isLost ? 'chip active' : 'chip'}
+                aria-pressed={!isLost}
+                onClick={() => {
+                  setKind('found');
+                  setFormError('');
+                }}
               >
                 {s.lf_type_found}
               </button>
             </div>
-            <p className="m-0 text-xs text-bhu-ink-muted">
-              {kind === 'lost' ? s.lf_lost_privacy_note : s.lf_found_privacy_note}
-            </p>
           </div>
 
-          <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-            <span>{s.lf_item_label}</span>
-            <input
-              type="text"
-              required
-              value={itemName}
-              onChange={(e) => setItemName(e.target.value)}
-              placeholder={s.lf_item_placeholder}
-              className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon"
-            />
-          </label>
+          <p className="text-sm muted-text m-0">
+            {isLost ? s.lf_lost_privacy_note : s.lf_found_privacy_note}
+          </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-              <span>{s.lf_place_label}</span>
+          {isLost ? (
+            <div className="field-group">
+              <label htmlFor="lf-item" className="field-label">
+                {s.lf_item_label}
+              </label>
               <input
+                id="lf-item"
                 type="text"
+                className="input-field"
+                maxLength={120}
+                placeholder={s.lf_item_placeholder}
+                value={itemTitle}
+                onChange={(e) => setItemTitle(e.target.value)}
                 required
-                value={place}
-                onChange={(e) => setPlace(e.target.value)}
-                placeholder={s.lf_place_placeholder}
-                className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon"
               />
+            </div>
+          ) : null}
+
+          <div className="field-group">
+            <label htmlFor="lf-place" className="field-label">
+              {s.lf_place_label}
             </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-              <span>{s.lf_date_label}</span>
+            <input
+              id="lf-place"
+              type="text"
+              className="input-field"
+              maxLength={160}
+              placeholder={s.lf_place_placeholder}
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              required
+            />
+          </div>
+
+          {isLost ? (
+            <div className="field-group">
+              <label htmlFor="lf-date" className="field-label">
+                {s.lf_date_label}
+              </label>
               <input
+                id="lf-date"
                 type="date"
-                required
+                className="input-field"
                 value={itemDate}
                 onChange={(e) => setItemDate(e.target.value)}
-                className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm tabular-nums focus:outline-none focus:border-bhu-maroon"
+                required
               />
-            </label>
-          </div>
+            </div>
+          ) : null}
 
-          <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-            <span>{s.lf_desc_label}</span>
+          <div className="field-group">
+            <label htmlFor="lf-desc" className="field-label">
+              {s.lf_desc_label}
+            </label>
             <textarea
-              required
-              maxLength={500}
+              id="lf-desc"
+              className="input-field"
               rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              maxLength={500}
               placeholder={s.lf_desc_placeholder}
-              className="px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon resize-y"
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              required
             />
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-              <span>{s.lf_name_label}</span>
-              <input
-                type="text"
-                required
-                value={reporterName}
-                onChange={(e) => setReporterName(e.target.value)}
-                placeholder={s.lf_name_placeholder}
-                className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-              <span>{s.lf_phone_label}</span>
-              <input
-                type="tel"
-                required
-                value={reporterPhone}
-                onChange={(e) => setReporterPhone(e.target.value)}
-                placeholder={s.lf_phone_placeholder}
-                className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm tabular-nums focus:outline-none focus:border-bhu-maroon"
-              />
-            </label>
           </div>
 
-          {formError && (
-            <p role="alert" className="m-0 text-sm font-semibold text-status-error">
-              {formError}
-            </p>
-          )}
+          {isLost ? (
+            <>
+              <div className="field-group">
+                <label htmlFor="lf-name" className="field-label">
+                  {s.lf_name_label}
+                </label>
+                <input
+                  id="lf-name"
+                  type="text"
+                  className="input-field"
+                  maxLength={80}
+                  placeholder={s.lf_name_placeholder}
+                  value={reporterName}
+                  onChange={(e) => setReporterName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="lf-phone" className="field-label">
+                  {s.lf_phone_label}
+                </label>
+                <input
+                  id="lf-phone"
+                  type="tel"
+                  className="input-field"
+                  maxLength={24}
+                  placeholder={s.lf_phone_placeholder}
+                  value={reporterPhone}
+                  onChange={(e) => setReporterPhone(e.target.value)}
+                  required
+                />
+              </div>
+            </>
+          ) : null}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="field-group">
+            <label htmlFor="lf-file" className="field-label">
+              {isLost ? s.lf_photo_optional_label : s.lf_photo_label}
+            </label>
+            <input
+              id="lf-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="input-field"
+              onChange={handleFileChange}
+              required={!isLost}
+            />
+          </div>
+
+          <div ref={turnstileRef} id="lf-turnstile-widget" className="turnstile-box" />
+          {turnstileStatus ? (
+            <p className="text-sm muted-text m-0">{turnstileStatus}</p>
+          ) : null}
+
+          {formError ? (
+            <div className="field-error" role="alert">
+              {formError}
+            </div>
+          ) : null}
+
+          <div className="confirm-actions">
             <button
               type="button"
-              onClick={() => setReportOpen(false)}
-              className="min-h-[44px] px-4 py-2 rounded border border-bhu-sand-border bg-white text-sm font-bold text-bhu-ink cursor-pointer"
+              className="btn btn-outline"
+              onClick={() => setModalOpen(false)}
             >
               {s.cancel_button}
             </button>
             <button
               type="submit"
-              disabled={submitting}
-              className="min-h-[44px] px-5 py-2 rounded bg-bhu-maroon text-white text-sm font-bold hover:bg-bhu-maroon-dark disabled:opacity-60 cursor-pointer"
+              className={submitting ? 'btn btn-primary btn-loading' : 'btn btn-primary'}
+              disabled={submitting || !isTurnstileConfigured()}
+              aria-busy={submitting}
             >
               {submitting ? s.lf_uploading_btn : s.lf_submit_btn}
             </button>
           </div>
         </form>
       </Modal>
+
+      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 }

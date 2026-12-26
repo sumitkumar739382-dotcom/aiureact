@@ -1,209 +1,161 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { GALLERY_LOCAL_PHOTOS } from '../data/staticContent';
 import { formatDay } from '../i18n/strings';
-import { safeHttpsUrl } from '../utils/helpers';
-import { EditorialArtwork, Modal, PageTopBar } from '../components/ui';
-
-function artworkVariantForKey(
-  imageKey: string,
-): 'music' | 'dance' | 'theatre' | 'campus' | 'finale' {
-  const k = imageKey.toLowerCase();
-  if (k.includes('music')) return 'music';
-  if (k.includes('dance')) return 'dance';
-  if (k.includes('theatre') || k.includes('drama') || k.includes('stage')) return 'theatre';
-  if (k.includes('finale') || k.includes('award') || k.includes('closing')) return 'finale';
-  return 'campus';
-}
+import { resolveGalleryImage } from '../data/staticContent';
+import { fetchDriveImages, getCachedDriveImages } from '../services/api';
+import type { GalleryItem } from '../types';
+import { getDriveThumbnailUrl } from '../utils/helpers';
+import { LightboxModal, PageTopBar, ResilientImg } from '../components/ui';
 
 export function GalleryPage() {
-  const { gallery, prefs, s } = useApp();
-  const [dayFilter, setDayFilter] = useState<number>(0);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const { s, gallery, driveUrl, prefs, filters, setFilters } = useApp();
+  const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
+    getCachedDriveImages('gallery').map((im, idx) => ({
+      id: `gdrive_${im.fileId}`,
+      title: im.caption || im.name || 'Festival Photo',
+      caption: im.caption || im.name || '',
+      day: Number(im.day || 1),
+      imageKey: im.imageUrl,
+      order: 1000 + idx,
+    })),
+  );
+  const [driveLoading, setDriveLoading] = useState(false);
+  const [driveError, setDriveError] = useState('');
+  const [lightboxItem, setLightboxItem] = useState<{
+    badge?: string;
+    imgSrc: string;
+    title: string;
+    caption?: string;
+  } | null>(null);
 
-  const items = useMemo(() => {
-    return [...gallery]
-      .filter((item) => (dayFilter === 0 ? true : item.day === dayFilter))
-      .sort((a, b) => a.day - b.day || a.order - b.order);
-  }, [gallery, dayFilter]);
-
-  const activeItem = activeIndex !== null ? items[activeIndex] || null : null;
+  const loadDrive = useCallback(() => {
+    if (!driveUrl) {
+      setDriveLoading(false);
+      setDriveError('');
+      return;
+    }
+    setDriveLoading(true);
+    setDriveError('');
+    fetchDriveImages(driveUrl, 'gallery')
+      .then((imgs) => {
+        setDriveItems(
+          imgs.map((im, idx) => ({
+            id: `gdrive_${im.fileId}`,
+            title: im.caption || im.name || 'Festival Photo',
+            caption: im.caption || im.name || '',
+            day: Number(im.day || 1),
+            imageKey: im.imageUrl,
+            order: 1000 + idx,
+          })),
+        );
+        setDriveLoading(false);
+      })
+      .catch(() => {
+        setDriveLoading(false);
+        setDriveError(s.gallery_drive_error);
+      });
+  }, [driveUrl, s.gallery_drive_error]);
 
   useEffect(() => {
-    if (activeIndex === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') {
-        setActiveIndex((prev) => (prev === null ? null : (prev + 1) % items.length));
-      } else if (e.key === 'ArrowLeft') {
-        setActiveIndex((prev) => (prev === null ? null : (prev - 1 + items.length) % items.length));
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activeIndex, items.length]);
+    if (driveUrl) loadDrive();
+  }, [driveUrl, loadDrive]);
+
+  const filtered = useMemo(() => {
+    const seen = new Set(gallery.map((g) => resolveGalleryImage(g.imageKey) || g.imageKey));
+    const combined = [
+      ...gallery,
+      ...driveItems.filter((d) => !seen.has(resolveGalleryImage(d.imageKey) || d.imageKey)),
+    ];
+    return (
+      filters.galleryDay === 0 ? combined : combined.filter((g) => g.day === filters.galleryDay)
+    ).sort((a, b) => a.day - b.day || a.order - b.order);
+  }, [gallery, driveItems, filters.galleryDay]);
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageTopBar title={s.gallery_title} />
+    <div className="stack-md">
+      <PageTopBar title={s.gallery_title} backFallback="/" />
 
-      <div
-        role="group"
-        aria-label={s.events_filter_days}
-        className="flex flex-wrap items-center gap-2"
-      >
+      {driveUrl && driveLoading ? (
+        <p className="m-0 text-sm muted-text" aria-live="polite">
+          {s.gallery_loading_more}
+        </p>
+      ) : driveUrl && driveError ? (
+        <div className="inline-alert row-between-wrap" role="alert">
+          <span className="text-sm flex-1">{driveError}</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={loadDrive}>
+            {s.retry_button}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="chip-row" role="group" aria-label={s.all_days}>
         <button
           type="button"
-          aria-pressed={dayFilter === 0}
-          onClick={() => setDayFilter(0)}
-          className={`min-h-[40px] px-3.5 py-1.5 rounded text-sm font-semibold border transition-colors cursor-pointer ${
-            dayFilter === 0
-              ? 'bg-bhu-maroon text-white border-bhu-maroon'
-              : 'bg-bhu-ivory text-bhu-ink border-bhu-sand-border hover:border-bhu-gold'
-          }`}
+          className={filters.galleryDay === 0 ? 'chip active' : 'chip'}
+          aria-pressed={filters.galleryDay === 0}
+          onClick={() => setFilters((f) => ({ ...f, galleryDay: 0 }))}
         >
           {s.all_days}
         </button>
-        {[1, 2, 3, 4, 5].map((d) => {
-          const active = dayFilter === d;
-          return (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setDayFilter(active ? 0 : d)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded text-sm font-semibold border transition-colors cursor-pointer ${
-                active
-                  ? 'bg-bhu-maroon text-white border-bhu-maroon'
-                  : 'bg-bhu-ivory text-bhu-ink border-bhu-sand-border hover:border-bhu-gold'
-              }`}
-            >
-              {formatDay(prefs.lang, d)}
-            </button>
-          );
-        })}
+        {[1, 2, 3, 4, 5].map((day) => (
+          <button
+            key={day}
+            type="button"
+            className={filters.galleryDay === day ? 'chip active' : 'chip'}
+            aria-pressed={filters.galleryDay === day}
+            onClick={() => setFilters((f) => ({ ...f, galleryDay: day }))}
+          >
+            {formatDay(prefs.lang, day)}
+          </button>
+        ))}
       </div>
 
-      {items.length === 0 ? (
-        <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-8 text-center">
-          <p className="m-0 text-bhu-ink-muted">{s.gallery_empty}</p>
+      {filtered.length === 0 ? (
+        <div className="fest-card fest-card-muted empty-state">
+          <p className="m-0 muted-text">{s.gallery_empty}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((item, idx) => {
-            const imgSrc = GALLERY_LOCAL_PHOTOS[item.imageKey] || safeHttpsUrl(item.imageKey);
+        <div className="gallery-grid">
+          {filtered.map((item) => {
+            const fullSrc = resolveGalleryImage(item.imageKey);
+            const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
+            const dayLabel = formatDay(prefs.lang, item.day);
+            const show = () =>
+              setLightboxItem({
+                badge: dayLabel,
+                imgSrc: fullSrc,
+                title: item.title,
+                caption: item.caption,
+              });
             return (
-              <button
+              <article
                 key={item.id}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                className="group text-left bg-bhu-ivory border border-bhu-sand-border rounded overflow-hidden hover:border-bhu-gold transition-colors cursor-pointer flex flex-col"
+                className="fest-card fest-card-clickable gallery-card"
+                role="button"
+                tabIndex={0}
+                onClick={show}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    show();
+                  }
+                }}
               >
-                {imgSrc ? (
-                  <div className="aspect-video w-full overflow-hidden bg-bhu-sand/40">
-                    <img
-                      src={imgSrc}
-                      alt={item.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
-                    />
-                  </div>
-                ) : (
-                  <EditorialArtwork
-                    variant={artworkVariantForKey(item.imageKey)}
-                    eyebrow={formatDay(prefs.lang, item.day)}
-                    title={item.title}
-                    aspect="aspect-video"
-                    className="rounded-none border-0 border-b border-bhu-sand-border"
-                  />
-                )}
-                <div className="p-4 flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-bhu-maroon tabular-nums">
-                    {formatDay(prefs.lang, item.day)}
-                  </span>
-                  <h2 className="font-display text-base font-bold text-bhu-ink m-0 leading-snug">
-                    {item.title}
-                  </h2>
-                  {item.caption && (
-                    <p className="m-0 text-xs sm:text-sm text-bhu-ink-muted line-clamp-2">
-                      {item.caption}
-                    </p>
-                  )}
+                <div className="gallery-card-media">
+                  <ResilientImg src={thumbSrc} alt={item.title} width={800} height={600} />
+                  <span className="pill pill-saffron-solid gallery-day-badge">{dayLabel}</span>
                 </div>
-              </button>
+                <div className="fest-card-pad stack-xs">
+                  <h2 className="m-0 font-display text-base">{item.title}</h2>
+                  {item.caption ? <p className="m-0 text-xs muted-text">{item.caption}</p> : null}
+                </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      <Modal
-        open={Boolean(activeItem)}
-        onClose={() => setActiveIndex(null)}
-        title={activeItem?.title || s.gallery_title}
-        wide
-      >
-        {activeItem && (
-          <div className="flex flex-col gap-4">
-            {(() => {
-              const modalSrc =
-                GALLERY_LOCAL_PHOTOS[activeItem.imageKey] || safeHttpsUrl(activeItem.imageKey);
-              return modalSrc ? (
-                <img
-                  src={modalSrc}
-                  alt={activeItem.title}
-                  className="w-full max-h-[60vh] object-contain rounded bg-black/5"
-                />
-              ) : (
-                <EditorialArtwork
-                  variant={artworkVariantForKey(activeItem.imageKey)}
-                  eyebrow={formatDay(prefs.lang, activeItem.day)}
-                  title={activeItem.title}
-                  aspect="aspect-video"
-                />
-              );
-            })()}
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold text-bhu-maroon tabular-nums">
-                {formatDay(prefs.lang, activeItem.day)}
-              </span>
-              {activeItem.caption && (
-                <p className="m-0 text-sm sm:text-base text-bhu-ink leading-relaxed">
-                  {activeItem.caption}
-                </p>
-              )}
-            </div>
-            {items.length > 1 && (
-              <div className="flex items-center justify-between pt-2 border-t border-bhu-sand-border">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveIndex((prev) =>
-                      prev === null ? null : (prev - 1 + items.length) % items.length,
-                    )
-                  }
-                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded bg-bhu-sand/70 hover:bg-bhu-sand text-sm font-bold text-bhu-ink cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Prev</span>
-                </button>
-                <span className="text-xs font-semibold text-bhu-ink-muted tabular-nums">
-                  {(activeIndex ?? 0) + 1} / {items.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveIndex((prev) => (prev === null ? null : (prev + 1) % items.length))
-                  }
-                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded bg-bhu-sand/70 hover:bg-bhu-sand text-sm font-bold text-bhu-ink cursor-pointer"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 }

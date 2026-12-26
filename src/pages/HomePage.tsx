@@ -1,328 +1,456 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import {
-  ArrowRight,
-  Bookmark,
-  Building2,
+  BookmarkCheck,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Compass,
-  Image as ImageIcon,
+  Download,
+  ExternalLink,
+  FileText,
+  Gavel,
+  IdCard,
+  Images,
+  Info,
+  Landmark,
   Mail,
   Megaphone,
-  Package,
+  MessageSquareQuote,
+  PackageSearch,
   Phone,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { OFFICIAL_MESSAGES, getInitials } from '../data/staticContent';
-import { safeMailtoHref, safeTelHref } from '../utils/helpers';
-import { SectionHeader } from '../components/ui';
+import { OFFICIAL_MESSAGES, resolveGalleryImage } from '../data/staticContent';
+import { formatDay } from '../i18n/strings';
+import {
+  getDriveThumbnailUrl,
+  isCompetitionEvent,
+  safeMailtoHref,
+  safeTelHref,
+} from '../utils/helpers';
+import { InstallCard, ResilientImg, SectionHeader } from '../components/ui';
+
+const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 
 export function HomePage() {
-  const { navigate, s, prefs, officialContent, events, venues, unreadCount } = useApp();
+  const {
+    s,
+    officialContent,
+    events,
+    venues,
+    notices,
+    contingents,
+    gallery,
+    prefs,
+    navigate,
+    staff,
+  } = useApp();
 
-  const primaryTiles = [
+  const readSet = new Set(prefs.readNoticeIds);
+  const unreadNoticesCount = notices.filter((n) => !readSet.has(n.id)).length;
+  const myContingent = contingents.find((c) => c.id === prefs.myContingentId);
+  const contacts = officialContent?.contacts || [];
+  const fest = officialContent?.festival;
+  const eventsCount = events.filter(
+    (ev) => isCompetitionEvent(ev) || ev.id === 'cultural-procession',
+  ).length;
+
+  // Featured gallery carousel (exclude items without a resolvable image URL)
+  const carouselItems = gallery
+    .filter((g) => g.featured !== false)
+    .map((g) => ({
+      ...g,
+      thumbSrc: getDriveThumbnailUrl(resolveGalleryImage(g.imageKey), 1000),
+    }))
+    .filter((g) => Boolean(g.thumbSrc))
+    .sort((a, b) => a.order - b.order);
+  const [carouselIdx, setCarouselIdx] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+
+  useEffect(() => {
+    if (carouselItems.length <= 1 || carouselPaused) return;
+    const timer = window.setInterval(() => {
+      setCarouselIdx((prev) => (prev + 1) % carouselItems.length);
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, [carouselItems.length, carouselPaused]);
+
+  const activeSlide =
+    carouselItems.length > 0 ? carouselItems[carouselIdx % carouselItems.length] : null;
+
+  const tiles = [
     {
       path: '/events',
-      label: s.tile_events,
-      sub: s.tile_events_sub,
-      meta: prefs.lang === 'hi' ? `${events.length} आयोजन` : `${events.length} events`,
+      title: s.tile_events,
+      sub: eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub,
       Icon: Calendar,
-      accent: 'text-bhu-maroon bg-bhu-maroon-container/60',
+      badge: 0,
+      emergency: false,
     },
     {
       path: '/venues',
-      label: s.tile_venues,
-      sub: s.tile_venues_sub,
-      meta: prefs.lang === 'hi' ? `${venues.length} स्थल` : `${venues.length} venues`,
+      title: s.tile_venues,
+      sub: venues.length > 0 ? `${venues.length} · ${s.tile_venues_sub}` : s.tile_venues_sub,
       Icon: Compass,
-      accent: 'text-bhu-indigo bg-bhu-indigo/10',
-    },
-    {
-      path: '/settings',
-      label: s.tile_schedule,
-      sub: s.tile_schedule_sub,
-      meta:
-        prefs.savedEventIds.length > 0
-          ? prefs.lang === 'hi'
-            ? `${prefs.savedEventIds.length} सहेजे गए`
-            : `${prefs.savedEventIds.length} saved`
-          : prefs.lang === 'hi'
-            ? 'कोई सहेजा नहीं'
-            : 'Personal list',
-      Icon: Bookmark,
-      accent: 'text-bhu-maroon-dark bg-bhu-sand',
-    },
-  ];
-
-  const secondaryTiles = [
-    {
-      path: '/notices',
-      label: s.tile_notices,
-      sub: s.tile_notices_sub,
-      badge: unreadCount > 0 ? unreadCount : 0,
-      Icon: Megaphone,
-    },
-    {
-      path: '/gallery',
-      label: s.tile_gallery,
-      sub: s.tile_gallery_sub,
       badge: 0,
-      Icon: ImageIcon,
+      emergency: false,
     },
     {
       path: '/accommodation',
-      label: s.tile_accommodation,
+      title: s.tile_accommodation,
       sub: s.tile_accommodation_sub,
+      Icon: Landmark,
       badge: 0,
-      Icon: Building2,
+      emergency: false,
+    },
+    {
+      path: '/gallery',
+      title: s.tile_gallery,
+      sub: s.tile_gallery_sub,
+      Icon: Images,
+      badge: 0,
+      emergency: false,
     },
     {
       path: '/lost-found',
-      label: s.tile_lost_found,
+      title: s.tile_lost_found,
       sub: s.tile_lost_found_sub,
+      Icon: PackageSearch,
       badge: 0,
-      Icon: Package,
+      emergency: false,
     },
+    {
+      path: '/committee',
+      title: s.tile_committee,
+      sub: s.tile_committee_sub,
+      Icon: IdCard,
+      badge: 0,
+      emergency: false,
+    },
+    {
+      path: '/rules-info',
+      title: s.tile_rules_info,
+      sub: s.tile_rules_info_sub,
+      Icon: Gavel,
+      badge: 0,
+      emergency: false,
+    },
+    {
+      path: '/about',
+      title: s.tile_about,
+      sub: s.tile_about_sub,
+      Icon: Info,
+      badge: 0,
+      emergency: false,
+    },
+    {
+      path: '/notices',
+      title: s.tile_notices,
+      sub: s.tile_notices_sub,
+      Icon: Megaphone,
+      badge: unreadNoticesCount,
+      emergency: false,
+    },
+    {
+      path: '/help',
+      title: s.tile_emergency,
+      sub: s.tile_emergency_sub,
+      Icon: ShieldAlert,
+      badge: 0,
+      emergency: true,
+    },
+    {
+      path: '/settings',
+      title: s.tile_schedule,
+      sub: prefs.savedEventIds.length > 0 ? `${prefs.savedEventIds.length} · ${s.tile_schedule_sub}` : s.tile_schedule_sub,
+      Icon: BookmarkCheck,
+      badge: 0,
+      emergency: false,
+    },
+    {
+      path: '/settings',
+      title: s.tile_settings,
+      sub: s.tile_settings_sub,
+      Icon: Settings,
+      badge: 0,
+      emergency: false,
+    },
+    ...(staff
+      ? [
+          {
+            path: '/admin',
+            title: s.tile_admin,
+            sub: staff.role,
+            Icon: ShieldCheck,
+            badge: 0,
+            emergency: false,
+          },
+        ]
+      : []),
   ];
-
-  const moreLinks = [
-    { path: '/committee', label: s.tile_committee },
-    { path: '/rules-info', label: s.tile_rules_info },
-    { path: '/about', label: s.tile_about },
-    { path: '/help', label: s.nav_help },
-    { path: '/settings', label: s.tile_settings },
-  ];
-
-  const featuredMessages = OFFICIAL_MESSAGES.slice(0, 2);
-  const contacts = officialContent.contacts || [];
 
   return (
-    <div className="flex flex-col gap-10">
-      {/* Quiet intro & Primary destinations */}
-      <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5 max-w-2xl">
-          <p className="m-0 text-base sm:text-lg text-bhu-ink-muted leading-relaxed">
-            {s.welcome_desc}
+    <div className="stack-md">
+      {/* Hero Text + Brochure Split */}
+      <div className="home-hero-grid">
+        <section className="hero-text">
+          <span className="pill pill-saffron-solid">{s.date_pill}</span>
+          <h1 className="hero-banner-title">
+            {fest?.brandNameHindi
+              ? `${fest.brandName} • ${fest.brandNameHindi}`
+              : s.welcome_title}
+          </h1>
+          <p className="hero-banner-sub">
+            {myContingent
+              ? `${myContingent.universityName} (${myContingent.state})`
+              : fest?.fullName
+                ? `${fest.fullName} • ${fest.host}`
+                : s.welcome_desc}
           </p>
-        </div>
+        </section>
 
-        <div className="flex flex-col gap-4">
-          <SectionHeader title={s.quick_access} />
-
-          {/* Tier 1: Primary destinations */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {primaryTiles.map(({ path, label, sub, meta, Icon, accent }) => (
-              <button
-                key={path}
-                type="button"
-                onClick={() => navigate(path)}
-                className="group text-left bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col justify-between gap-4 hover:border-bhu-gold hover:bg-white transition-colors cursor-pointer"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className={`inline-flex items-center justify-center w-11 h-11 rounded ${accent} shrink-0`}>
-                    <Icon className="w-5 h-5" />
-                  </span>
-                  <span className="text-xs font-semibold text-bhu-ink-muted tabular-nums">
-                    {meta}
-                  </span>
-                </div>
-                <div className="flex items-end justify-between gap-3">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-display text-xl font-bold text-bhu-ink group-hover:text-bhu-maroon transition-colors">
-                      {label}
-                    </span>
-                    <span className="text-sm text-bhu-ink-muted">{sub}</span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-bhu-maroon shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Tier 2: Secondary destinations */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {secondaryTiles.map(({ path, label, sub, badge, Icon }) => (
-              <button
-                key={path}
-                type="button"
-                onClick={() => navigate(path)}
-                className="group text-left bg-bhu-ivory border border-bhu-sand-border rounded px-4 py-3.5 flex items-center gap-3 hover:border-bhu-gold hover:bg-white transition-colors cursor-pointer min-h-[68px]"
-              >
-                <span className="relative inline-flex items-center justify-center w-9 h-9 rounded bg-bhu-sand/80 text-bhu-maroon shrink-0">
-                  <Icon className="w-[18px] h-[18px]" />
-                  {badge > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-bhu-maroon text-white text-[10px] font-bold leading-none inline-flex items-center justify-center border border-bhu-ivory tabular-nums">
-                      {badge > 9 ? '9+' : badge}
-                    </span>
-                  )}
-                </span>
-                <div className="min-w-0 flex flex-col">
-                  <span className="text-sm font-bold text-bhu-ink group-hover:text-bhu-maroon transition-colors truncate">
-                    {label}
-                  </span>
-                  <span className="text-xs text-bhu-ink-muted truncate">{sub}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Tier 3: Subtle hairline utility links */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-2 border-t border-bhu-sand-border/80">
-            <span className="text-xs font-bold uppercase tracking-wider text-bhu-ink-muted">
-              {s.more_links_heading}
+        {/* Official Brochure Card */}
+        <section className="fest-card fest-card-primary fest-card-pad stack-sm">
+          <div className="row-center">
+            <span className="quick-tile-icon">
+              <FileText size={20} aria-hidden="true" />
             </span>
-            {moreLinks.map((item) => (
-              <a
-                key={item.path}
-                href={item.path}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.path);
-                }}
-                className="inline-flex items-center min-h-[44px] text-sm font-semibold text-bhu-maroon hover:text-bhu-maroon-dark underline underline-offset-4"
-              >
-                {item.label}
-              </a>
-            ))}
+            <div className="min-w-0">
+              <div className="font-bold text-base">{s.official_brochure_title}</div>
+              <div className="muted-text text-xs">{s.official_brochure_sub}</div>
+            </div>
           </div>
+          <div className="row-wrap">
+            <a
+              href={BROCHURE_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary btn-sm"
+            >
+              <ExternalLink size={15} aria-hidden="true" />
+              {s.view_brochure}
+            </a>
+            <a
+              href={BROCHURE_PATH}
+              download="Kashi_Yuva_Mahotsav_2027_Brochure.pdf"
+              className="btn btn-secondary btn-sm"
+            >
+              <Download size={15} aria-hidden="true" />
+              {s.download_brochure}
+            </a>
+          </div>
+        </section>
+      </div>
+
+      {/* PWA Install Card */}
+      <InstallCard />
+
+      {/* Gallery Carousel */}
+      {activeSlide ? (
+        <section className="stack-sm">
+          <div className="row-between">
+            <SectionHeader title={s.gallery_title} icon={<Images size={18} aria-hidden="true" />} />
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => navigate('/gallery')}
+            >
+              {s.view_details}
+            </button>
+          </div>
+          <div
+            className="fest-card gallery-carousel"
+            onMouseEnter={() => setCarouselPaused(true)}
+            onMouseLeave={() => setCarouselPaused(false)}
+          >
+            <div
+              className="gallery-slide"
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate('/gallery')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  navigate('/gallery');
+                }
+              }}
+            >
+              <ResilientImg
+                src={activeSlide.thumbSrc}
+                alt={activeSlide.title}
+                loading="eager"
+              />
+              <div className="gallery-slide-scrim">
+                <span className="pill pill-saffron-solid">
+                  {formatDay(prefs.lang, activeSlide.day)}
+                </span>
+                <div className="gallery-slide-title">{activeSlide.title}</div>
+                {activeSlide.caption ? (
+                  <div className="gallery-slide-caption">{activeSlide.caption}</div>
+                ) : null}
+              </div>
+            </div>
+            {carouselItems.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  className="gallery-nav-btn prev"
+                  aria-label="Previous photo"
+                  onClick={() =>
+                    setCarouselIdx((prev) => (prev - 1 + carouselItems.length) % carouselItems.length)
+                  }
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="gallery-nav-btn next"
+                  aria-label="Next photo"
+                  onClick={() => setCarouselIdx((prev) => (prev + 1) % carouselItems.length)}
+                >
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                <div className="gallery-dots">
+                  {carouselItems.map((item, i) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={i === carouselIdx % carouselItems.length ? 'gallery-dot active' : 'gallery-dot'}
+                      aria-label={`Slide ${i + 1}`}
+                      onClick={() => setCarouselIdx(i)}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Quick Access Tile Grid */}
+      <section className="stack-sm">
+        <SectionHeader title={s.quick_access} />
+        <div className="quick-grid">
+          {tiles.map((tile) => {
+            const Icon = tile.Icon;
+            return (
+              <button
+                key={`${tile.path}-${tile.title}`}
+                type="button"
+                className={
+                  tile.emergency
+                    ? 'fest-card fest-card-clickable quick-tile emergency'
+                    : 'fest-card fest-card-clickable quick-tile'
+                }
+                onClick={() => navigate(tile.path)}
+              >
+                <div className="quick-tile-top">
+                  <span className="quick-tile-icon">
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                  {tile.badge > 0 ? <span className="pill pill-alert">{tile.badge}</span> : null}
+                </div>
+                <div>
+                  <p className="quick-tile-title">{tile.title}</p>
+                  <p className="quick-tile-sub">{tile.sub}</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Festival Info & Rules utility strip */}
-      <section className="bg-bhu-sand/60 border border-bhu-sand-border rounded p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1 max-w-2xl">
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-bhu-maroon m-0">
-            {s.official_brochure_title}
-          </h2>
-          <p className="m-0 text-sm sm:text-base text-bhu-ink leading-relaxed">
-            {s.official_brochure_sub}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+      {/* Dignitary Messages Preview */}
+      <section className="stack-sm">
+        <div className="row-between">
+          <SectionHeader
+            title={s.messages_title}
+            icon={<MessageSquareQuote size={18} aria-hidden="true" />}
+          />
           <button
             type="button"
-            onClick={() => navigate('/rules-info')}
-            className="min-h-[44px] px-4 py-2 rounded bg-bhu-maroon text-white text-sm font-bold hover:bg-bhu-maroon-dark transition-colors cursor-pointer"
-          >
-            {s.view_brochure}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/help')}
-            className="min-h-[44px] px-4 py-2 rounded bg-bhu-ivory border border-bhu-maroon text-bhu-maroon text-sm font-bold hover:bg-white transition-colors cursor-pointer"
-          >
-            {s.download_brochure}
-          </button>
-        </div>
-      </section>
-
-      {/* Official Messages excerpt */}
-      <section className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-2xl font-bold text-bhu-ink m-0 text-balance">
-            {s.dignitary_messages_heading}
-          </h2>
-          <a
-            href="/messages"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/messages');
-            }}
-            className="inline-flex items-center gap-1 min-h-[44px] text-sm font-bold text-bhu-maroon hover:text-bhu-maroon-dark underline underline-offset-4 whitespace-nowrap shrink-0"
+            className="btn btn-ghost btn-sm"
+            onClick={() => navigate('/messages')}
           >
             {s.all_messages_link}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </a>
+          </button>
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {featuredMessages.map((msg) => (
+        <div className="grid-2">
+          {OFFICIAL_MESSAGES.slice(0, 2).map((msg) => (
             <article
               key={msg.id}
-              className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3"
+              className="fest-card fest-card-clickable fest-card-pad row-start"
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate('/messages')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  navigate('/messages');
+                }
+              }}
             >
-              <div className="flex items-center gap-3.5">
-                {msg.photo ? (
-                  <img
-                    src={msg.photo}
-                    alt={msg.name}
-                    loading="lazy"
-                    className="w-12 h-12 rounded-full object-cover object-top border border-bhu-gold bg-bhu-ivory shrink-0"
-                  />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="w-12 h-12 rounded-full bg-bhu-maroon text-bhu-gold border border-bhu-gold flex items-center justify-center font-display text-base font-bold shrink-0"
-                  >
-                    {getInitials(msg.name)}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-bold text-bhu-ink m-0 leading-snug">
-                    {msg.name}
-                  </h3>
-                  <p className="m-0 text-xs sm:text-sm text-bhu-maroon font-semibold">
-                    {msg.designation}
-                  </p>
-                </div>
+              <ResilientImg
+                src={msg.photo}
+                alt={msg.name}
+                className="dignitary-photo"
+                width={80}
+                height={96}
+                loading="lazy"
+              />
+              <div className="flex-1 stack-xs">
+                <h3 className="m-0 font-display text-base">{msg.name}</h3>
+                <div className="text-xs muted-text font-semibold">{msg.designation}</div>
+                <p className="m-0 text-sm muted-text">{`${msg.paragraphs[0].slice(0, 130)}…`}</p>
               </div>
-              <p className="m-0 text-sm text-bhu-ink-muted leading-relaxed line-clamp-4">
-                {msg.paragraphs[0]}
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate('/messages')}
-                className="self-start inline-flex items-center gap-1 text-sm font-bold text-bhu-maroon hover:text-bhu-maroon-dark underline underline-offset-4 cursor-pointer min-h-[44px]"
-              >
-                {s.read_more}
-              </button>
             </article>
           ))}
         </div>
       </section>
 
-      {/* Festival Contacts list */}
-      {contacts.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <SectionHeader title={s.emergency_banner_title} />
-          <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-            {contacts.map((c, idx) => {
-              const tel = safeTelHref(c.phone);
-              const mail = safeMailtoHref(c.email, 'Kashi Yuva Mahotsav 2027 Inquiry');
-              return (
-                <div
-                  key={`${c.name}-${idx}`}
-                  className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm sm:text-base font-bold text-bhu-ink">{c.name}</div>
-                    <div className="text-xs sm:text-sm text-bhu-ink-muted">{c.role}</div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {tel && (
-                      <a
-                        href={tel}
-                        className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded bg-bhu-sand/70 hover:bg-bhu-sand text-bhu-maroon text-sm font-bold tabular-nums transition-colors"
-                      >
-                        <Phone className="w-4 h-4 shrink-0" />
-                        <span>{c.phone}</span>
-                      </a>
-                    )}
-                    {mail && (
-                      <a
-                        href={mail}
-                        className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded bg-bhu-indigo/10 hover:bg-bhu-indigo/15 text-bhu-indigo text-sm font-bold transition-colors"
-                      >
-                        <Mail className="w-4 h-4 shrink-0" />
-                        <span>{s.email_now}</span>
-                      </a>
-                    )}
-                  </div>
+      {/* Official Festival Contacts */}
+      {contacts.length > 0 ? (
+        <section className="fest-card fest-card-alert fest-card-pad stack-sm">
+          <div className="row-center">
+            <span className="alert-icon-circle">
+              <ShieldAlert size={19} aria-hidden="true" />
+            </span>
+            <h2 className="m-0 font-display text-lg">{s.emergency_banner_title}</h2>
+          </div>
+          <div className="stack-sm">
+            {contacts.map((c) => (
+              <div key={`${c.name}-${c.role}`} className="fest-card fest-card-pad row-between-wrap">
+                <div className="min-w-0">
+                  <div className="font-bold">{c.name}</div>
+                  <div className="muted-text text-xs">{c.role}</div>
+                  {c.phone ? (
+                    <div className="text-danger font-semibold text-sm">{c.phone}</div>
+                  ) : c.email ? (
+                    <div className="text-primary font-semibold text-sm">{c.email}</div>
+                  ) : null}
                 </div>
-              );
-            })}
+                {c.phone ? (
+                  <a href={safeTelHref(c.phone)} className="btn btn-danger btn-sm">
+                    <Phone size={15} aria-hidden="true" />
+                    {s.call_now}
+                  </a>
+                ) : c.email ? (
+                  <a
+                    href={safeMailtoHref(c.email, fest?.brandName || s.welcome_title)}
+                    className="btn btn-outline btn-sm"
+                  >
+                    <Mail size={15} aria-hidden="true" />
+                    {s.email_now}
+                  </a>
+                ) : null}
+              </div>
+            ))}
           </div>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }

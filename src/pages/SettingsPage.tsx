@@ -1,113 +1,101 @@
-import React, { useMemo, useState } from 'react';
-import { CalendarPlus, ChevronRight, Globe, Shield, Trash2, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Calendar, Database, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatCategory, formatDay } from '../i18n/strings';
+import { formatDay } from '../i18n/strings';
+import { formatBytes } from '../services/storageConsent';
 import { downloadEventIcs } from '../utils/helpers';
-import { Modal, PageTopBar, SectionHeader } from '../components/ui';
+import { InstallCard, Modal, PageTopBar, SectionHeader } from '../components/ui';
 
 export function SettingsPage() {
   const {
+    s,
     events,
-    venueMap,
+    venues,
     contingents,
     prefs,
-    s,
-    navigate,
     setLanguage,
     toggleSavedEvent,
-    setMyContingent,
+    setMyContingentId,
+    navigate,
+    staff,
+    consent,
+    setConsentModalOpen,
+    cacheStats,
+    refreshCacheStats,
+    refreshRemoteData,
+    clearOptionalCaches,
     showToast,
   } = useApp();
 
-  const [contingentModalOpen, setContingentModalOpen] = useState(false);
+  const [refreshingCache, setRefreshingCache] = useState(false);
+  const isHi = prefs.lang === 'hi';
 
-  const savedEvents = useMemo(
-    () => events.filter((ev) => prefs.savedEventIds.includes(ev.id)),
-    [events, prefs.savedEventIds],
-  );
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [contingentSearch, setContingentSearch] = useState('');
 
-  const selectedContingent = useMemo(
-    () => contingents.find((c) => c.id === prefs.myContingentId) || null,
-    [contingents, prefs.myContingentId],
+  const venueMap = new Map(venues.map((v) => [v.id, v]));
+  const savedEvents = events.filter((ev) => prefs.savedEventIds.includes(ev.id));
+  const myContingent = contingents.find((c) => c.id === prefs.myContingentId) || null;
+
+  const q = contingentSearch.trim().toLowerCase();
+  const filteredContingents = contingents.filter(
+    (c) => !q || `${c.universityName} ${c.state}`.toLowerCase().includes(q),
   );
 
   return (
-    <div className="flex flex-col gap-8 max-w-4xl">
-      <PageTopBar title={s.settings_title} />
+    <div className="stack-md">
+      <PageTopBar title={s.settings_title} backFallback="/" />
 
-      {/* My Schedule */}
-      <section className="flex flex-col gap-3">
-        <SectionHeader
-          title={s.my_schedule_title}
-          trailing={savedEvents.length > 0 ? String(savedEvents.length) : undefined}
-        />
-
+      <section className="fest-card fest-card-pad stack-sm">
+        <SectionHeader title={s.my_schedule_title} count={String(savedEvents.length)} />
         {savedEvents.length === 0 ? (
-          <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-6 flex flex-col items-start gap-3">
-            <p className="m-0 text-sm sm:text-base text-bhu-ink-muted">{s.no_saved_events}</p>
-            <button
-              type="button"
-              onClick={() => navigate('/events')}
-              className="min-h-[44px] px-4 py-2 rounded bg-bhu-maroon text-white text-sm font-bold hover:bg-bhu-maroon-dark cursor-pointer"
-            >
-              {s.nav_events}
-            </button>
+          <div className="fest-card fest-card-muted empty-state stack-sm">
+            <p className="m-0 muted-text">{s.empty_results}</p>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => navigate('/events')}
+              >
+                {s.nav_events}
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
+          <div className="stack-sm">
             {savedEvents.map((ev) => {
-              const venue = venueMap.get(ev.venueId);
-              const metaParts = [formatCategory(prefs.lang, ev.category)];
-              if (ev.day > 0) metaParts.push(formatDay(prefs.lang, ev.day));
-              if (ev.startTime) metaParts.push(ev.startTime);
-              if (venue?.name) metaParts.push(venue.name);
-
+              const vName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
+              const dayText = ev.day > 0 ? formatDay(prefs.lang, ev.day) : s.to_be_announced;
               return (
-                <div
-                  key={ev.id}
-                  className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <a
-                    href={`/events/${encodeURIComponent(ev.id)}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate(`/events/${encodeURIComponent(ev.id)}`);
-                    }}
-                    className="min-w-0 flex-1"
+                <div key={ev.id} className="fest-card fest-card-muted fest-card-pad row-between">
+                  <button
+                    type="button"
+                    className="stack-xs flex-1 text-left btn-ghost"
+                    onClick={() => navigate(`/events/${encodeURIComponent(ev.id)}`)}
                   >
-                    <div className="font-display text-lg font-bold text-bhu-ink hover:text-bhu-maroon transition-colors">
-                      {ev.title}
+                    <div className="font-bold text-sm">
+                      {prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title}
                     </div>
-                    <div className="text-xs sm:text-sm text-bhu-ink-muted tabular-nums">
-                      {metaParts.join(' · ')}
+                    <div className="text-xs muted-text">
+                      {[dayText, ev.startTime || s.to_be_announced, vName].join(' · ')}
                     </div>
-                  </a>
-
-                  <div className="flex items-center gap-2 shrink-0">
+                  </button>
+                  <div className="row-center">
                     <button
                       type="button"
-                      onClick={() => {
-                        downloadEventIcs(ev, venue?.name || 'Banaras Hindu University, Varanasi');
-                        showToast(
-                          prefs.lang === 'hi'
-                            ? 'कैलेंडर फ़ाइल डाउनलोड हुई'
-                            : 'Calendar file downloaded (.ics)',
-                          'success',
-                        );
-                      }}
+                      className="icon-btn"
                       aria-label={s.add_to_calendar}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded bg-bhu-indigo/10 hover:bg-bhu-indigo/15 text-bhu-indigo text-xs sm:text-sm font-bold cursor-pointer"
+                      onClick={() => downloadEventIcs(ev, vName)}
                     >
-                      <CalendarPlus className="w-4 h-4" />
-                      <span>.ics</span>
+                      <Calendar size={18} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => toggleSavedEvent(ev.id)}
+                      className="icon-btn"
                       aria-label={s.remove_from_schedule}
-                      className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded text-status-error hover:bg-status-error-bg cursor-pointer"
+                      onClick={() => toggleSavedEvent(ev.id)}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 size={18} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -117,136 +105,182 @@ export function SettingsPage() {
         )}
       </section>
 
-      {/* Preferences */}
-      <section className="flex flex-col gap-3">
-        <SectionHeader title={s.nav_settings} />
-        <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-          {/* Language */}
-          <div className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Globe className="w-5 h-5 text-bhu-maroon shrink-0" />
-              <span className="font-bold text-sm sm:text-base text-bhu-ink">
-                {s.language_setting}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={prefs.lang === 'en'}
-                onClick={() => setLanguage('en')}
-                className={`min-h-[40px] px-4 py-1.5 rounded text-sm font-bold border transition-colors cursor-pointer ${
-                  prefs.lang === 'en'
-                    ? 'bg-bhu-maroon text-white border-bhu-maroon'
-                    : 'bg-white text-bhu-ink border-bhu-sand-border hover:border-bhu-gold'
-                }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                aria-pressed={prefs.lang === 'hi'}
-                onClick={() => setLanguage('hi')}
-                className={`min-h-[40px] px-4 py-1.5 rounded text-sm font-bold border transition-colors cursor-pointer ${
-                  prefs.lang === 'hi'
-                    ? 'bg-bhu-maroon text-white border-bhu-maroon'
-                    : 'bg-white text-bhu-ink border-bhu-sand-border hover:border-bhu-gold'
-                }`}
-              >
-                हिन्दी
-              </button>
-            </div>
-          </div>
-
-          {/* Contingent */}
-          <div className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <Users className="w-5 h-5 text-bhu-maroon shrink-0" />
-              <div className="min-w-0">
-                <div className="font-bold text-sm sm:text-base text-bhu-ink">
-                  {s.contingent_setting}
-                </div>
-                <div className="text-xs sm:text-sm text-bhu-ink-muted truncate">
-                  {selectedContingent
-                    ? `${selectedContingent.universityName} · ${selectedContingent.state}`
-                    : s.not_selected}
-                </div>
-              </div>
-            </div>
+      <section className="fest-card fest-card-pad stack-md">
+        <div className="stack-xs">
+          <div className="field-label">{s.language_setting}</div>
+          <div className="chip-row" role="group" aria-label={s.language_setting}>
             <button
               type="button"
-              onClick={() => setContingentModalOpen(true)}
-              className="min-h-[40px] px-4 py-1.5 rounded bg-white border border-bhu-sand-border hover:border-bhu-gold text-sm font-bold text-bhu-maroon cursor-pointer"
+              className={prefs.lang === 'en' ? 'chip active' : 'chip'}
+              aria-pressed={prefs.lang === 'en'}
+              onClick={() => setLanguage('en')}
             >
-              {selectedContingent ? 'Change' : 'Select'}
+              English
+            </button>
+            <button
+              type="button"
+              className={prefs.lang === 'hi' ? 'chip active' : 'chip'}
+              aria-pressed={prefs.lang === 'hi'}
+              onClick={() => setLanguage('hi')}
+            >
+              हिन्दी
+            </button>
+          </div>
+        </div>
+
+        <div className="divider" />
+
+        <div className="stack-xs">
+          <div className="field-label">{s.contingent_setting}</div>
+          <div>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setPickerOpen(true)}
+            >
+              {myContingent
+                ? `${myContingent.universityName} (${myContingent.state})`
+                : s.not_selected}
             </button>
           </div>
         </div>
       </section>
 
-      {/* Quick Festival Access */}
-      <section className="bg-bhu-sand/55 border border-bhu-sand-border rounded p-5 flex flex-col gap-1">
-        <h2 className="font-display text-lg font-bold text-bhu-maroon m-0">
-          {s.install_card_title}
-        </h2>
-        <p className="m-0 text-sm text-bhu-ink-muted">{s.install_card_sub}</p>
+      <InstallCard compact />
+
+      <section className="fest-card fest-card-pad stack-sm">
+        <div className="row-between-wrap">
+          <div className="row-center">
+            <Database size={17} className="text-primary" aria-hidden="true" />
+            <h2 className="m-0 font-display text-base">
+              {isHi ? 'कुकी और ऑफ़लाइन कैश' : 'Storage & Offline Cache'}
+            </h2>
+          </div>
+          <span className={consent?.offlineCache ? 'pill pill-saffron-solid' : 'pill pill-neutral'}>
+            {consent === null
+              ? isHi
+                ? 'सहमति लंबित'
+                : 'Not Set'
+              : consent.status === 'accepted'
+                ? isHi
+                  ? 'स्वीकृत'
+                  : 'Accepted'
+                : consent.status === 'essential'
+                  ? isHi
+                    ? 'केवल आवश्यक'
+                    : 'Essential Only'
+                  : isHi
+                    ? 'कस्टम'
+                    : 'Custom'}
+          </span>
+        </div>
+        <p className="m-0 text-xs muted-text">
+          {isHi
+            ? `कैश की गई प्रविष्टियाँ: ${cacheStats.entries} (${formatBytes(cacheStats.approxBytes)})`
+            : `Cached items: ${cacheStats.entries} (${formatBytes(cacheStats.approxBytes)})`}
+          {cacheStats.snapshotUpdatedAt
+            ? isHi
+              ? ` · अंतिम अपडेट: ${new Date(cacheStats.snapshotUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              : ` · Last synced: ${new Date(cacheStats.snapshotUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : ''}
+        </p>
+        <div className="row-wrap">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => setConsentModalOpen(true)}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            {isHi ? 'प्राथमिकताएँ प्रबंधित करें' : 'Manage Preferences'}
+          </button>
+          <button
+            type="button"
+            className={refreshingCache ? 'btn btn-outline btn-sm btn-loading' : 'btn btn-outline btn-sm'}
+            disabled={refreshingCache}
+            onClick={async () => {
+              setRefreshingCache(true);
+              try {
+                await refreshRemoteData();
+                await refreshCacheStats();
+                showToast(isHi ? 'डेटा और कैश अपडेट किया गया।' : 'Data and cache refreshed.', 'success');
+              } finally {
+                setRefreshingCache(false);
+              }
+            }}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            {isHi ? 'कैश रिफ्रेश करें' : 'Refresh Cache'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => void clearOptionalCaches()}
+          >
+            <Trash2 size={14} aria-hidden="true" />
+            {isHi ? 'कैश साफ़ करें' : 'Clear Cache'}
+          </button>
+        </div>
       </section>
 
-      {/* Links */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-        {[
-          { path: '/privacy', label: s.privacy_policy_title },
-          { path: '/about', label: s.tile_about },
-          { path: '/admin', label: s.staff_login_link, icon: true },
-        ].map((lnk) => (
-          <button
-            key={lnk.path}
-            type="button"
-            onClick={() => navigate(lnk.path)}
-            className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 hover:bg-bhu-sand/35 transition-colors cursor-pointer min-h-[52px]"
-          >
-            <span className="inline-flex items-center gap-2.5 font-semibold text-sm sm:text-base text-bhu-ink">
-              {lnk.icon && <Shield className="w-4 h-4 text-bhu-indigo" />}
-              <span>{lnk.label}</span>
-            </span>
-            <ChevronRight className="w-4 h-4 text-bhu-ink-muted" />
-          </button>
-        ))}
-      </section>
+      <div className="fest-card fest-card-pad row-wrap">
+        <a href="/privacy.html" className="btn btn-outline btn-sm">
+          {s.privacy_policy_title}
+        </a>
+        <a href="/about" className="btn btn-outline btn-sm">
+          {s.about_festival_title}
+        </a>
+        <a href="/admin" className="btn btn-secondary btn-sm">
+          {staff ? s.tile_admin : s.staff_login_link}
+        </a>
+      </div>
 
       <Modal
-        open={contingentModalOpen}
-        onClose={() => setContingentModalOpen(false)}
+        open={pickerOpen}
         title={s.contingent_setting}
+        onClose={() => setPickerOpen(false)}
       >
-        {contingents.length === 0 ? (
-          <p className="m-0 text-sm text-bhu-ink-muted leading-relaxed">
-            {prefs.lang === 'hi'
-              ? 'विश्वविद्यालय दलों की सूची अभी प्रकाशित नहीं हुई है।'
-              : 'The participating university contingent list will appear here once published.'}
-          </p>
-        ) : (
-          <div className="flex flex-col divide-y divide-bhu-sand-border max-h-[50vh] overflow-y-auto">
-            {contingents.map((c) => {
-              const active = prefs.myContingentId === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    setMyContingent(active ? '' : c.id);
-                    setContingentModalOpen(false);
-                  }}
-                  className={`text-left py-3 px-2 flex flex-col gap-0.5 cursor-pointer hover:bg-bhu-sand/40 ${
-                    active ? 'bg-bhu-maroon-container/50' : ''
-                  }`}
-                >
-                  <span className="font-bold text-sm text-bhu-ink">{c.universityName}</span>
-                  <span className="text-xs text-bhu-ink-muted">{c.state}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="search-box">
+          <label htmlFor="contingent-search" className="sr-only">
+            {s.contingent_setting}
+          </label>
+          <span className="search-box-icon" aria-hidden="true">
+            <Search size={17} />
+          </span>
+          <input
+            id="contingent-search"
+            type="search"
+            className="input-field"
+            placeholder="Search university or state..."
+            value={contingentSearch}
+            onChange={(e) => setContingentSearch(e.target.value)}
+          />
+        </div>
+        <div className="stack-xs">
+          <button
+            type="button"
+            className="fest-card fest-card-clickable fest-card-pad text-left w-full"
+            onClick={() => {
+              setMyContingentId('');
+              setPickerOpen(false);
+            }}
+          >
+            {s.not_selected}
+          </button>
+          {filteredContingents.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="fest-card fest-card-clickable fest-card-pad text-left w-full stack-xs"
+              onClick={() => {
+                setMyContingentId(c.id);
+                setPickerOpen(false);
+              }}
+            >
+              <div className="font-bold text-sm">{c.universityName}</div>
+              <div className="text-xs muted-text">{c.state}</div>
+            </button>
+          ))}
+        </div>
       </Modal>
     </div>
   );

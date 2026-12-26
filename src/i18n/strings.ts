@@ -1,4 +1,5 @@
-import type { Language } from '../types';
+// Exact EN/HI strings ported from original js/i18n.js (all 243 keys)
+// Complete English and Hindi strings (sourced from src/i18n/strings.ts, website-only)
 
 const EN = {
   app_name: 'Kashi Yuva Mahotsav',
@@ -50,10 +51,10 @@ const EN = {
   tile_messages: 'Messages',
   tile_messages_sub: 'From AIU & BHU',
 
-  official_brochure_title: 'Festival Information',
-  official_brochure_sub: 'Rules, eligibility, accommodation and travel details.',
-  view_brochure: 'View Rules & Info',
-  download_brochure: 'Official Contacts',
+  official_brochure_title: 'Festival Brochure',
+  official_brochure_sub: 'Rules, schedule and campus map (PDF).',
+  view_brochure: 'View Brochure',
+  download_brochure: 'Download PDF',
   emergency_banner_title: 'Festival Contacts',
   emergency_bhu_title: 'BHU Emergency Numbers',
   call_now: 'Call',
@@ -98,8 +99,8 @@ const EN = {
   filter_event: 'Event',
   filter_alert: 'Alerts',
   mark_all_read: 'Mark all read',
-  pinned_badge: 'Pinned',
-  alert_badge: 'Alert',
+  pinned_badge: 'PINNED',
+  alert_badge: 'ALERT',
   just_now: 'Just now',
   view_details: 'View details',
   view_linked_event: 'View Linked Event',
@@ -127,15 +128,25 @@ const EN = {
   language_setting: 'Language',
   contingent_setting: 'My Contingent',
   not_selected: 'Not selected',
-  install_app: 'Add to Home Screen',
-  install_card_title: 'Quick Festival Access',
-  install_card_sub: 'Save this guide to your device for faster access on campus.',
+  my_contingent_active: 'My Contingent',
+  install_app: 'Install App',
+  install_card_title: 'Add to your phone',
+  install_card_sub: 'Open the schedule faster, even offline.',
+  ios_install_hint: 'On iPhone or iPad Safari, tap Share and choose Add to Home Screen.',
+  install_guide_title: 'Install on your device',
+  install_guide_android: 'On Android Chrome, Edge or Samsung Internet: open the menu (⋮ or ≡) and tap "Install app" or "Add to Home screen".',
+  install_guide_ios: 'On iPhone or iPad Safari: tap Share, scroll down, and tap "Add to Home Screen".',
+  install_guide_desktop: 'On desktop Chrome or Edge: click the install icon in the address bar or open the browser menu and select "Install Kashi Yuva Mahotsav 2027".',
+  install_guide_inapp: 'If opened inside WhatsApp or Instagram, open this link in Chrome or Safari first.',
   offline_notice: 'You are offline. Showing the saved schedule.',
   fallback_notice: 'Showing the saved schedule. Live updates are unavailable right now.',
-  fallback_notice_unconfigured: 'Showing the official saved festival schedule and directory.',
+  fallback_notice_unconfigured: 'Showing the saved official schedule. Live updates are not connected yet.',
   breadcrumb_label: 'Breadcrumb',
+  update_available: 'New version available',
+  reload_btn: 'Reload',
 
   privacy_policy_title: 'Privacy Policy',
+  about_title: 'About',
   committee_title: 'Organising Committee',
   rules_info_title: 'Rules, Eligibility & Logistics',
   about_festival_title: 'About AIU & BHU',
@@ -167,11 +178,18 @@ const EN = {
   retry_button: 'Retry',
   confirm_button: 'Confirm',
   remove_from_schedule: 'Remove from schedule',
+  image_unavailable: 'Image unavailable',
   primary_nav_label: 'Primary navigation',
   mobile_nav_label: 'Mobile navigation',
   map_loading: 'Loading map…',
   map_slow_notice: 'The map is taking longer to load. You can retry or open it directly in Google Maps.',
-  lf_unconfigured_hint: 'Connect VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_TURNSTILE_SITE_KEY to enable live submissions.',
+  gallery_drive_error: 'Could not load live Drive photos. Showing saved festival photos.',
+  gallery_loading_more: 'Checking for new festival photos…',
+  lf_unconfigured_hint: 'Configure Supabase and Cloudflare Turnstile keys to enable submissions.',
+  lf_turnstile_unconfigured: 'Security verification (Cloudflare Turnstile) is not configured yet.',
+  lf_turnstile_required: 'Please complete the security verification check before submitting.',
+  lf_turnstile_error: 'Could not load security verification. Check your connection and try again.',
+  lf_load_error: 'Could not load Lost & Found items right now.',
   lf_report_btn: 'Report Item',
   lf_moderate_btn: 'Staff Desk',
   lf_form_title: 'Report Lost & Found Item',
@@ -180,6 +198,7 @@ const EN = {
   lf_type_found: 'I found something',
   lf_lost_privacy_note: 'This lost-item report appears publicly right away. Your name and phone number stay visible only to festival staff.',
   lf_found_privacy_note: 'Found items and their photos are visible only to authorised festival staff.',
+  lf_status_label: 'Status *',
   lf_status_lost: 'Lost',
   lf_status_found: 'Found',
   lf_item_label: 'Item name *',
@@ -197,10 +216,25 @@ const EN = {
   lf_phone_placeholder: '+91 98765 43210',
   lf_submit_btn: 'Submit Report',
   lf_uploading_btn: 'Submitting…',
+  lf_select_image_error: 'Please select a valid image file (JPEG, PNG, or WebP).',
+  lf_photo_required_error: 'A photo is required when reporting a found item.',
+  lf_item_required_error: 'Please enter the item name (max 120 characters).',
+  lf_place_required_error: 'Please enter the place (max 160 characters).',
+  lf_date_required_error: 'Please select the date when the item was lost.',
+  lf_desc_required_error: 'Description is required (max 500 characters).',
+  lf_name_required_error: 'Your name is required (max 80 characters).',
+  lf_phone_required_error: 'Enter a valid phone number (6–24 characters).',
+  lf_upload_failed: 'Could not submit your report. Please try again.',
+  lf_contact_prefix: 'Contact:',
   lf_public_contact_hint: 'If you found this item, please visit the Festival Help Desk.',
   lf_place_prefix: 'Place:',
+  lf_date_prefix: 'Date:',
+  lf_status_open: 'Open',
+  lf_status_returned: 'Returned',
+  lf_status_hidden: 'Hidden',
   accommodation_intro: 'The 11 BHU hostels identified for the festival are listed below. Use Open in Google Maps to check each location.',
   accommodation_note: 'Links open Google Maps for each hostel name.',
+  hostel_photo_pending: 'Photo not yet added',
   max_participants_label: 'Max Participants',
   max_accompanists_label: 'Max Accompanists',
   max_total_label: 'Max Total on Stage',
@@ -276,10 +310,10 @@ const HI: typeof EN = {
   tile_messages: 'संदेश',
   tile_messages_sub: 'AIU और BHU से',
 
-  official_brochure_title: 'महोत्सव जानकारी',
-  official_brochure_sub: 'नियम, पात्रता, आवास और यात्रा विवरण।',
-  view_brochure: 'नियम व जानकारी देखें',
-  download_brochure: 'आधिकारिक संपर्क',
+  official_brochure_title: 'महोत्सव ब्रोशर',
+  official_brochure_sub: 'नियम, समय-सारणी और परिसर मानचित्र (PDF)।',
+  view_brochure: 'ब्रोशर देखें',
+  download_brochure: 'PDF डाउनलोड करें',
   emergency_banner_title: 'महोत्सव संपर्क',
   emergency_bhu_title: 'बीएचयू आपातकालीन नंबर',
   call_now: 'कॉल',
@@ -353,15 +387,25 @@ const HI: typeof EN = {
   language_setting: 'भाषा',
   contingent_setting: 'मेरा दल',
   not_selected: 'चयनित नहीं',
+  my_contingent_active: 'मेरा दल',
   install_app: 'होम स्क्रीन पर जोड़ें',
-  install_card_title: 'त्वरित महोत्सव पहुँच',
-  install_card_sub: 'परिसर में तेज़ पहुँच के लिए इस मार्गदर्शिका को सहेजें।',
+  install_card_title: 'फ़ोन पर जोड़ें',
+  install_card_sub: 'बिना इंटरनेट भी समय-सारणी तेज़ी से खोलें।',
+  ios_install_hint: 'iPhone या iPad Safari में Share दबाएँ और Add to Home Screen चुनें।',
+  install_guide_title: 'अपने फ़ोन या कंप्यूटर पर जोड़ें',
+  install_guide_android: 'Android Chrome, Edge या Samsung Internet में: मेनू (⋮ या ≡) खोलें और "Install app" या "Add to Home screen" चुनें।',
+  install_guide_ios: 'iPhone या iPad Safari में: Share दबाएँ, नीचे स्क्रॉल करें और "Add to Home Screen" चुनें।',
+  install_guide_desktop: 'डेस्कटॉप Chrome या Edge में: एड्रेस बार के इंस्टॉल आइकन पर क्लिक करें या मेनू से "Install Kashi Yuva Mahotsav 2027" चुनें।',
+  install_guide_inapp: 'यदि यह लिंक WhatsApp या Instagram में खुला है, तो पहले इसे Chrome या Safari में खोलें।',
   offline_notice: 'आप ऑफ़लाइन हैं। सहेजी गई समय-सारणी दिख रही है।',
   fallback_notice: 'सहेजी गई समय-सारणी दिखाई जा रही है। लाइव अपडेट अभी उपलब्ध नहीं हैं।',
-  fallback_notice_unconfigured: 'आधिकारिक सहेजी गई महोत्सव समय-सारणी दिखाई जा रही है।',
+  fallback_notice_unconfigured: 'सहेजी गई आधिकारिक समय-सारणी दिखाई जा रही है। लाइव अपडेट अभी जुड़े नहीं हैं।',
   breadcrumb_label: 'पथ',
+  update_available: 'नया संस्करण उपलब्ध है',
+  reload_btn: 'रीलोड करें',
 
   privacy_policy_title: 'गोपनीयता नीति',
+  about_title: 'परिचय',
   committee_title: 'आयोजन समिति',
   rules_info_title: 'नियम, पात्रता व व्यवस्था',
   about_festival_title: 'AIU व BHU परिचय',
@@ -393,11 +437,18 @@ const HI: typeof EN = {
   retry_button: 'फिर से प्रयास करें',
   confirm_button: 'पुष्टि करें',
   remove_from_schedule: 'समय-सारणी से हटाएँ',
+  image_unavailable: 'तस्वीर उपलब्ध नहीं है',
   primary_nav_label: 'मुख्य नेविगेशन',
   mobile_nav_label: 'मोबाइल नेविगेशन',
   map_loading: 'मानचित्र लोड हो रहा है…',
   map_slow_notice: 'मानचित्र लोड होने में समय लग रहा है। आप फिर से प्रयास कर सकते हैं या इसे सीधे Google Maps में खोल सकते हैं।',
-  lf_unconfigured_hint: 'लाइव सबमिशन चालू करने के लिए VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY और VITE_TURNSTILE_SITE_KEY जोड़ें।',
+  gallery_drive_error: 'लाइव Drive तस्वीरें लोड नहीं हो सकीं। सहेजी गई तस्वीरें दिखाई जा रही हैं।',
+  gallery_loading_more: 'नई तस्वीरें देखी जा रही हैं…',
+  lf_unconfigured_hint: 'सबमिशन चालू करने के लिए Supabase और Cloudflare Turnstile सेटिंग जोड़ें।',
+  lf_turnstile_unconfigured: 'सुरक्षा सत्यापन (Cloudflare Turnstile) अभी कॉन्फ़िगर नहीं है।',
+  lf_turnstile_required: 'कृपया सबमिट करने से पहले सुरक्षा सत्यापन पूरा करें।',
+  lf_turnstile_error: 'सुरक्षा सत्यापन लोड नहीं हो सका। इंटरनेट जांचें और पुनः प्रयास करें।',
+  lf_load_error: 'खोया-पाया सूची अभी लोड नहीं हो सकी।',
   lf_report_btn: 'सामान की सूचना दें',
   lf_moderate_btn: 'स्टाफ़ डेस्क',
   lf_form_title: 'खोया-पाया सामान की सूचना दें',
@@ -406,6 +457,7 @@ const HI: typeof EN = {
   lf_type_found: 'मुझे कुछ मिला है',
   lf_lost_privacy_note: 'यह रिपोर्ट तुरंत सार्वजनिक रूप से दिखाई देगी। आपका नाम और फ़ोन नंबर केवल महोत्सव स्टाफ़ को दिखेंगे।',
   lf_found_privacy_note: 'मिले सामान और उनकी तस्वीरें केवल अधिकृत महोत्सव स्टाफ़ को दिखेंगी।',
+  lf_status_label: 'स्थिति *',
   lf_status_lost: 'खोया',
   lf_status_found: 'मिला',
   lf_item_label: 'सामान का नाम *',
@@ -423,10 +475,25 @@ const HI: typeof EN = {
   lf_phone_placeholder: '+91 98765 43210',
   lf_submit_btn: 'रिपोर्ट भेजें',
   lf_uploading_btn: 'भेजा जा रहा है…',
+  lf_select_image_error: 'कृपया सही तस्वीर फ़ाइल चुनें (JPEG, PNG या WebP)।',
+  lf_photo_required_error: 'मिले सामान की रिपोर्ट के लिए तस्वीर आवश्यक है।',
+  lf_item_required_error: 'कृपया सामान का नाम लिखें (अधिकतम 120 अक्षर)।',
+  lf_place_required_error: 'कृपया स्थान लिखें (अधिकतम 160 अक्षर)।',
+  lf_date_required_error: 'कृपया खोने की तारीख़ चुनें।',
+  lf_desc_required_error: 'विवरण आवश्यक है (अधिकतम 500 अक्षर)।',
+  lf_name_required_error: 'आपका नाम आवश्यक है (अधिकतम 80 अक्षर)।',
+  lf_phone_required_error: 'सही फ़ोन नंबर लिखें (6–24 अक्षर)।',
+  lf_upload_failed: 'रिपोर्ट नहीं भेजी जा सकी। कृपया फिर प्रयास करें।',
+  lf_contact_prefix: 'संपर्क:',
   lf_public_contact_hint: 'यदि यह सामान आपको मिला है, तो कृपया महोत्सव सहायता डेस्क से संपर्क करें।',
   lf_place_prefix: 'स्थान:',
+  lf_date_prefix: 'तारीख़:',
+  lf_status_open: 'खुला',
+  lf_status_returned: 'लौटाया गया',
+  lf_status_hidden: 'छिपाया गया',
   accommodation_intro: 'महोत्सव के लिए चिह्नित 11 बीएचयू छात्रावास नीचे दिए गए हैं। प्रत्येक स्थान देखने के लिए Google Maps खोलें।',
   accommodation_note: 'लिंक संबंधित छात्रावास का Google Maps स्थान खोलते हैं।',
+  hostel_photo_pending: 'तस्वीर अभी उपलब्ध नहीं है',
   max_participants_label: 'अधिकतम प्रतिभागी',
   max_accompanists_label: 'अधिकतम संगतकार',
   max_total_label: 'मंच पर कुल अधिकतम',
@@ -451,6 +518,7 @@ const HI: typeof EN = {
   rules_points_solo: 'एकल प्रतियोगिताएँ: 5 / 3 / 1',
 };
 
+export type Language = 'en' | 'hi';
 export type AppStrings = typeof EN;
 
 export function getStrings(lang: Language): AppStrings {
@@ -466,9 +534,10 @@ export function formatDuration(lang: Language, minutes: number): string {
 }
 
 export function formatVenueCount(lang: Language, count: number): string {
-  if (!Number.isFinite(count) || count < 0) return '';
-  if (lang === 'hi') return `${count} स्थल`;
-  return count === 1 ? '1 venue' : `${count} venues`;
+  const n = Number(count);
+  if (!Number.isFinite(n) || n < 0) return '';
+  if (lang === 'hi') return `${n} स्थल`;
+  return n === 1 ? '1 venue' : `${n} venues`;
 }
 
 const CATEGORY_KEY_BY_NAME: Record<string, keyof AppStrings> = {
@@ -481,7 +550,12 @@ const CATEGORY_KEY_BY_NAME: Record<string, keyof AppStrings> = {
 };
 
 export function formatCategory(lang: Language, category: string): string {
-  const key = CATEGORY_KEY_BY_NAME[category];
-  if (!key) return category;
-  return getStrings(lang)[key] || category;
+  const name = String(category || '');
+  const key = CATEGORY_KEY_BY_NAME[name];
+  if (!key) return name;
+  return getStrings(lang)[key] || name;
 }
+
+
+
+

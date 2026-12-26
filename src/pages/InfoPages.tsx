@@ -1,83 +1,66 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Mail, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { OFFICIAL_MESSAGES, getInitials } from '../data/staticContent';
-import { Breadcrumb, PageTopBar, SectionHeader } from '../components/ui';
+import { OFFICIAL_MESSAGES } from '../data/staticContent';
+import { safeMailtoHref } from '../utils/helpers';
+import { InfoLine, PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
 
 export function MessagesPage() {
   const { s } = useApp();
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
-  const toggle = (id: string) =>
-    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggle = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
-      <Breadcrumb
-        items={[{ label: s.nav_home, href: '/' }, { label: s.messages_title }]}
-      />
-      <PageTopBar title={s.messages_title} />
+    <div className="stack-md">
+      <PageTopBar title={s.messages_title} backFallback="/" />
+      <SectionHeader title={s.dignitary_messages_heading} count={String(OFFICIAL_MESSAGES.length)} />
 
-      <div className="flex flex-col gap-5">
+      <div className="stack-sm">
         {OFFICIAL_MESSAGES.map((msg) => {
-          const isOpen = Boolean(expanded[msg.id]);
-          const shownParagraphs = isOpen ? msg.paragraphs : msg.paragraphs.slice(0, 2);
-          const hasMore = msg.paragraphs.length > 2;
-
+          const expanded = expandedIds.has(msg.id);
+          const shown = expanded ? msg.paragraphs : msg.paragraphs.slice(0, 1);
           return (
-            <article
-              key={msg.id}
-              className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 sm:p-6 flex flex-col gap-4"
-            >
-              <div className="flex items-start gap-4">
-                {msg.photo ? (
-                  <img
-                    src={msg.photo}
-                    alt={msg.name}
-                    loading="lazy"
-                    className="w-16 h-16 rounded-full object-cover object-top border border-bhu-gold bg-white shrink-0"
-                  />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="w-14 h-14 rounded-full bg-bhu-maroon text-bhu-gold border border-bhu-gold flex items-center justify-center font-display text-lg font-bold shrink-0"
-                  >
-                    {getInitials(msg.name)}
-                  </div>
-                )}
-                <div className="min-w-0 flex flex-col gap-0.5">
-                  <h2 className="font-display text-xl font-bold text-bhu-ink m-0 leading-snug">
-                    {msg.name}
-                  </h2>
-                  <p className="m-0 text-sm font-semibold text-bhu-maroon">
-                    {msg.designation}
-                  </p>
-                  <p className="m-0 text-xs text-bhu-ink-muted">{msg.organization}</p>
-                  {msg.contactLines.length > 0 && (
-                    <p className="m-0 text-xs text-bhu-ink-muted tabular-nums">
-                      {msg.contactLines.join(' · ')}
-                    </p>
-                  )}
+            <article key={msg.id} className="fest-card fest-card-pad stack-sm">
+              <div className="row-start">
+                <ResilientImg
+                  src={msg.photo}
+                  alt={msg.name}
+                  className="dignitary-photo"
+                  width={80}
+                  height={96}
+                />
+                <div className="stack-xs flex-1">
+                  <h2 className="m-0 font-display text-base">{msg.name}</h2>
+                  <div className="text-sm font-semibold text-primary">{msg.designation}</div>
+                  <div className="text-xs muted-text">{msg.organization}</div>
                 </div>
               </div>
-
-              <div className="flex flex-col gap-3 text-sm sm:text-base text-bhu-ink leading-relaxed">
-                {shownParagraphs.map((p, idx) => (
-                  <p key={idx} className="m-0">
+              <div className="stack-xs">
+                {shown.map((p, i) => (
+                  <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
                     {p}
                   </p>
                 ))}
               </div>
-
-              {hasMore && (
-                <button
-                  type="button"
-                  onClick={() => toggle(msg.id)}
-                  className="self-start min-h-[44px] text-sm font-bold text-bhu-maroon hover:text-bhu-maroon-dark underline underline-offset-4 cursor-pointer"
-                >
-                  {isOpen ? s.show_less : s.read_more}
-                </button>
-              )}
+              {msg.paragraphs.length > 1 ? (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => toggle(msg.id)}
+                  >
+                    {expanded ? s.show_less : s.read_more}
+                  </button>
+                </div>
+              ) : null}
             </article>
           );
         })}
@@ -87,302 +70,205 @@ export function MessagesPage() {
 }
 
 export function CommitteePage() {
-  const { officialContent, s } = useApp();
-  const [query, setQuery] = useState('');
+  const { s, officialContent, filters, setFilters } = useApp();
+  const oc = officialContent.organisingCommittee;
+  const q = filters.committeeSearch.trim().toLowerCase();
 
-  const org = officialContent.organisingCommittee;
-  const leadership = useMemo(() => {
-    const list = [
-      org.patron,
-      org.jointSecretary,
-      org.culturalCoordinator,
-      org.organisingSecretary,
-    ].filter((m): m is { name: string; role: string } => Boolean(m));
-    const q = query.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (m) => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q),
-    );
-  }, [org, query]);
+  const bearers = [
+    oc.patron,
+    oc.jointSecretary,
+    oc.culturalCoordinator,
+    oc.organisingSecretary,
+  ].filter(Boolean) as Array<{ name: string; role: string }>;
 
-  const members = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = org.members || [];
-    if (!q) return list;
-    return list.filter(
-      (m) => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q),
-    );
-  }, [org.members, query]);
-
-  const core = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = org.coreCommittee || [];
-    if (!q) return list;
-    return list.filter(
-      (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.department.toLowerCase().includes(q) ||
-        m.responsibility.toLowerCase().includes(q),
-    );
-  }, [org.coreCommittee, query]);
-
-  const devs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = officialContent.developerTeam || [];
-    if (!q) return list;
-    return list.filter(
-      (m) => m.name.toLowerCase().includes(q) || m.details.toLowerCase().includes(q),
-    );
-  }, [officialContent.developerTeam, query]);
-
-  const nothingFound =
-    leadership.length === 0 && members.length === 0 && core.length === 0 && devs.length === 0;
+  const members = (oc.members || []).filter(
+    (m) => !q || `${m.name} ${m.role}`.toLowerCase().includes(q),
+  );
+  const core = (oc.coreCommittee || []).filter(
+    (m) => !q || `${m.name} ${m.department} ${m.responsibility}`.toLowerCase().includes(q),
+  );
+  const devs = (officialContent.developerTeam || []).filter(
+    (d) => !q || `${d.name} ${d.details}`.toLowerCase().includes(q),
+  );
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
-      <Breadcrumb
-        items={[
-          { label: s.nav_home, href: '/' },
-          { label: s.nav_help, href: '/help' },
-          { label: s.committee_title },
-        ]}
-      />
-      <PageTopBar title={s.committee_title} />
+    <div className="stack-md">
+      <PageTopBar title={s.committee_title} backFallback="/" />
 
-      <div className="relative">
-        <Search className="w-4 h-4 text-bhu-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="search-box">
+        <label htmlFor="committee-search" className="sr-only">
+          {s.search_committee_label}
+        </label>
+        <span className="search-box-icon" aria-hidden="true">
+          <Search size={17} />
+        </span>
         <input
+          id="committee-search"
           type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          className="input-field"
           placeholder={s.search_committee_placeholder}
-          aria-label={s.search_committee_label}
-          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 bg-bhu-ivory border border-bhu-sand-border rounded text-sm sm:text-base text-bhu-ink placeholder:text-bhu-ink-muted/80 focus:outline-none focus:border-bhu-maroon"
+          value={filters.committeeSearch}
+          onChange={(e) => setFilters((f) => ({ ...f, committeeSearch: e.target.value }))}
         />
       </div>
 
-      {nothingFound ? (
-        <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-8 text-center">
-          <p className="m-0 text-bhu-ink-muted">{s.empty_results}</p>
+      {!q && bearers.length > 0 ? (
+        <section className="stack-sm">
+          <SectionHeader title="Key Office Bearers" />
+          <div className="grid-2">
+            {bearers.map((b) => (
+              <div key={`${b.name}-${b.role}`} className="fest-card fest-card-primary fest-card-pad stack-xs">
+                <div className="font-bold">{b.name}</div>
+                <div className="text-xs muted-text">{b.role}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {members.length > 0 ? (
+        <section className="stack-sm">
+          <SectionHeader title="Organising Committee Members" count={String(members.length)} />
+          <div className="grid-2">
+            {members.map((m) => (
+              <div key={`${m.name}-${m.role}`} className="fest-card fest-card-pad stack-xs">
+                <div className="font-bold text-sm">{m.name}</div>
+                <div className="text-xs muted-text">{m.role}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {core.length > 0 ? (
+        <section className="stack-sm">
+          <SectionHeader title="Core Committee" count={String(core.length)} />
+          <div className="grid-2">
+            {core.map((m) => (
+              <div key={`${m.name}-${m.department}`} className="fest-card fest-card-pad stack-xs">
+                <div className="font-bold text-sm">{m.name}</div>
+                <div className="text-xs muted-text">{m.department}</div>
+                <div className="text-xs text-primary font-semibold">{m.responsibility}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {devs.length > 0 ? (
+        <section className="stack-sm">
+          <SectionHeader title="Developer Team" count={String(devs.length)} />
+          <div className="grid-2">
+            {devs.map((d) => (
+              <div key={d.name} className="fest-card fest-card-pad stack-xs">
+                <div className="font-bold text-sm">{d.name}</div>
+                <div className="text-xs muted-text">{d.details}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {members.length === 0 && core.length === 0 && devs.length === 0 ? (
+        <div className="fest-card fest-card-muted empty-state">
+          <p className="m-0 muted-text">{s.empty_results}</p>
         </div>
-      ) : (
-        <>
-          {leadership.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <SectionHeader title="Leadership" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {leadership.map((m, idx) => (
-                  <div
-                    key={`${m.name}-${idx}`}
-                    className="bg-bhu-ivory border border-bhu-sand-border rounded p-4 flex flex-col gap-0.5"
-                  >
-                    <span className="text-xs font-bold text-bhu-maroon">{m.role}</span>
-                    <span className="font-display text-lg font-bold text-bhu-ink">{m.name}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {members.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <SectionHeader title="Organising Members" trailing={String(members.length)} />
-              <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-                {members.map((m, idx) => (
-                  <div
-                    key={`${m.name}-${idx}`}
-                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
-                  >
-                    <span className="font-bold text-sm sm:text-base text-bhu-ink">{m.name}</span>
-                    <span className="text-xs sm:text-sm text-bhu-ink-muted">{m.role}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {core.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <SectionHeader title="Core Committee" trailing={String(core.length)} />
-              <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-                {core.map((m, idx) => (
-                  <div key={`${m.name}-${idx}`} className="px-4 py-3 flex flex-col gap-0.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-bold text-sm sm:text-base text-bhu-ink">{m.name}</span>
-                      <span className="text-xs font-bold text-bhu-maroon">{m.responsibility}</span>
-                    </div>
-                    <span className="text-xs text-bhu-ink-muted">{m.department}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {devs.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <SectionHeader title="Technical & App Team" trailing={String(devs.length)} />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {devs.map((d, idx) => (
-                  <div
-                    key={`${d.name}-${idx}`}
-                    className="bg-bhu-ivory border border-bhu-sand-border rounded p-4 flex flex-col gap-0.5"
-                  >
-                    <span className="font-bold text-sm sm:text-base text-bhu-ink">{d.name}</span>
-                    <span className="text-xs sm:text-sm text-bhu-ink-muted">{d.details}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
-      )}
+      ) : null}
     </div>
   );
 }
 
 export function RulesInfoPage() {
-  const { officialContent, s } = useApp();
-  const c = officialContent;
+  const { s, officialContent: oc } = useApp();
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
-      <Breadcrumb
-        items={[
-          { label: s.nav_home, href: '/' },
-          { label: s.nav_help, href: '/help' },
-          { label: s.rules_info_title },
-        ]}
-      />
-      <PageTopBar title={s.rules_info_title} />
+    <div className="stack-md">
+      <PageTopBar title={s.rules_info_title} backFallback="/" />
 
-      {/* Cultural Procession */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
+      <section className="fest-card fest-card-primary fest-card-pad stack-sm">
         <SectionHeader title="Cultural Procession" />
-        <p className="m-0 text-sm sm:text-base text-bhu-ink leading-relaxed">
-          {c.culturalProcession.note}
-        </p>
-        {c.culturalProcession.types.length > 0 && (
-          <p className="m-0 text-xs sm:text-sm font-semibold text-bhu-maroon">
-            {c.culturalProcession.types.join(' · ')}
-          </p>
-        )}
-        <ul className="m-0 pl-5 flex flex-col gap-1.5 text-sm text-bhu-ink leading-relaxed list-disc">
-          {c.culturalProcession.rules.map((r, i) => (
+        <p className="m-0 text-sm muted-text prose-measure">{oc.culturalProcession.note}</p>
+        <div className="chip-row">
+          {oc.culturalProcession.types.map((t) => (
+            <span key={t} className="pill pill-secondary">
+              {t}
+            </span>
+          ))}
+        </div>
+        <ul className="bullet-list stack-xs text-sm prose-measure">
+          {oc.culturalProcession.rules.map((r, i) => (
             <li key={i}>{r}</li>
           ))}
         </ul>
       </section>
 
-      {/* Eligibility */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
-        <SectionHeader title="Eligibility" />
-        <ul className="m-0 pl-5 flex flex-col gap-1.5 text-sm text-bhu-ink leading-relaxed list-disc">
-          {c.eligibility.map((r, i) => (
-            <li key={i}>{r}</li>
+      <section className="fest-card fest-card-pad stack-sm">
+        <SectionHeader title="Eligibility Criteria" count={String(oc.eligibility.length)} />
+        <ul className="bullet-list stack-xs text-sm prose-measure">
+          {oc.eligibility.map((item, i) => (
+            <li key={i}>{item}</li>
           ))}
         </ul>
       </section>
 
-      {/* Contingent Rules */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
-        <SectionHeader
-          title="Contingent Rules"
-          trailing={`Max ${c.contingent.maxStrength}`}
-        />
-        <p className="m-0 text-sm sm:text-base text-bhu-ink font-medium leading-relaxed">
-          {c.contingent.composition}
-        </p>
-        <ul className="m-0 pl-5 flex flex-col gap-1.5 text-sm text-bhu-ink leading-relaxed list-disc">
-          {c.contingent.notes.map((n, i) => (
+      <section className="fest-card fest-card-pad stack-sm">
+        <SectionHeader title="Contingent Rules" />
+        <InfoLine label="Maximum Contingent Strength" value={oc.contingent.maxStrength} />
+        <p className="m-0 text-sm muted-text prose-measure">{oc.contingent.composition}</p>
+        <ul className="bullet-list stack-xs text-sm prose-measure">
+          {oc.contingent.notes.map((n, i) => (
             <li key={i}>{n}</li>
           ))}
         </ul>
       </section>
 
-      {/* Logistics */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
-        <SectionHeader title="Logistics & Stay" />
-        <dl className="m-0 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div>
-            <dt className="font-bold text-bhu-maroon text-xs">ID Card</dt>
-            <dd className="m-0 mt-0.5 text-bhu-ink leading-relaxed">{c.logistics.idCard}</dd>
-          </div>
-          <div>
-            <dt className="font-bold text-bhu-maroon text-xs">Travel</dt>
-            <dd className="m-0 mt-0.5 text-bhu-ink leading-relaxed">{c.logistics.travel}</dd>
-          </div>
-          <div>
-            <dt className="font-bold text-bhu-maroon text-xs">Food</dt>
-            <dd className="m-0 mt-0.5 text-bhu-ink leading-relaxed">{c.logistics.food}</dd>
-          </div>
-          <div>
-            <dt className="font-bold text-bhu-maroon text-xs">Accommodation</dt>
-            <dd className="m-0 mt-0.5 text-bhu-ink leading-relaxed">{c.logistics.accommodation}</dd>
-          </div>
-          <div>
-            <dt className="font-bold text-bhu-maroon text-xs">Clothing</dt>
-            <dd className="m-0 mt-0.5 text-bhu-ink leading-relaxed">{c.logistics.clothing}</dd>
-          </div>
-          <div>
-            <dt className="font-bold text-bhu-maroon text-xs">Photos</dt>
-            <dd className="m-0 mt-0.5 text-bhu-ink leading-relaxed">{c.logistics.photos}</dd>
-          </div>
-        </dl>
+      <section className="fest-card fest-card-pad stack-sm">
+        <SectionHeader title="Travel, Food & Accommodation" />
+        <InfoLine label="ID Card" value={oc.logistics.idCard} />
+        <InfoLine label="Travel" value={oc.logistics.travel} />
+        <InfoLine label="Food" value={oc.logistics.food} />
+        <InfoLine label="Accommodation" value={oc.logistics.accommodation} />
+        <InfoLine label="Clothing" value={oc.logistics.clothing} />
+        <InfoLine label="Photos" value={oc.logistics.photos} />
       </section>
 
-      {/* Safety, Medical & Discipline */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-4">
+      <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Safety, Medical & Discipline" />
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-bold text-bhu-maroon m-0">Medical</h3>
-          <ul className="m-0 pl-5 flex flex-col gap-1 text-sm text-bhu-ink leading-relaxed list-disc">
-            {c.safetyAndRules.medical.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-bold text-bhu-maroon m-0">Discipline</h3>
-          <ul className="m-0 pl-5 flex flex-col gap-1 text-sm text-bhu-ink leading-relaxed list-disc">
-            {c.safetyAndRules.discipline.map((d, i) => (
-              <li key={i}>{d}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-2 border-t border-bhu-sand-border/80">
-          <p className="m-0 text-bhu-ink">
-            <strong className="text-bhu-maroon">Props: </strong>
-            {c.safetyAndRules.props}
-          </p>
-          <p className="m-0 text-bhu-ink">
-            <strong className="text-bhu-maroon">Disqualification: </strong>
-            {c.safetyAndRules.disqualification}
-          </p>
-        </div>
+        <ul className="bullet-list stack-xs text-sm prose-measure">
+          {oc.safetyAndRules.medical.map((m, i) => (
+            <li key={`med-${i}`}>{m}</li>
+          ))}
+          {oc.safetyAndRules.discipline.map((d, i) => (
+            <li key={`disc-${i}`}>{d}</li>
+          ))}
+        </ul>
+        <InfoLine label="Props" value={oc.safetyAndRules.props} />
+        <InfoLine label="Disqualification" value={oc.safetyAndRules.disqualification} />
+        <InfoLine label="New Items" value={oc.safetyAndRules.newItems} />
       </section>
 
-      {/* Judgment & Appeals */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
+      <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Judgment & Appeals" />
-        <ul className="m-0 pl-5 flex flex-col gap-1.5 text-sm text-bhu-ink leading-relaxed list-disc">
-          {c.judgmentAndAppeals.map((j, i) => (
+        <ul className="bullet-list stack-xs text-sm prose-measure">
+          {oc.judgmentAndAppeals.map((j, i) => (
             <li key={i}>{j}</li>
           ))}
         </ul>
       </section>
 
-      {/* Grace Time & Points */}
-      <section className="bg-bhu-sand/60 border border-bhu-sand-border rounded p-5 flex flex-col gap-4">
+      <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title={s.rules_grace_points_heading} />
-        <div className="flex flex-col gap-1.5 text-sm text-bhu-ink">
-          <h3 className="text-sm font-bold text-bhu-maroon m-0">{s.rules_grace_heading}</h3>
-          <p className="m-0">{s.rules_grace_15}</p>
-          <p className="m-0">{s.rules_grace_30}</p>
-        </div>
-        <div className="flex flex-col gap-1.5 text-sm text-bhu-ink pt-2 border-t border-bhu-sand-border">
-          <h3 className="text-sm font-bold text-bhu-maroon m-0">{s.rules_points_heading}</h3>
-          <p className="m-0 font-semibold tabular-nums">{s.rules_points_group}</p>
-          <p className="m-0 font-semibold tabular-nums">{s.rules_points_solo}</p>
+        <div className="stack-xs text-sm prose-measure">
+          <div className="font-bold">{s.rules_grace_heading}</div>
+          <ul className="bullet-list stack-xs">
+            <li>{s.rules_grace_15}</li>
+            <li>{s.rules_grace_30}</li>
+          </ul>
+          <div className="font-bold mt-xs">{s.rules_points_heading}</div>
+          <ul className="bullet-list stack-xs">
+            <li>{s.rules_points_group}</li>
+            <li>{s.rules_points_solo}</li>
+          </ul>
         </div>
       </section>
     </div>
@@ -390,145 +276,126 @@ export function RulesInfoPage() {
 }
 
 export function AboutPage() {
-  const { officialContent, s } = useApp();
-  const [expandAiu, setExpandAiu] = useState(false);
-  const [expandBhu, setExpandBhu] = useState(false);
-
-  const aiuText = officialContent.about.aiu;
-  const bhuText = officialContent.about.bhu;
+  const { s, officialContent } = useApp();
+  const fest = officialContent.festival;
   const committees = officialContent.festCommittees || [];
+  const [aiuExpanded, setAiuExpanded] = useState(false);
+  const [bhuExpanded, setBhuExpanded] = useState(false);
+
+  const aiuBlocks = officialContent.about.aiu.split('\n\n').filter(Boolean);
+  const bhuBlocks = officialContent.about.bhu.split('\n\n').filter(Boolean);
+  const shownAiu = aiuExpanded ? aiuBlocks : aiuBlocks.slice(0, 1);
+  const shownBhu = bhuExpanded ? bhuBlocks : bhuBlocks.slice(0, 1);
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
-      <Breadcrumb
-        items={[
-          { label: s.nav_home, href: '/' },
-          { label: s.nav_help, href: '/help' },
-          { label: s.about_festival_title },
-        ]}
-      />
-      <PageTopBar title={s.about_festival_title} />
+    <div className="stack-md">
+      <PageTopBar title={s.about_festival_title} backFallback="/" />
 
-      <section className="bg-bhu-sand/60 border border-bhu-sand-border rounded p-5 flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-bold text-bhu-maroon m-0">
-          {officialContent.festival.brandName} ({officialContent.festival.brandNameHindi})
-        </h2>
-        <p className="m-0 text-sm sm:text-base text-bhu-ink font-semibold">
-          {officialContent.festival.fullName}
-        </p>
-        <p className="m-0 text-sm text-bhu-ink-muted tabular-nums">
-          {officialContent.festival.dates.display} · {officialContent.festival.host}
-        </p>
+      <section className="fest-card fest-card-primary fest-card-pad stack-sm">
+        <SectionHeader title={fest.brandName || s.welcome_title} />
+        <InfoLine label="Full Name" value={fest.fullName} />
+        <InfoLine label="Dates" value={fest.dates.display} />
+        <InfoLine label="Host" value={fest.host} />
+        <InfoLine label="Organiser" value={fest.organiser} />
+        <InfoLine label="Contact Email" value={fest.contactEmail} />
+        {fest.contactEmail ? (
+          <div>
+            <a
+              href={safeMailtoHref(fest.contactEmail, fest.brandName || s.welcome_title)}
+              className="btn btn-outline btn-sm"
+            >
+              <Mail size={15} aria-hidden="true" />
+              {s.email_now}
+            </a>
+          </div>
+        ) : null}
       </section>
 
-      {/* AIU */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
+      <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Association of Indian Universities (AIU)" />
-        <p className={`m-0 text-sm sm:text-base text-bhu-ink leading-relaxed whitespace-pre-line ${expandAiu ? '' : 'line-clamp-6'}`}>
-          {aiuText}
-        </p>
-        <button
-          type="button"
-          onClick={() => setExpandAiu((v) => !v)}
-          className="self-start min-h-[44px] text-sm font-bold text-bhu-maroon underline underline-offset-4 cursor-pointer"
-        >
-          {expandAiu ? s.show_less : s.read_more}
-        </button>
+        {shownAiu.map((blk, i) => (
+          <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
+            {blk}
+          </p>
+        ))}
+        {aiuBlocks.length > 1 ? (
+          <div>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setAiuExpanded((v) => !v)}
+            >
+              {aiuExpanded ? s.show_less : s.read_more}
+            </button>
+          </div>
+        ) : null}
       </section>
 
-      {/* BHU */}
-      <section className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3">
+      <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Banaras Hindu University (BHU)" />
-        <p className={`m-0 text-sm sm:text-base text-bhu-ink leading-relaxed whitespace-pre-line ${expandBhu ? '' : 'line-clamp-6'}`}>
-          {bhuText}
-        </p>
-        <button
-          type="button"
-          onClick={() => setExpandBhu((v) => !v)}
-          className="self-start min-h-[44px] text-sm font-bold text-bhu-maroon underline underline-offset-4 cursor-pointer"
-        >
-          {expandBhu ? s.show_less : s.read_more}
-        </button>
+        {shownBhu.map((blk, i) => (
+          <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
+            {blk}
+          </p>
+        ))}
+        {bhuBlocks.length > 1 ? (
+          <div>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setBhuExpanded((v) => !v)}
+            >
+              {bhuExpanded ? s.show_less : s.read_more}
+            </button>
+          </div>
+        ) : null}
       </section>
 
-      {/* Festival Committees Accordion */}
-      {committees.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <SectionHeader title="Festival Committees" trailing={String(committees.length)} />
-          <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-            {committees.map((cm, idx) => (
-              <details key={`${cm.name}-${idx}`} className="group px-4 sm:px-5 py-1">
-                <summary className="list-none flex items-center justify-between gap-3 py-3 cursor-pointer min-h-[48px] font-bold text-sm sm:text-base text-bhu-ink">
-                  <span>{cm.name}</span>
-                  <ChevronDown className="w-4 h-4 text-bhu-maroon shrink-0 transition-transform group-open:rotate-180" />
-                </summary>
-                <div className="pb-4 flex flex-col gap-1.5 text-sm text-bhu-ink-muted">
-                  {cm.chairperson && (
-                    <p className="m-0">
-                      <strong className="text-bhu-maroon">Chairperson: </strong>
-                      <span className="text-bhu-ink">{cm.chairperson}</span>
-                    </p>
-                  )}
-                  {cm.coChairperson && (
-                    <p className="m-0">
-                      <strong className="text-bhu-maroon">Co-Chairperson: </strong>
-                      <span className="text-bhu-ink">{cm.coChairperson}</span>
-                    </p>
-                  )}
-                  {cm.members.length > 0 && (
-                    <p className="m-0 leading-relaxed">
-                      <strong className="text-bhu-maroon">Members: </strong>
-                      {cm.members.join(', ')}
-                    </p>
-                  )}
-                </div>
-              </details>
+      {committees.length > 0 ? (
+        <section className="stack-sm">
+          <SectionHeader title="Festival Committees" count={String(committees.length)} />
+          <div className="grid-2">
+            {committees.map((c) => (
+              <div key={c.name} className="fest-card fest-card-pad stack-xs">
+                <div className="font-bold text-sm">{c.name}</div>
+                {c.chairperson ? (
+                  <div className="text-xs muted-text">Chairperson: {c.chairperson}</div>
+                ) : null}
+                {c.coChairperson ? (
+                  <div className="text-xs muted-text">Co-Chairperson: {c.coChairperson}</div>
+                ) : null}
+                {c.members.length > 0 ? (
+                  <div className="text-xs muted-text">{c.members.join(', ')}</div>
+                ) : null}
+              </div>
             ))}
           </div>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
 
 export function PrivacyPage() {
-  const { prefs, s } = useApp();
-  const isHi = prefs.lang === 'hi';
-
+  const { s } = useApp();
   return (
-    <div className="flex flex-col gap-5 max-w-3xl">
-      <Breadcrumb
-        items={[{ label: s.nav_home, href: '/' }, { label: s.privacy_policy_title }]}
-      />
-      <PageTopBar title={s.privacy_policy_title} />
-
-      <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 sm:p-6 flex flex-col gap-4 text-sm sm:text-base text-bhu-ink leading-relaxed">
-        {isHi ? (
-          <>
-            <p className="m-0">
-              काशी युवा महोत्सव 2027 मार्गदर्शिका में प्रतिभागियों और आगंतुकों के लिए कोई खाता या लॉगिन आवश्यक नहीं है। आपकी सहेजी गई प्रतियोगिताएँ, पढ़ी गई सूचनाएँ, भाषा पसंद और चयनित दल केवल आपके अपने डिवाइस (localStorage) में सहेजे जाते हैं।
-            </p>
-            <p className="m-0">
-              खोया-पाया फ़ॉर्म के माध्यम से जमा किए गए नाम और फ़ोन नंबर कभी भी सार्वजनिक नहीं दिखाए जाते; वे केवल अधिकृत महोत्सव स्टाफ़ के लिए सुरक्षित रूप से उपलब्ध होते हैं ताकि वे सामान लौटाने में सहायता कर सकें।
-            </p>
-            <p className="m-0">
-              स्थान और दिशा-निर्देश लिंक Google Maps खोलते हैं जो अपनी स्वयं की गोपनीयता नीति के अंतर्गत काम करते हैं।
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="m-0">
-              The Kashi Yuva Mahotsav 2027 guide does not require accounts or sign-ins for participants or visitors. Your saved schedule, read notices, language preference, and selected contingent are stored locally on your device only.
-            </p>
-            <p className="m-0">
-              Reporter names and phone numbers submitted through the Lost & Found desk are never displayed publicly. Open lost-item summaries appear without contact details, while found items and reporter contacts remain visible only to authorised festival staff.
-            </p>
-            <p className="m-0">
-              Venue maps and directions links use Google Maps, which operates under its own privacy terms.
-            </p>
-          </>
-        )}
-      </div>
+    <div className="stack-md">
+      <PageTopBar title={s.privacy_policy_title} backFallback="/" />
+      <article className="fest-card fest-card-pad stack-sm prose-measure">
+        <p className="m-0 text-sm leading-relaxed">
+          Kashi Yuva Mahotsav 2027 stores your language preference, saved schedule, read notices, and selected contingent only in your browser&apos;s local storage.
+        </p>
+        <p className="m-0 text-sm leading-relaxed">
+          Lost &amp; Found reports are submitted through a Supabase Edge Function protected by Cloudflare Turnstile and rate limiting. Public lost listings omit reporter names and phone numbers; found items and contact details are visible only to authorised staff.
+        </p>
+        <p className="m-0 text-sm leading-relaxed">
+          For privacy requests, email{' '}
+          <a href="mailto:youthfest@bhu.ac.in?subject=Privacy%20request" className="text-link">
+            youthfest@bhu.ac.in
+          </a>
+          . Or view the standalone <a href="/privacy.html" className="text-link">privacy.html</a> page.
+        </p>
+      </article>
     </div>
   );
 }

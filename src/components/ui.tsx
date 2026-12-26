@@ -1,170 +1,204 @@
-import React, { useEffect } from 'react';
+import React, { useState } from 'react';
 import {
-  Building2,
-  ChevronLeft,
-  Compass,
-  Landmark,
-  Music2,
+  ArrowLeft,
+  BookOpen,
+  Download,
+  ImageOff,
+  Megaphone,
+  Music,
+  Palette,
   Theater,
-  Trophy,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
-export function PageTopBar({ title, showBack = true }: { title: string; showBack?: boolean }) {
-  const { navigate, s } = useApp();
+export function CategoryIcon({ category, size = 14 }: { category: string; size?: number }) {
+  switch (category.trim().toLowerCase()) {
+    case 'dance':
+      return <Megaphone size={size} aria-hidden="true" />;
+    case 'theatre':
+      return <Theater size={size} aria-hidden="true" />;
+    case 'literary':
+      return <BookOpen size={size} aria-hidden="true" />;
+    case 'fine arts':
+      return <Palette size={size} aria-hidden="true" />;
+    default:
+      return <Music size={size} aria-hidden="true" />;
+  }
+}
+
+export function CategoryBadge({ category, label }: { category: string; label?: string }) {
+  const cat = category || 'Music';
   return (
-    <div className="flex items-center gap-2 min-h-[44px]">
-      {showBack && (
+    <span className="pill pill-secondary">
+      <CategoryIcon category={cat} size={13} />
+      {label || cat}
+    </span>
+  );
+}
+
+export function LiveStatusBadge({ status }: { status: string }) {
+  const lower = (status || 'Open').toLowerCase();
+  let cls = 'pill pill-secondary';
+  if (lower === 'open') cls = 'pill pill-status-open';
+  else if (lower === 'in progress') cls = 'pill pill-status-progress';
+  else if (lower === 'crowded') cls = 'pill pill-status-crowded';
+  else if (lower === 'closed') cls = 'pill pill-status-closed';
+
+  return (
+    <span className={cls}>
+      <span className="status-dot" aria-hidden="true" />
+      {status || 'Open'}
+    </span>
+  );
+}
+
+export function PageTopBar({
+  title,
+  showBack = true,
+  backFallback = '/',
+}: {
+  title: string;
+  showBack?: boolean;
+  backFallback?: string;
+}) {
+  const { goBack, s } = useApp();
+  if (!showBack) {
+    return (
+      <div className="section-header">
+        <h1 className="section-header-title">{title}</h1>
+      </div>
+    );
+  }
+  return (
+    <header className="top-app-bar">
+      <div className="top-bar-left">
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/'))}
+          className="icon-btn"
           aria-label={s.back_cd}
-          className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-bhu-ink hover:bg-bhu-sand transition-colors cursor-pointer"
+          onClick={() => goBack(backFallback)}
         >
-          <ChevronLeft className="w-5 h-5" />
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-      )}
-      <h1 className="font-display text-3xl sm:text-4xl font-bold text-bhu-maroon tracking-tight m-0 text-balance">
-        {title}
-      </h1>
-    </div>
+        <h1 className="top-bar-title">{title}</h1>
+      </div>
+    </header>
   );
 }
 
 export function SectionHeader({
   title,
-  trailing,
+  subtitle,
+  count,
+  icon,
 }: {
   title: string;
-  trailing?: string;
+  subtitle?: string;
+  count?: string;
+  icon?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className="font-display text-2xl font-bold text-bhu-ink m-0 text-balance">
-        {title}
-      </h2>
-      {trailing && (
-        <span className="text-sm font-semibold text-bhu-ink-muted tabular-nums whitespace-nowrap shrink-0">
-          {trailing}
-        </span>
-      )}
+    <div className="section-header">
+      <div className="stack-xs">
+        <h2 className="section-header-title">
+          {icon ? <span className="section-header-icon">{icon}</span> : null}
+          <span>{title}</span>
+        </h2>
+        {subtitle ? <div className="text-xs muted-text">{subtitle}</div> : null}
+      </div>
+      {count ? <span className="pill pill-primary">{count}</span> : null}
     </div>
   );
 }
 
-export function InfoLine({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return null;
+export function InfoLine({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+}) {
+  const text = value == null || String(value).trim() === '' ? '—' : String(value);
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-bold text-bhu-maroon">{label}</dt>
-      <dd className="m-0 text-sm sm:text-base text-bhu-ink leading-relaxed">{value}</dd>
+    <div className="info-line">
+      <span className="info-line-label">{label}</span>
+      <span className="info-line-value">{text}</span>
     </div>
   );
 }
 
-export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
-  const { navigate, s } = useApp();
-  return (
-    <nav aria-label={s.breadcrumb_label} className="m-0">
-      <ol className="flex flex-wrap items-center gap-1.5 list-none m-0 p-0 text-sm text-bhu-ink-muted">
-        {items.map((item, idx) => {
-          const isLast = idx === items.length - 1;
-          return (
-            <li key={`${item.label}-${idx}`} className="inline-flex items-center gap-1.5">
-              {isLast || !item.href ? (
-                <span aria-current={isLast ? 'page' : undefined} className="font-bold text-bhu-ink">
-                  {item.label}
-                </span>
-              ) : (
-                <a
-                  href={item.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(item.href!);
-                  }}
-                  className="inline-flex items-center min-h-[44px] px-1 text-bhu-maroon font-semibold underline underline-offset-4 hover:text-bhu-maroon-dark"
-                >
-                  {item.label}
-                </a>
-              )}
-              {!isLast && (
-                <span aria-hidden="true" className="text-bhu-ink-muted font-bold">
-                  ›
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-}
+export function ResilientImg({
+  src,
+  alt,
+  className = '',
+  width,
+  height,
+  loading = 'lazy',
+  fallbackText,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  width?: number;
+  height?: number;
+  loading?: 'lazy' | 'eager';
+  fallbackText?: string;
+}) {
+  const { s } = useApp();
+  const [failed, setFailed] = useState(false);
 
-export function LiveStatusLabel({ status }: { status?: string }) {
-  const clean = String(status || '').trim();
-  if (!clean) return null;
-  const low = clean.toLowerCase();
-  let cls = 'text-status-success';
-  if (low.includes('progress') || low.includes('busy')) cls = 'text-status-warning';
-  else if (low.includes('crowd') || low.includes('full')) cls = 'text-status-crowded';
-  else if (low.includes('clos')) cls = 'text-status-error';
-  return <span className={`text-xs font-bold whitespace-nowrap ${cls}`}>{clean}</span>;
+  if (!src || failed) {
+    return (
+      <div className="fest-media-placeholder" role="img" aria-label={alt}>
+        <ImageOff size={24} aria-hidden="true" />
+        <span>{fallbackText || s.image_unavailable}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      width={width}
+      height={height}
+      loading={loading}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export function Modal({
   open,
-  onClose,
   title,
+  onClose,
   wide = false,
   children,
 }: {
   open: boolean;
-  onClose: () => void;
   title: string;
+  onClose: () => void;
   wide?: boolean;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open, onClose]);
-
   if (!open) return null;
-
   return (
     <div
+      className="modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0f0809]/72"
     >
-      <div
-        className={`w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} max-h-[90vh] overflow-y-auto bg-bhu-ivory text-bhu-ink border-[1.5px] border-bhu-gold rounded p-5 sm:p-6 shadow-2xl flex flex-col gap-4`}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-bold text-bhu-ink m-0">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-bhu-ink hover:bg-bhu-sand transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
+      <div className={wide ? 'modal-panel modal-panel-wide' : 'modal-panel'}>
+        <div className="row-between">
+          <h2 className="m-0 font-display text-lg">{title}</h2>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         {children}
@@ -173,124 +207,93 @@ export function Modal({
   );
 }
 
-/**
- * Editorial typographic & architectural artwork for venues, hostels, and gallery slots
- * when binary photography files are absent from the workspace.
- */
-export function EditorialArtwork({
-  variant = 'campus',
-  eyebrow,
-  title,
-  aspect = 'aspect-video',
-  className = '',
+export function LightboxModal({
+  item,
+  onClose,
 }: {
-  variant?: 'music' | 'dance' | 'theatre' | 'campus' | 'finale' | 'hostel';
-  eyebrow?: string;
-  title: string;
-  aspect?: string;
-  className?: string;
+  item: { badge?: string; imgSrc: string; title: string; caption?: string } | null;
+  onClose: () => void;
 }) {
-  const bgClass =
-    variant === 'music'
-      ? 'artwork-music'
-      : variant === 'dance'
-        ? 'artwork-dance'
-        : variant === 'theatre'
-          ? 'artwork-theatre'
-          : variant === 'finale'
-            ? 'artwork-finale'
-            : 'artwork-campus';
-
-  const Icon =
-    variant === 'music'
-      ? Music2
-      : variant === 'dance'
-        ? Compass
-        : variant === 'theatre'
-          ? Theater
-          : variant === 'finale'
-            ? Trophy
-            : variant === 'hostel'
-              ? Building2
-              : Landmark;
-
+  if (!item) return null;
   return (
-    <div
-      className={`relative w-full ${aspect} ${bgClass} overflow-hidden rounded border border-bhu-sand-border flex flex-col justify-between p-4 sm:p-5 text-bhu-ivory ${className}`}
-    >
-      <svg
-        viewBox="0 0 400 180"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full opacity-15 pointer-events-none"
-      >
-        <path
-          d="M0 155 L0 120 L22 120 L22 96 L46 72 L70 96 L70 125 L100 125 L100 84 L126 52 L152 84 L152 120 L185 120 L185 104 L212 104 L212 68 L236 42 L260 68 L260 120 L292 120 L292 94 L322 70 L352 94 L352 122 L380 122 L380 100 L400 100 L400 155 Z"
-          fill="#fbf4dc"
-        />
-        <rect x="0" y="155" width="400" height="25" fill="#d7b46b" opacity="0.5" />
-      </svg>
-
-      <div className="relative flex items-center justify-between gap-2">
-        <span className="inline-flex items-center justify-center w-9 h-9 rounded border border-bhu-gold/50 bg-black/20 text-bhu-gold">
-          <Icon className="w-4 h-4" />
-        </span>
-        {eyebrow && (
-          <span className="text-xs font-semibold tracking-wide text-bhu-sand">
-            {eyebrow}
-          </span>
-        )}
-      </div>
-
-      <div className="relative">
-        <p className="font-display text-lg sm:text-xl font-bold leading-snug text-bhu-ivory m-0 line-clamp-2">
-          {title}
-        </p>
-      </div>
-    </div>
+    <Modal open={Boolean(item)} title={item.title} onClose={onClose} wide>
+      {item.imgSrc ? (
+        <img src={item.imgSrc} alt={item.title} className="lightbox-img" />
+      ) : null}
+      {item.badge ? <span className="pill pill-saffron-solid">{item.badge}</span> : null}
+      {item.caption ? <p className="m-0 text-sm muted-text prose-measure">{item.caption}</p> : null}
+    </Modal>
   );
 }
 
-export function GhatsSkylineSvg({ className = '' }: { className?: string }) {
+export function InstallCard({ compact = false }: { compact?: boolean }) {
+  const { isStandalone, canPromptInstall, isIos, triggerInstallPrompt, s } = useApp();
+  if (isStandalone) return null;
+  const subText = canPromptInstall
+    ? s.install_card_sub
+    : isIos
+      ? s.ios_install_hint
+      : s.install_card_sub;
   return (
-    <svg
-      viewBox="0 0 1200 110"
-      preserveAspectRatio="xMinYMax slice"
-      aria-hidden="true"
-      className={`w-full h-auto block text-bhu-maroon/20 ${className}`}
-    >
-      <path
-        d="M0 95 L0 68 L30 68 L30 50 L48 34 L66 50 L66 72 L95 72 L95 44 L118 20 L141 44 L141 72 L180 72 L180 58 L205 58 L205 32 L228 12 L251 32 L251 64 L290 64 L290 74 L320 74 L320 52 L348 30 L376 52 L376 74 L420 74 L420 40 L442 18 L464 40 L464 74 L510 74 L510 60 L535 60 L535 38 L558 18 L581 38 L581 66 L620 66 L620 74 L660 74 L660 48 L684 26 L708 48 L708 74 L750 74 L750 56 L776 34 L802 56 L802 74 L845 74 L845 36 L868 14 L891 36 L891 74 L935 74 L935 58 L960 58 L960 42 L982 22 L1004 42 L1004 72 L1045 72 L1045 50 L1072 28 L1099 50 L1099 72 L1145 72 L1145 54 L1172 34 L1200 54 L1200 95 Z"
-        fill="currentColor"
-      />
-      <rect x="0" y="95" width="1200" height="4" fill="#d7b46b" opacity="0.65" />
-      <rect x="0" y="102" width="1200" height="2" fill="#233a7e" opacity="0.3" />
-    </svg>
-  );
-}
-
-export function FestivalHeroBanner() {
-  const { prefs, s } = useApp();
-  const altText =
-    prefs.lang === 'hi'
-      ? 'काशी युवा महोत्सव 2027 — भारतीय विश्वविद्यालय संघ (AIU) का 40वाँ अंतर-विश्वविद्यालय उत्तर मध्य क्षेत्र युवा महोत्सव, काशी हिन्दू विश्वविद्यालय, वाराणसी, 6–10 जनवरी 2027'
-      : "Kashi Yuva Mahotsav 2027 — AIU's 40th Inter-University North Central Zone Youth Festival 2026-27 (UNIFEST), hosted by Banaras Hindu University, Varanasi, 6–10 January 2027";
-
-  return (
-    <div className="w-full bg-[#fffaf0] border-b border-bhu-gold overflow-hidden">
-      <h1 className="sr-only">{s.welcome_title}</h1>
-      <picture className="block w-full">
-        <source
-          media="(min-width: 768px)"
-          srcSet="/assets/aistudio/desktop_f9cb57b1.jpg"
-        />
+    <div className={compact ? 'fest-card fest-card-secondary fest-card-pad stack-xs' : 'fest-card fest-card-secondary fest-card-pad stack-sm'}>
+      <div className="install-card-row">
         <img
-          src="/assets/aistudio/mobile_d495e1e4.jpg"
-          alt={altText}
-          className="block w-full h-auto max-w-[1440px] mx-auto"
-          fetchPriority="high"
+          src="/assets/aistudio/launcher_emblem_0a95ae86.jpg"
+          alt={s.app_name}
+          className="install-card-logo"
+          width={48}
+          height={48}
         />
-      </picture>
+        <div className="stack-xs flex-1">
+          <h2 className="m-0 font-display text-base">{s.install_card_title}</h2>
+          <p className="m-0 text-sm muted-text">{subText}</p>
+        </div>
+      </div>
+      <div className="row-wrap">
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => triggerInstallPrompt()}
+        >
+          <Download size={15} aria-hidden="true" />
+          {s.install_app}
+        </button>
+      </div>
     </div>
+  );
+}
+
+export function InstallGuideModal() {
+  const { installGuideOpen, setInstallGuideOpen, s } = useApp();
+  return (
+    <Modal
+      open={installGuideOpen}
+      title={s.install_guide_title}
+      onClose={() => setInstallGuideOpen(false)}
+    >
+      <div className="stack-sm text-sm muted-text">
+        <div>
+          <strong className="text-primary">Android (Chrome): </strong>
+          {s.install_guide_android}
+        </div>
+        <div>
+          <strong className="text-primary">iPhone / iPad (Safari): </strong>
+          {s.install_guide_ios}
+        </div>
+        <div>
+          <strong className="text-primary">Desktop (Chrome / Edge): </strong>
+          {s.install_guide_desktop}
+        </div>
+        <div>
+          <strong className="text-primary">In-app Browser: </strong>
+          {s.install_guide_inapp}
+        </div>
+      </div>
+      <div className="confirm-actions">
+        <button type="button" className="btn btn-primary" onClick={() => setInstallGuideOpen(false)}>
+          OK
+        </button>
+      </div>
+    </Modal>
   );
 }

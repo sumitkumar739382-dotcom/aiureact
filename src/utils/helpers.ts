@@ -284,6 +284,13 @@ export const RoleGuard = {
   canDeleteGallery(role: string, disabled: boolean): boolean {
     return !disabled && role === 'super_admin';
   },
+  canChangeOwnPassword(role: string, disabled: boolean): boolean {
+    return !disabled && (role === 'super_admin' || role === 'organiser' || role === 'tech_volunteer');
+  },
+  mustForcePasswordChange(role: string, mustChange: boolean): boolean {
+    if (role === 'volunteer') return false;
+    return Boolean(mustChange);
+  },
   allowedAdminTabs(role: string, disabled: boolean): string[] {
     if (disabled || !STAFF_ROLES.includes(role as StaffRole)) return [];
     if (role === 'super_admin') {
@@ -296,6 +303,27 @@ export const RoleGuard = {
   },
 };
 
+export function maskPhone(phone: string | null | undefined): string {
+  const clean = String(phone || '').trim();
+  if (!clean) return '';
+  if (clean.length <= 4) return '*'.repeat(clean.length);
+  return `${clean.slice(0, 2)}${'*'.repeat(clean.length - 4)}${clean.slice(-2)}`;
+}
+
+export function getDriveThumbnailUrl(url: string | null | undefined, size = 800): string {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  const safe = safeHttpsUrl(raw);
+  if (!safe) return raw.startsWith('/') ? raw : '';
+  const idMatch =
+    safe.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
+    safe.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (idMatch && /drive\.google\.com|googleusercontent\.com/i.test(safe)) {
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(idMatch[1])}&sz=w${Math.max(200, Math.min(1600, size))}`;
+  }
+  return safe;
+}
+
 export function sortEvents(list: FestivalEvent[]): FestivalEvent[] {
   return [...list].sort((a, b) => {
     const dA = a.day > 0 ? a.day : 99;
@@ -304,7 +332,7 @@ export function sortEvents(list: FestivalEvent[]): FestivalEvent[] {
     const tA = startTimeToMinutes(a.startTime);
     const tB = startTimeToMinutes(b.startTime);
     if (tA !== tB) return tA - tB;
-    return a.title.localeCompare(b.title);
+    return String(a.title || '').localeCompare(String(b.title || ''));
   });
 }
 

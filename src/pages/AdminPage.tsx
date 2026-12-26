@@ -1,18 +1,50 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LogOut, RefreshCw, Shield, Trash2 } from 'lucide-react';
+import { KeyRound, LogOut, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
 import {
-  INTERNAL_EMAIL_DOMAIN,
-  SUPABASE_ANON_KEY,
-  SUPABASE_URL,
   getLockoutState,
-  isSupabaseConfigured,
   recordFailedLogin,
   resetLoginLockout,
   useApp,
 } from '../context/AppContext';
-import type { StaffProfile, StaffRole } from '../types';
-import { RoleGuard, formatDisplayDate } from '../utils/helpers';
-import { PageTopBar, SectionHeader } from '../components/ui';
+import {
+  adminCreateNotice,
+  adminCreateStaffAccount,
+  adminDeleteContact,
+  adminDeleteEvent,
+  adminDeleteLostFound,
+  adminDeleteNotice,
+  adminDeleteStaffAccount,
+  adminFetchAuditLog,
+  adminFetchGalleryRows,
+  adminFetchLostFound,
+  adminFetchStaff,
+  adminResetStaffPassword,
+  adminSaveContact,
+  adminSaveDriveUrl,
+  adminSaveEvent,
+  adminUpdateLostFoundStatus,
+  adminUpdateNotice,
+  adminUpdateVenueStatus,
+  changeOwnStaffPassword,
+  deleteGalleryImage,
+  isSupabaseConfigured,
+  signInStaff,
+  translateSupabaseError,
+  uploadGalleryImage,
+  type AuditLogRow,
+  type StaffAccountRow,
+  type StaffLostFoundItem,
+} from '../services/api';
+import type { GalleryItem, Notice, StaffRole } from '../types';
+import {
+  EVENT_CATEGORIES,
+  RoleGuard,
+  formatDisplayDate,
+  formatIsoDate,
+  isStrongStaffPassword,
+  safeTelHref,
+} from '../utils/helpers';
+import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
 
 const TAB_LABELS: Record<string, string> = {
   notices: 'Notices',
@@ -22,47 +54,47 @@ const TAB_LABELS: Record<string, string> = {
   lost_found: 'Lost & Found',
   contacts: 'Contacts',
   staff: 'Staff',
-  audit: 'Audit',
+  audit: 'Audit Log',
 };
+
+const ROLE_OPTIONS: StaffRole[] = ['super_admin', 'organiser', 'tech_volunteer', 'volunteer'];
+const VENUE_STATUSES = ['Open', 'In Progress', 'Crowded', 'Closed'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export function AdminPage() {
   const {
     staff,
     accessToken,
     setStaffSession,
+    logoutStaff,
     notices,
-    venues,
     events,
+    venues,
     emergencyContacts,
+    driveUrl,
     refreshRemoteData,
     showToast,
+    prefs,
     s,
   } = useApp();
 
   const configured = isSupabaseConfigured();
 
-  // Sign-in state
-  const [userId, setUserId] = useState('');
-  const [password, setPassword] = useState('');
+  // Sign-in form
+  const [userIdInput, setUserIdInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [lockout, setLockout] = useState(() => getLockoutState());
 
-  // Console state
+  // Own password change (forced or optional)
+  const [newOwnPw, setNewOwnPw] = useState('');
+  const [confirmOwnPw, setConfirmOwnPw] = useState('');
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState('');
+
   const allowedTabs = staff ? RoleGuard.allowedAdminTabs(staff.role, staff.disabled) : [];
-  const [activeTab, setActiveTab] = useState<string>(allowedTabs[0] || 'notices');
-
-  // Notice composer
-  const [nTitle, setNTitle] = useState('');
-  const [nBody, setNBody] = useState('');
-  const [nType, setNType] = useState<'general' | 'event' | 'alert'>('general');
-  const [nPinned, setNPinned] = useState(false);
-  const [postingNotice, setPostingNotice] = useState(false);
-
-  // Remote desk data
-  const [lostFoundRows, setLostFoundRows] = useState<Record<string, unknown>[]>([]);
-  const [auditRows, setAuditRows] = useState<Record<string, unknown>[]>([]);
-  const [loadingTab, setLoadingTab] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>('');
 
   useEffect(() => {
     if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
@@ -70,401 +102,833 @@ export function AdminPage() {
     }
   }, [allowedTabs, activeTab]);
 
-  const authHeaders = useCallback(
-    () => ({
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${accessToken || SUPABASE_ANON_KEY}`,
-      'Content-Type': 'application/json',
-    }),
-    [accessToken],
+  // Tab data
+  const [lfItems, setLfItems] = useState<StaffLostFoundItem[]>([]);
+  const [galleryRows, setGalleryRows] = useState<Array<GalleryItem & { storagePath: string }>>([]);
+  const [staffRows, setStaffRows] = useState<StaffAccountRow[]>([]);
+  const [auditRows, setAuditRows] = useState<AuditLogRow[]>([]);
+  const [loadingTab, setLoadingTab] = useState(false);
+
+  // Notices form
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeBody, setNoticeBody] = useState('');
+  const [noticeType, setNoticeType] = useState<Notice['type']>('general');
+  const [noticePinned, setNoticePinned] = useState(false);
+  const [noticeEventId, setNoticeEventId] = useState('');
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+
+  // Events form
+  const [evId, setEvId] = useState('');
+  const [evTitle, setEvTitle] = useState('');
+  const [evHindi, setEvHindi] = useState('');
+  const [evCat, setEvCat] = useState<string>('Music');
+  const [evDesc, setEvDesc] = useState('');
+  const [evRules, setEvRules] = useState('');
+  const [evJudging, setEvJudging] = useState('');
+  const [evCoordName, setEvCoordName] = useState('');
+  const [evCoordPhone, setEvCoordPhone] = useState('');
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+
+  // Gallery upload form
+  const [galFile, setGalFile] = useState<File | null>(null);
+  const [galDay, setGalDay] = useState(1);
+  const [galCaption, setGalCaption] = useState('');
+  const [galEventId, setGalEventId] = useState('');
+  const [galUploading, setGalUploading] = useState(false);
+
+  // Contacts & Drive URL form
+  const [contactId, setContactId] = useState('');
+  const [contactLabel, setContactLabel] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactPos, setContactPos] = useState(1);
+  const [driveUrlInput, setDriveUrlInput] = useState(driveUrl);
+
+  useEffect(() => {
+    setDriveUrlInput(driveUrl);
+  }, [driveUrl]);
+
+  // Staff create/reset forms
+  const [newStaffUserId, setNewStaffUserId] = useState('');
+  const [newStaffDisplayName, setNewStaffDisplayName] = useState('');
+  const [newStaffPassword, setNewStaffPassword] = useState('');
+  const [newStaffRole, setNewStaffRole] = useState<StaffRole>('organiser');
+  const [resetTargetId, setResetTargetId] = useState<string | null>(null);
+  const [resetPwValue, setResetPwValue] = useState('');
+
+  const handleErr = useCallback(
+    (err: unknown) => {
+      showToast(translateSupabaseError(err, prefs.lang, Boolean(staff)), 'error');
+    },
+    [prefs.lang, showToast, staff],
   );
 
-  const loadDeskRows = useCallback(
+  const loadTabData = useCallback(
     async (tab: string) => {
-      if (!configured || !accessToken) return;
-      if (tab !== 'lost_found' && tab !== 'audit') return;
+      if (!accessToken || !staff) return;
       setLoadingTab(true);
       try {
-        const endpoint =
-          tab === 'lost_found'
-            ? `${SUPABASE_URL}/rest/v1/lost_found?select=*&order=created_at.desc&limit=50`
-            : `${SUPABASE_URL}/rest/v1/audit_logs?select=*&order=created_at.desc&limit=50`;
-        const res = await fetch(endpoint, { headers: authHeaders() });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            if (tab === 'lost_found') setLostFoundRows(data);
-            else setAuditRows(data);
-          }
+        if (tab === 'lost_found' && RoleGuard.canViewLostFound(staff.role, staff.disabled)) {
+          const rows = await adminFetchLostFound(accessToken);
+          setLfItems(rows);
+        } else if (tab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled)) {
+          const rows = await adminFetchGalleryRows(accessToken);
+          setGalleryRows(rows);
+        } else if (tab === 'staff' && RoleGuard.canManageStaff(staff.role, staff.disabled)) {
+          const rows = await adminFetchStaff(accessToken);
+          setStaffRows(rows);
+        } else if (tab === 'audit' && RoleGuard.canManageAll(staff.role, staff.disabled)) {
+          const rows = await adminFetchAuditLog(accessToken);
+          setAuditRows(rows);
         }
-      } catch {
-        // leave empty cleanly
+      } catch (err) {
+        handleErr(err);
       } finally {
         setLoadingTab(false);
       }
     },
-    [accessToken, authHeaders, configured],
+    [accessToken, staff, handleErr],
   );
 
   useEffect(() => {
-    if (staff && accessToken) {
-      void loadDeskRows(activeTab);
+    if (staff && activeTab) {
+      loadTabData(activeTab);
     }
-  }, [activeTab, staff, accessToken, loadDeskRows]);
+  }, [staff, activeTab, loadTabData]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    const currentLock = getLockoutState();
-    setLockout(currentLock);
-    if (currentLock.lockedUntil > Date.now()) {
-      const mins = Math.ceil((currentLock.lockedUntil - Date.now()) / 60000);
-      setLoginError(`Too many failed attempts. Try again in ${mins} min.`);
+    const lockout = getLockoutState();
+    if (lockout.lockedUntil > Date.now()) {
+      const mins = Math.ceil((lockout.lockedUntil - Date.now()) / 60000);
+      setLoginError(`Too many failed attempts. Please wait ${mins} min(s) and try again.`);
       return;
     }
-
-    if (!configured) {
-      setLoginError('Staff authentication requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+    if (!userIdInput.trim() || !passwordInput) {
+      setLoginError('Please enter both User ID and password.');
       return;
     }
-
-    const cleanId = userId.trim();
-    if (!cleanId || !password) {
-      setLoginError('Enter both Staff User ID and Password.');
-      return;
-    }
-
     setSigningIn(true);
     try {
-      const email = cleanId.includes('@') ? cleanId : `${cleanId}@${INTERNAL_EMAIL_DOMAIN}`;
-      const authRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!authRes.ok) {
-        const nextLock = recordFailedLogin();
-        setLockout(nextLock);
-        throw new Error('Invalid staff credentials.');
-      }
-
-      const authData = await authRes.json();
-      const token = String(authData?.access_token || '');
-      const uid = String(authData?.user?.id || '');
-      if (!token || !uid) throw new Error('Authentication failed.');
-
-      const profileRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/staff?select=*&id=eq.${encodeURIComponent(uid)}&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-      if (!profileRes.ok) throw new Error('Could not verify staff role.');
-      const rows = await profileRes.json();
-      const row = Array.isArray(rows) ? rows[0] : null;
-      if (!row || row.disabled) {
-        throw new Error('This staff account is inactive or lacks access.');
-      }
-
-      const profile: StaffProfile = {
-        id: uid,
-        userId: String(row.user_id || cleanId),
-        displayName: String(row.display_name || cleanId),
-        role: String(row.role || 'volunteer') as StaffRole,
-        venueId: row.venue_id ? String(row.venue_id) : null,
-        disabled: Boolean(row.disabled),
-        mustChangePassword: Boolean(row.must_change_password),
-      };
-
+      const { session, profile } = await signInStaff(userIdInput, passwordInput);
       resetLoginLockout();
-      setLockout({ attempts: 0, lockedUntil: 0 });
-      setStaffSession(profile, token);
-      setPassword('');
-      showToast(`Signed in as ${profile.displayName}`, 'success');
+      setStaffSession(session, profile);
+      setPasswordInput('');
+      showToast(`Signed in as ${profile.displayName} (${profile.role})`, 'success');
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : 'Sign-in failed.');
+      recordFailedLogin();
+      setLoginError(translateSupabaseError(err, prefs.lang, false));
     } finally {
       setSigningIn(false);
     }
   };
 
-  const handlePostNotice = async (e: React.FormEvent) => {
+  const handleChangeOwnPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nTitle.trim() || !nBody.trim() || !staff || !accessToken) return;
-    setPostingNotice(true);
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/notices`, {
-        method: 'POST',
-        headers: { ...authHeaders(), Prefer: 'return=representation' },
-        body: JSON.stringify({
-          title: nTitle.trim(),
-          body: nBody.trim(),
-          type: nType,
-          pinned: nPinned,
-          created_by: staff.displayName,
-        }),
-      });
-      if (!res.ok) throw new Error('Could not post notice.');
-      setNTitle('');
-      setNBody('');
-      setNType('general');
-      setNPinned(false);
-      await refreshRemoteData();
-      showToast('Notice published.', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to post notice.', 'error');
-    } finally {
-      setPostingNotice(false);
+    if (!accessToken || !staff) return;
+    setPwError('');
+    if (!isStrongStaffPassword(newOwnPw)) {
+      setPwError('Password must be at least 12 characters with letters and numbers.');
+      return;
     }
-  };
-
-  const handleDeleteNotice = async (id: string) => {
-    if (!accessToken) return;
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/notices?id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: authHeaders(),
-      });
-      if (!res.ok) throw new Error('Could not delete notice.');
-      await refreshRemoteData();
-      showToast('Notice deleted.', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
+    if (newOwnPw !== confirmOwnPw) {
+      setPwError('Passwords do not match.');
+      return;
     }
-  };
-
-  const handleToggleVenueStatus = async (venueId: string, liveStatus: string) => {
-    if (!accessToken) return;
+    setPwSaving(true);
     try {
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/venues?id=eq.${encodeURIComponent(venueId)}`,
-        {
-          method: 'PATCH',
-          headers: authHeaders(),
-          body: JSON.stringify({ live_status: liveStatus }),
-        },
+      await changeOwnStaffPassword(accessToken, newOwnPw);
+      setStaffSession(
+        { accessToken, userId: staff.id, email: '', lastActivityAt: Date.now() },
+        { ...staff, mustChangePassword: false },
       );
-      if (!res.ok) throw new Error('Could not update venue status.');
-      await refreshRemoteData();
-      showToast('Venue status updated.', 'success');
+      setNewOwnPw('');
+      setConfirmOwnPw('');
+      setPwModalOpen(false);
+      showToast('Password updated successfully.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Update failed.', 'error');
+      setPwError(translateSupabaseError(err, prefs.lang, true));
+    } finally {
+      setPwSaving(false);
     }
   };
 
-  if (!staff) {
-    const locked = lockout.lockedUntil > Date.now();
+  if (!configured) {
     return (
-      <div className="flex flex-col gap-6 max-w-md mx-auto py-4">
+      <div className="stack-md">
         <PageTopBar title={s.staff_login_title} />
-        <p className="m-0 text-sm text-bhu-ink-muted leading-relaxed">{s.staff_login_desc}</p>
+        <div className="fest-card fest-card-muted empty-state">
+          <p className="m-0 muted-text">{s.fallback_notice_unconfigured}</p>
+        </div>
+      </div>
+    );
+  }
 
-        {!configured && (
-          <div className="bg-status-warning-bg border border-status-warning/40 rounded p-4 text-sm text-status-warning">
-            Backend authentication is not configured. Set <code>VITE_SUPABASE_URL</code> and{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code> in your environment to enable staff sign-in.
+  // Login screen
+  if (!staff || !accessToken) {
+    return (
+      <div className="admin-login-shell stack-md">
+        <PageTopBar title={s.staff_login_title} />
+        <form className="fest-card fest-card-pad stack-sm" onSubmit={handleLogin}>
+          <div className="row-center">
+            <img
+              src="/assets/aistudio/launcher_emblem_0a95ae86.jpg"
+              alt={s.app_name}
+              className="admin-login-logo"
+              width={44}
+              height={44}
+            />
+            <div className="stack-xs">
+              <div className="row-center">
+                <Shield size={16} className="text-primary" aria-hidden="true" />
+                <h2 className="m-0 font-display text-lg">Authorised Staff Sign-In</h2>
+              </div>
+            </div>
           </div>
-        )}
-
-        <form
-          onSubmit={handleLogin}
-          className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 sm:p-6 flex flex-col gap-4"
-        >
-          <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-            <span>{s.staff_userid_label}</span>
+          <div className="field-group">
+            <label htmlFor="admin-user-id" className="field-label">
+              User ID
+            </label>
             <input
+              id="admin-user-id"
               type="text"
+              className="input-field"
               autoComplete="username"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-              disabled={locked || !configured}
-              className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon disabled:opacity-60"
+              value={userIdInput}
+              onChange={(e) => setUserIdInput(e.target.value)}
+              required
             />
-          </label>
-
-          <label className="flex flex-col gap-1 text-sm font-semibold text-bhu-ink">
-            <span>{s.staff_password_label}</span>
+          </div>
+          <div className="field-group">
+            <label htmlFor="admin-password" className="field-label">
+              Password
+            </label>
             <input
+              id="admin-password"
               type="password"
+              className="input-field"
               autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={locked || !configured}
-              className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon disabled:opacity-60"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              required
             />
-          </label>
-
-          {loginError && (
-            <p role="alert" className="m-0 text-sm font-semibold text-status-error">
+          </div>
+          {loginError ? (
+            <div className="field-error" role="alert">
               {loginError}
-            </p>
-          )}
-
+            </div>
+          ) : null}
           <button
             type="submit"
-            disabled={signingIn || locked || !configured}
-            className="min-h-[44px] px-4 py-2 rounded bg-bhu-maroon text-white text-sm font-bold hover:bg-bhu-maroon-dark disabled:opacity-60 cursor-pointer"
+            className={signingIn ? 'btn btn-primary btn-loading' : 'btn btn-primary'}
+            disabled={signingIn}
           >
-            {signingIn ? s.loading_data : s.staff_login_button}
+            {signingIn ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
       </div>
     );
   }
 
+  // Forced password change screen (never forced for volunteer)
+  if (RoleGuard.mustForcePasswordChange(staff.role, staff.mustChangePassword)) {
+    return (
+      <div className="admin-login-shell stack-md">
+        <PageTopBar title="Change Temporary Password" />
+        <form className="fest-card fest-card-pad stack-sm" onSubmit={handleChangeOwnPassword}>
+          <p className="m-0 text-sm muted-text">
+            For security, you must set a new password before accessing the staff portal (minimum 12 characters, including letters and numbers).
+          </p>
+          <div className="field-group">
+            <label htmlFor="force-new-pw" className="field-label">
+              New Password
+            </label>
+            <input
+              id="force-new-pw"
+              type="password"
+              className="input-field"
+              autoComplete="new-password"
+              value={newOwnPw}
+              onChange={(e) => setNewOwnPw(e.target.value)}
+              required
+            />
+          </div>
+          <div className="field-group">
+            <label htmlFor="force-confirm-pw" className="field-label">
+              Confirm Password
+            </label>
+            <input
+              id="force-confirm-pw"
+              type="password"
+              className="input-field"
+              autoComplete="new-password"
+              value={confirmOwnPw}
+              onChange={(e) => setConfirmOwnPw(e.target.value)}
+              required
+            />
+          </div>
+          {pwError ? (
+            <div className="field-error" role="alert">
+              {pwError}
+            </div>
+          ) : null}
+          <div className="row-wrap">
+            <button type="submit" className="btn btn-primary" disabled={pwSaving}>
+              {pwSaving ? 'Saving…' : 'Update Password'}
+            </button>
+            <button type="button" className="btn btn-outline" onClick={() => logoutStaff()}>
+              Sign Out
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  const canManageNotices = RoleGuard.canManageNotices(staff.role, staff.disabled);
+  const canManageLf = RoleGuard.canManageLostFound(staff.role, staff.disabled);
+  const canDeleteGallery = RoleGuard.canDeleteGallery(staff.role, staff.disabled);
+  const canChangeOwnPw = RoleGuard.canChangeOwnPassword(staff.role, staff.disabled);
+
+  const handleSaveNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noticeTitle.trim() || !noticeBody.trim()) return;
+    try {
+      if (editingNoticeId && canManageNotices) {
+        await adminUpdateNotice(accessToken, editingNoticeId, {
+          title: noticeTitle,
+          body: noticeBody,
+          type: noticeType,
+          pinned: noticePinned,
+          eventId: noticeEventId || null,
+        });
+        showToast('Notice updated.', 'success');
+      } else {
+        await adminCreateNotice(accessToken, {
+          title: noticeTitle,
+          body: noticeBody,
+          type: noticeType,
+          pinned: noticePinned,
+          eventId: noticeEventId || null,
+        });
+        showToast('Notice published.', 'success');
+      }
+      setEditingNoticeId(null);
+      setNoticeTitle('');
+      setNoticeBody('');
+      setNoticeType('general');
+      setNoticePinned(false);
+      setNoticeEventId('');
+      await refreshRemoteData();
+    } catch (err) {
+      handleErr(err);
+    }
+  };
+
+  const handleSaveEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!evId.trim() || !evTitle.trim()) return;
+    try {
+      await adminSaveEvent(
+        accessToken,
+        evId,
+        {
+          title: evTitle,
+          hindiName: evHindi,
+          category: evCat,
+          description: evDesc,
+          rules: evRules,
+          judgingCriteria: evJudging,
+          coordinatorName: evCoordName,
+          coordinatorPhone: evCoordPhone,
+        },
+        !editingEventId,
+      );
+      showToast(editingEventId ? 'Event updated.' : 'Event created.', 'success');
+      setEditingEventId(null);
+      setEvId('');
+      setEvTitle('');
+      setEvHindi('');
+      setEvDesc('');
+      setEvRules('');
+      setEvJudging('');
+      setEvCoordName('');
+      setEvCoordPhone('');
+      await refreshRemoteData();
+    } catch (err) {
+      handleErr(err);
+    }
+  };
+
+  const handleUploadGallery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!galFile) {
+      showToast('Select a JPEG, PNG, or WebP image first.', 'warning');
+      return;
+    }
+    if (!ALLOWED_IMAGE_TYPES.includes(galFile.type.toLowerCase())) {
+      showToast('Only JPEG, PNG, and WebP images are allowed.', 'error');
+      return;
+    }
+    setGalUploading(true);
+    try {
+      await uploadGalleryImage(accessToken, galFile, {
+        day: galDay,
+        caption: galCaption,
+        eventId: galEventId || null,
+      });
+      setGalFile(null);
+      setGalCaption('');
+      setGalEventId('');
+      showToast('Photo uploaded to gallery.', 'success');
+      await loadTabData('gallery');
+      await refreshRemoteData();
+    } catch (err) {
+      handleErr(err);
+    } finally {
+      setGalUploading(false);
+    }
+  };
+
+  const handleCreateStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isStrongStaffPassword(newStaffPassword)) {
+      showToast('Staff password must be 12+ chars with letters and numbers.', 'warning');
+      return;
+    }
+    try {
+      await adminCreateStaffAccount(accessToken, {
+        userId: newStaffUserId,
+        displayName: newStaffDisplayName,
+        password: newStaffPassword,
+        role: newStaffRole,
+      });
+      setNewStaffUserId('');
+      setNewStaffDisplayName('');
+      setNewStaffPassword('');
+      showToast('Staff account created.', 'success');
+      await loadTabData('staff');
+    } catch (err) {
+      handleErr(err);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTargetId) return;
+    if (!isStrongStaffPassword(resetPwValue)) {
+      showToast('Password must be 12+ chars with letters and numbers.', 'warning');
+      return;
+    }
+    try {
+      await adminResetStaffPassword(accessToken, resetTargetId, resetPwValue);
+      setResetTargetId(null);
+      setResetPwValue('');
+      showToast('Password reset successfully.', 'success');
+      await loadTabData('staff');
+    } catch (err) {
+      handleErr(err);
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-6 max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Shield className="w-6 h-6 text-bhu-maroon shrink-0" />
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-bhu-maroon m-0">
-              {s.staff_login_title}
-            </h1>
-            <p className="m-0 text-xs sm:text-sm text-bhu-ink-muted">
-              {staff.displayName} · {staff.role.replace('_', ' ')}
-            </p>
+    <div className="stack-lg">
+      <div className="fest-card fest-card-primary fest-card-pad row-between-wrap">
+        <div className="stack-xs">
+          <PageTopBar title={s.tile_admin} showBack={false} />
+          <div className="row-wrap text-xs muted-text">
+            <span>Signed in as <strong>{staff.displayName}</strong></span>
+            <span className="pill pill-primary">{staff.role}</span>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setStaffSession(null, null);
-            showToast('Signed out.', 'info');
-          }}
-          className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded bg-bhu-ivory border border-bhu-sand-border hover:border-bhu-maroon text-sm font-bold text-bhu-maroon cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>{s.logout_button}</span>
-        </button>
-      </div>
-
-      {/* Role-gated tabs */}
-      <div role="tablist" className="flex flex-wrap items-center gap-2">
-        {allowedTabs.map((tab) => {
-          const active = activeTab === tab;
-          return (
+        <div className="row-wrap">
+          {canChangeOwnPw ? (
             <button
-              key={tab}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveTab(tab)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded text-sm font-bold border transition-colors cursor-pointer ${
-                active
-                  ? 'bg-bhu-maroon text-white border-bhu-maroon'
-                  : 'bg-bhu-ivory text-bhu-ink border-bhu-sand-border hover:border-bhu-gold'
-              }`}
+              className="btn btn-outline btn-sm"
+              onClick={() => setPwModalOpen((v) => !v)}
             >
-              {TAB_LABELS[tab] || tab}
+              <KeyRound size={14} aria-hidden="true" />
+              Change Password
             </button>
-          );
-        })}
+          ) : null}
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => {
+              refreshRemoteData();
+              if (activeTab) loadTabData(activeTab);
+            }}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            Refresh
+          </button>
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => logoutStaff()}>
+            <LogOut size={14} aria-hidden="true" />
+            Sign Out
+          </button>
+        </div>
       </div>
 
-      {activeTab === 'notices' && RoleGuard.canPostNotices(staff.role, staff.disabled) && (
-        <div className="flex flex-col gap-5">
-          <form
-            onSubmit={handlePostNotice}
-            className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 flex flex-col gap-3"
-          >
-            <SectionHeader title="Post Notice" />
+      {pwModalOpen && canChangeOwnPw ? (
+        <form className="fest-card fest-card-pad stack-sm" onSubmit={handleChangeOwnPassword}>
+          <h2 className="card-heading m-0">Change Your Password</h2>
+          <div className="field-group">
+            <label htmlFor="own-new-pw" className="field-label">
+              New Password (12+ chars, letters &amp; numbers)
+            </label>
             <input
-              type="text"
+              id="own-new-pw"
+              type="password"
+              className="input-field"
+              autoComplete="new-password"
+              value={newOwnPw}
+              onChange={(e) => setNewOwnPw(e.target.value)}
               required
-              placeholder="Notice title"
-              value={nTitle}
-              onChange={(e) => setNTitle(e.target.value)}
-              className="min-h-[44px] px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon"
             />
-            <textarea
+          </div>
+          <div className="field-group">
+            <label htmlFor="own-confirm-pw" className="field-label">
+              Confirm Password
+            </label>
+            <input
+              id="own-confirm-pw"
+              type="password"
+              className="input-field"
+              autoComplete="new-password"
+              value={confirmOwnPw}
+              onChange={(e) => setConfirmOwnPw(e.target.value)}
               required
-              rows={3}
-              placeholder="Notice details"
-              value={nBody}
-              onChange={(e) => setNBody(e.target.value)}
-              className="px-3 py-2 bg-white border border-bhu-sand-border rounded text-sm focus:outline-none focus:border-bhu-maroon"
             />
-            <div className="flex flex-wrap items-center gap-3">
-              <select
-                value={nType}
-                onChange={(e) => setNType(e.target.value as 'general' | 'event' | 'alert')}
-                className="min-h-[44px] px-3 bg-white border border-bhu-sand-border rounded text-sm font-semibold"
-              >
-                <option value="general">General</option>
-                <option value="event">Event</option>
-                <option value="alert">Alert</option>
-              </select>
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-bhu-ink cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={nPinned}
-                  onChange={(e) => setNPinned(e.target.checked)}
-                />
-                <span>Pin notice</span>
-              </label>
-              <button
-                type="submit"
-                disabled={postingNotice}
-                className="ml-auto min-h-[44px] px-5 rounded bg-bhu-maroon text-white text-sm font-bold hover:bg-bhu-maroon-dark disabled:opacity-60 cursor-pointer"
-              >
-                {postingNotice ? 'Posting…' : 'Publish'}
+          </div>
+          {pwError ? <div className="field-error">{pwError}</div> : null}
+          <div className="row-wrap">
+            <button type="submit" className="btn btn-primary btn-sm" disabled={pwSaving}>
+              Save Password
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setPwModalOpen(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="chip-row" role="tablist" aria-label="Admin sections">
+        {allowedTabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            className={activeTab === tab ? 'chip active' : 'chip'}
+            onClick={() => setActiveTab(tab)}
+          >
+            {TAB_LABELS[tab] || tab}
+          </button>
+        ))}
+      </div>
+
+      {loadingTab ? <p className="text-sm muted-text m-0">Loading…</p> : null}
+
+      {/* NOTICES TAB */}
+      {activeTab === 'notices' && RoleGuard.canPostNotices(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <form className="fest-card fest-card-pad stack-sm" onSubmit={handleSaveNotice}>
+            <SectionHeader title={editingNoticeId ? 'Edit Notice' : 'Publish New Notice'} />
+            <div className="field-group">
+              <label htmlFor="n-title" className="field-label">Title</label>
+              <input
+                id="n-title"
+                className="input-field"
+                value={noticeTitle}
+                onChange={(e) => setNoticeTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="n-body" className="field-label">Message</label>
+              <textarea
+                id="n-body"
+                rows={3}
+                className="input-field"
+                value={noticeBody}
+                onChange={(e) => setNoticeBody(e.target.value)}
+                required
+              />
+            </div>
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="n-type" className="field-label">Type</label>
+                <select
+                  id="n-type"
+                  className="input-field"
+                  value={noticeType}
+                  onChange={(e) => setNoticeType(e.target.value as Notice['type'])}
+                >
+                  <option value="general">General</option>
+                  <option value="event">Event</option>
+                  <option value="alert">Alert</option>
+                </select>
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="n-event" className="field-label">Linked Event (optional)</label>
+                <select
+                  id="n-event"
+                  className="input-field"
+                  value={noticeEventId}
+                  onChange={(e) => setNoticeEventId(e.target.value)}
+                >
+                  <option value="">None</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>{ev.title}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <label className="row-center gap-xs text-sm">
+              <input
+                type="checkbox"
+                checked={noticePinned}
+                onChange={(e) => setNoticePinned(e.target.checked)}
+              />
+              Pin notice to top
+            </label>
+            <div className="row-wrap">
+              <button type="submit" className="btn btn-primary btn-sm">
+                <Plus size={14} aria-hidden="true" />
+                {editingNoticeId ? 'Update Notice' : 'Publish Notice'}
               </button>
+              {editingNoticeId ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setEditingNoticeId(null);
+                    setNoticeTitle('');
+                    setNoticeBody('');
+                    setNoticeType('general');
+                    setNoticePinned(false);
+                    setNoticeEventId('');
+                  }}
+                >
+                  Cancel Edit
+                </button>
+              ) : null}
             </div>
           </form>
 
-          <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
+          <div className="stack-sm">
             {notices.map((n) => (
-              <div key={n.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-bhu-ink truncate">{n.title}</div>
-                  <div className="text-xs text-bhu-ink-muted tabular-nums">
-                    {n.type} · {formatDisplayDate(n.createdAtMillis, s.just_now)}
+              <div key={n.id} className="fest-card fest-card-pad row-between-wrap">
+                <div className="stack-xs flex-1">
+                  <div className="text-xs muted-text font-bold uppercase">
+                    {[n.pinned ? 'PINNED' : '', n.type.toUpperCase(), formatDisplayDate(n.createdAtMillis)]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </div>
+                  <div className="font-bold">{n.title}</div>
+                  <div className="text-sm muted-text">{n.body}</div>
                 </div>
-                {RoleGuard.canManageNotices(staff.role, staff.disabled) && (
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteNotice(n.id)}
-                    aria-label={s.delete_button}
-                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded text-status-error hover:bg-status-error-bg cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
+                {canManageNotices ? (
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => {
+                        setEditingNoticeId(n.id);
+                        setNoticeTitle(n.title);
+                        setNoticeBody(n.body);
+                        setNoticeType(n.type);
+                        setNoticePinned(n.pinned);
+                        setNoticeEventId(n.eventId || '');
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={async () => {
+                        try {
+                          await adminDeleteNotice(accessToken, n.id);
+                          showToast('Notice deleted.', 'success');
+                          await refreshRemoteData();
+                        } catch (err) {
+                          handleErr(err);
+                        }
+                      }}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
-      {activeTab === 'venues' && RoleGuard.canManageAll(staff.role, staff.disabled) && (
-        <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-          {venues.map((v) => (
-            <div key={v.id} className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="font-bold text-sm text-bhu-ink">{v.name}</div>
-                <div className="text-xs text-bhu-ink-muted">{v.liveStatus || 'No status set'}</div>
+      {/* EVENTS TAB (super_admin only) */}
+      {activeTab === 'events' && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <form className="fest-card fest-card-pad stack-sm" onSubmit={handleSaveEvent}>
+            <SectionHeader title={editingEventId ? 'Edit Event' : 'Add Event'} />
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="ev-id" className="field-label">Event Slug ID</label>
+                <input
+                  id="ev-id"
+                  className="input-field"
+                  disabled={Boolean(editingEventId)}
+                  value={evId}
+                  onChange={(e) => setEvId(e.target.value)}
+                  required
+                />
               </div>
-              <div className="flex flex-wrap gap-2">
-                {['Open', 'In Progress', 'Crowded', 'Closed'].map((st) => (
+              <div className="field-group flex-1">
+                <label htmlFor="ev-cat" className="field-label">Category</label>
+                <select
+                  id="ev-cat"
+                  className="input-field"
+                  value={evCat}
+                  onChange={(e) => setEvCat(e.target.value)}
+                >
+                  {EVENT_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="ev-title" className="field-label">Title</label>
+                <input id="ev-title" className="input-field" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} required />
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="ev-hindi" className="field-label">Hindi Name</label>
+                <input id="ev-hindi" className="input-field" value={evHindi} onChange={(e) => setEvHindi(e.target.value)} />
+              </div>
+            </div>
+            <div className="field-group">
+              <label htmlFor="ev-desc" className="field-label">Description</label>
+              <textarea id="ev-desc" rows={2} className="input-field" value={evDesc} onChange={(e) => setEvDesc(e.target.value)} />
+            </div>
+            <div className="field-group">
+              <label htmlFor="ev-rules" className="field-label">Rules</label>
+              <textarea id="ev-rules" rows={2} className="input-field" value={evRules} onChange={(e) => setEvRules(e.target.value)} />
+            </div>
+            <div className="field-group">
+              <label htmlFor="ev-judging" className="field-label">Judging Criteria</label>
+              <textarea id="ev-judging" rows={2} className="input-field" value={evJudging} onChange={(e) => setEvJudging(e.target.value)} />
+            </div>
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="ev-cn" className="field-label">Coordinator Name</label>
+                <input id="ev-cn" className="input-field" value={evCoordName} onChange={(e) => setEvCoordName(e.target.value)} />
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="ev-cp" className="field-label">Coordinator Phone</label>
+                <input id="ev-cp" className="input-field" value={evCoordPhone} onChange={(e) => setEvCoordPhone(e.target.value)} />
+              </div>
+            </div>
+            <div className="row-wrap">
+              <button type="submit" className="btn btn-primary btn-sm">
+                {editingEventId ? 'Update Event' : 'Create Event'}
+              </button>
+              {editingEventId ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setEditingEventId(null);
+                    setEvId('');
+                    setEvTitle('');
+                    setEvHindi('');
+                    setEvDesc('');
+                    setEvRules('');
+                    setEvJudging('');
+                    setEvCoordName('');
+                    setEvCoordPhone('');
+                  }}
+                >
+                  Cancel
+                </button>
+              ) : null}
+            </div>
+          </form>
+
+          <div className="stack-sm">
+            {events.map((ev) => (
+              <div key={ev.id} className="fest-card fest-card-pad row-between-wrap">
+                <div className="stack-xs">
+                  <div className="font-bold">{ev.title}</div>
+                  <div className="text-xs muted-text">{ev.id} · {ev.category}</div>
+                </div>
+                <div className="row-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      setEditingEventId(ev.id);
+                      setEvId(ev.id);
+                      setEvTitle(ev.title);
+                      setEvHindi(ev.hindiName || '');
+                      setEvCat(ev.category);
+                      setEvDesc(ev.description);
+                      setEvRules(ev.rules);
+                      setEvJudging(ev.judgingCriteria);
+                      setEvCoordName(ev.coordinatorName);
+                      setEvCoordPhone(ev.coordinatorPhone);
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={async () => {
+                      try {
+                        await adminDeleteEvent(accessToken, ev.id);
+                        showToast('Event deleted.', 'success');
+                        await refreshRemoteData();
+                      } catch (err) {
+                        handleErr(err);
+                      }
+                    }}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* VENUES TAB (super_admin only) */}
+      {activeTab === 'venues' && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+        <div className="stack-sm">
+          {venues.map((v) => (
+            <div key={v.id} className="fest-card fest-card-pad row-between-wrap">
+              <div className="stack-xs">
+                <div className="font-bold">{v.name}</div>
+                <div className="text-xs muted-text">Status: {v.liveStatus || 'Open'}</div>
+              </div>
+              <div className="chip-row">
+                {VENUE_STATUSES.map((st) => (
                   <button
                     key={st}
                     type="button"
-                    onClick={() => void handleToggleVenueStatus(v.id, st)}
-                    className={`min-h-[36px] px-3 rounded text-xs font-bold border cursor-pointer ${
-                      v.liveStatus === st
-                        ? 'bg-bhu-maroon text-white border-bhu-maroon'
-                        : 'bg-white text-bhu-ink border-bhu-sand-border hover:border-bhu-gold'
-                    }`}
+                    className={v.liveStatus === st ? 'chip active' : 'chip'}
+                    onClick={async () => {
+                      try {
+                        await adminUpdateVenueStatus(accessToken, v.id, st);
+                        showToast(`${v.name} set to ${st}`, 'success');
+                        await refreshRemoteData();
+                      } catch (err) {
+                        handleErr(err);
+                      }
+                    }}
                   >
                     {st}
                   </button>
@@ -473,70 +937,448 @@ export function AdminPage() {
             </div>
           ))}
         </div>
-      )}
+      ) : null}
 
-      {activeTab === 'lost_found' && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <SectionHeader title="Lost & Found Reports" />
-            <button
-              type="button"
-              onClick={() => void loadDeskRows('lost_found')}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded bg-bhu-ivory border border-bhu-sand-border text-sm font-bold text-bhu-maroon cursor-pointer"
-            >
-              <RefreshCw className={`w-4 h-4 ${loadingTab ? 'animate-spin' : ''}`} />
-              <span>{s.refresh_button}</span>
+      {/* GALLERY TAB (tech_volunteer upload; super_admin upload + delete) */}
+      {activeTab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <form className="fest-card fest-card-pad stack-sm" onSubmit={handleUploadGallery}>
+            <SectionHeader title="Upload Gallery Photo" />
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="gal-day" className="field-label">Festival Day</label>
+                <select
+                  id="gal-day"
+                  className="input-field"
+                  value={galDay}
+                  onChange={(e) => setGalDay(Number(e.target.value))}
+                >
+                  {[1, 2, 3, 4, 5].map((d) => (
+                    <option key={d} value={d}>Day {d}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="gal-ev" className="field-label">Linked Event (optional)</label>
+                <select
+                  id="gal-ev"
+                  className="input-field"
+                  value={galEventId}
+                  onChange={(e) => setGalEventId(e.target.value)}
+                >
+                  <option value="">None</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>{ev.title}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="field-group">
+              <label htmlFor="gal-cap" className="field-label">Caption</label>
+              <input
+                id="gal-cap"
+                className="input-field"
+                value={galCaption}
+                onChange={(e) => setGalCaption(e.target.value)}
+                placeholder="Photo caption…"
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="gal-file" className="field-label">Photo (JPEG, PNG, WebP)</label>
+              <input
+                id="gal-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="input-field"
+                onChange={(e) => setGalFile(e.target.files?.[0] || null)}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={galUploading}>
+              <Upload size={14} aria-hidden="true" />
+              {galUploading ? 'Uploading…' : 'Upload Photo'}
             </button>
+          </form>
+
+          <div className="gallery-grid">
+            {galleryRows.map((g) => (
+              <article key={g.id} className="fest-card gallery-card">
+                <ResilientImg src={g.imageKey} alt={g.caption || g.title} className="admin-photo-thumb" />
+                <div className="fest-card-pad stack-xs">
+                  <span className="pill pill-primary">Day {g.day}</span>
+                  <div className="text-sm font-semibold">{g.caption || g.title}</div>
+                  {canDeleteGallery ? (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={async () => {
+                        try {
+                          await deleteGalleryImage(accessToken, g.id, g.storagePath);
+                          showToast('Gallery photo deleted.', 'success');
+                          await loadTabData('gallery');
+                          await refreshRemoteData();
+                        } catch (err) {
+                          handleErr(err);
+                        }
+                      }}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      Delete
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            ))}
           </div>
-          {lostFoundRows.length === 0 ? (
-            <p className="m-0 text-sm text-bhu-ink-muted">No reports loaded.</p>
+        </div>
+      ) : null}
+
+      {/* LOST & FOUND TAB (volunteer/organiser view; super_admin moderate + delete) */}
+      {activeTab === 'lost_found' && RoleGuard.canViewLostFound(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <SectionHeader title="Lost & Found Reports" count={String(lfItems.length)} />
+          {lfItems.length === 0 ? (
+            <div className="fest-card fest-card-muted empty-state">No reports submitted yet.</div>
           ) : (
-            <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-              {lostFoundRows.map((r, idx) => (
-                <div key={String(r.id || idx)} className="px-4 py-3 text-sm flex flex-col gap-0.5">
-                  <div className="font-bold text-bhu-ink">
-                    {String(r.item || '')} · {String(r.kind || '').toUpperCase()}
+            <div className="stack-sm">
+              {lfItems.map((it) => (
+                <div key={it.id} className="fest-card fest-card-pad stack-xs">
+                  <div className="row-between-wrap">
+                    <span className={it.kind === 'found' ? 'lf-found-badge' : 'text-danger font-bold'}>
+                      {it.kind.toUpperCase()}
+                    </span>
+                    <span className={`status-badge-${it.status}`}>{it.status.toUpperCase()}</span>
                   </div>
-                  <div className="text-xs text-bhu-ink-muted">
-                    {String(r.place || '')} · {String(r.reporter_name || '')} ·{' '}
-                    {String(r.reporter_phone || '')}
+                  {it.signedPhotoUrl ? (
+                    <ResilientImg src={it.signedPhotoUrl} alt={it.item || it.description} className="admin-photo-thumb" />
+                  ) : null}
+                  {it.item ? <div className="font-bold">{it.item}</div> : null}
+                  <div className="text-sm">{it.description}</div>
+                  <div className="text-xs muted-text">
+                    Place: {it.place}
+                    {it.itemDate ? ` · Date: ${formatIsoDate(it.itemDate)}` : ''}
                   </div>
+                  {it.reporterName || it.reporterPhone ? (
+                    <div className="text-xs muted-text">
+                      Contact: {it.reporterName}{' '}
+                      {it.reporterPhone ? (
+                        <a href={safeTelHref(it.reporterPhone)} className="text-link">
+                          {it.reporterPhone}
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {canManageLf ? (
+                    <div className="row-wrap mt-xs">
+                      {(['open', 'returned', 'hidden'] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          className={it.status === st ? 'chip active' : 'chip'}
+                          onClick={async () => {
+                            try {
+                              await adminUpdateLostFoundStatus(accessToken, it.id, st);
+                              showToast(`Status set to ${st}.`, 'success');
+                              await loadTabData('lost_found');
+                            } catch (err) {
+                              handleErr(err);
+                            }
+                          }}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={async () => {
+                          try {
+                            await adminDeleteLostFound(accessToken, it.id, it.photoPath);
+                            showToast('Report deleted.', 'success');
+                            await loadTabData('lost_found');
+                          } catch (err) {
+                            handleErr(err);
+                          }
+                        }}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
           )}
         </div>
-      )}
+      ) : null}
 
-      {activeTab === 'audit' && (
-        <div className="flex flex-col gap-3">
-          <SectionHeader title="Audit Log" />
-          {auditRows.length === 0 ? (
-            <p className="m-0 text-sm text-bhu-ink-muted">No audit entries loaded.</p>
-          ) : (
-            <div className="bg-bhu-ivory border border-bhu-sand-border rounded divide-y divide-bhu-sand-border/80">
-              {auditRows.map((r, idx) => (
-                <div key={String(r.id || idx)} className="px-4 py-3 text-xs sm:text-sm">
-                  <strong className="text-bhu-maroon">{String(r.action || 'Event')}</strong>{' '}
-                  <span className="text-bhu-ink">{String(r.actor || '')}</span>{' '}
-                  <span className="text-bhu-ink-muted tabular-nums">
-                    · {formatDisplayDate(String(r.created_at || ''), '')}
-                  </span>
-                </div>
-              ))}
+      {/* CONTACTS & DRIVE CONFIG TAB (super_admin only) */}
+      {activeTab === 'contacts' && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <form
+            className="fest-card fest-card-pad stack-sm"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await adminSaveDriveUrl(accessToken, driveUrlInput);
+                showToast('Drive gallery URL saved.', 'success');
+                await refreshRemoteData();
+              } catch (err) {
+                handleErr(err);
+              }
+            }}
+          >
+            <SectionHeader title="Google Drive Gallery Feed URL" />
+            <input
+              type="url"
+              className="input-field"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              value={driveUrlInput}
+              onChange={(e) => setDriveUrlInput(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              Save Drive URL
+            </button>
+          </form>
+
+          <form
+            className="fest-card fest-card-pad stack-sm"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await adminSaveContact(
+                  accessToken,
+                  {
+                    id: contactId || `contact-${Date.now()}`,
+                    label: contactLabel,
+                    phone: contactPhone,
+                    position: contactPos,
+                  },
+                  !contactId,
+                );
+                setContactId('');
+                setContactLabel('');
+                setContactPhone('');
+                setContactPos(1);
+                showToast('Contact saved.', 'success');
+                await refreshRemoteData();
+              } catch (err) {
+                handleErr(err);
+              }
+            }}
+          >
+            <SectionHeader title="Festival Emergency Contacts" />
+            <div className="row-wrap">
+              <input
+                className="input-field flex-1"
+                placeholder="Label"
+                value={contactLabel}
+                onChange={(e) => setContactLabel(e.target.value)}
+                required
+              />
+              <input
+                className="input-field flex-1"
+                placeholder="Phone"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                required
+              />
+              <input
+                type="number"
+                className="input-field"
+                value={contactPos}
+                onChange={(e) => setContactPos(Number(e.target.value))}
+              />
             </div>
-          )}
-        </div>
-      )}
+            <button type="submit" className="btn btn-primary btn-sm">
+              Save Contact
+            </button>
+          </form>
 
-      {(activeTab === 'events' || activeTab === 'contacts' || activeTab === 'gallery' || activeTab === 'staff') && (
-        <div className="bg-bhu-ivory border border-bhu-sand-border rounded p-5 text-sm text-bhu-ink-muted">
-          {activeTab === 'events' && `${events.length} festival events synced.`}
-          {activeTab === 'contacts' && `${emergencyContacts.length} helpline contacts active.`}
-          {activeTab === 'gallery' && 'Use the Supabase gallery_images table to publish new day-wise festival photos.'}
-          {activeTab === 'staff' && 'Manage staff roles and accounts directly in your Supabase staff table.'}
+          <div className="stack-sm">
+            {emergencyContacts.map((c) => (
+              <div key={c.id} className="fest-card fest-card-pad row-between">
+                <div>
+                  <div className="font-bold">{c.label}</div>
+                  <div className="text-sm muted-text">{c.phone}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={async () => {
+                    try {
+                      await adminDeleteContact(accessToken, c.id);
+                      showToast('Contact deleted.', 'success');
+                      await refreshRemoteData();
+                    } catch (err) {
+                      handleErr(err);
+                    }
+                  }}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
-      )}
+      ) : null}
+
+      {/* STAFF TAB (super_admin only) */}
+      {activeTab === 'staff' && RoleGuard.canManageStaff(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <form className="fest-card fest-card-pad stack-sm" onSubmit={handleCreateStaff}>
+            <SectionHeader title="Create Staff Account" />
+            <div className="row-wrap">
+              <input
+                className="input-field flex-1"
+                placeholder="User ID (e.g. org_01)"
+                value={newStaffUserId}
+                onChange={(e) => setNewStaffUserId(e.target.value)}
+                required
+              />
+              <input
+                className="input-field flex-1"
+                placeholder="Display Name"
+                value={newStaffDisplayName}
+                onChange={(e) => setNewStaffDisplayName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="row-wrap">
+              <input
+                type="password"
+                className="input-field flex-1"
+                autoComplete="new-password"
+                placeholder="Temporary password (12+ chars)"
+                value={newStaffPassword}
+                onChange={(e) => setNewStaffPassword(e.target.value)}
+                required
+              />
+              <select
+                className="input-field flex-1"
+                value={newStaffRole}
+                onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
+              >
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm">
+              Create Staff
+            </button>
+          </form>
+
+          {resetTargetId ? (
+            <form className="fest-card fest-card-pad stack-sm" onSubmit={handleResetPassword}>
+              <SectionHeader title="Reset Staff Password" />
+              <input
+                type="password"
+                className="input-field"
+                autoComplete="new-password"
+                placeholder="New password (12+ chars, letters & numbers)"
+                value={resetPwValue}
+                onChange={(e) => setResetPwValue(e.target.value)}
+                required
+              />
+              <div className="row-wrap">
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Confirm Reset
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setResetTargetId(null);
+                    setResetPwValue('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {staffRows.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.userId}</td>
+                    <td>{row.displayName}</td>
+                    <td>{row.role}</td>
+                    <td>{row.disabled ? 'Disabled' : 'Active'}</td>
+                    <td>
+                      <div className="row-wrap">
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setResetTargetId(row.id);
+                            setResetPwValue('');
+                          }}
+                        >
+                          Reset PW
+                        </button>
+                        {row.id !== staff.id ? (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={async () => {
+                              try {
+                                await adminDeleteStaffAccount(accessToken, row.id);
+                                showToast('Staff account deleted.', 'success');
+                                await loadTabData('staff');
+                              } catch (err) {
+                                handleErr(err);
+                              }
+                            }}
+                          >
+                            Delete
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* AUDIT LOG TAB (super_admin only) */}
+      {activeTab === 'audit' && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Target</th>
+              </tr>
+            </thead>
+            <tbody>
+              {auditRows.map((row) => (
+                <tr key={row.id}>
+                  <td>{formatDisplayDate(row.createdAt)}</td>
+                  <td>{row.action}</td>
+                  <td>{row.target || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </div>
   );
 }

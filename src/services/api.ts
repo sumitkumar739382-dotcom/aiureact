@@ -1,0 +1,1114 @@
+import {
+  DRIVE_UPLOAD_URL,
+  INTERNAL_EMAIL_DOMAIN,
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+  TURNSTILE_SITE_KEY,
+} from '../config';
+import bundledUnifestRaw from '../data/aiu_unifest_content.json';
+import bundledOfficialRaw from '../data/official_fest_data.json';
+import type {
+  Contingent,
+  EmergencyContact,
+  FestivalEvent,
+  GalleryItem,
+  Language,
+  LostFoundItem,
+  Notice,
+  OfficialContent,
+  StaffProfile,
+  StaffRole,
+  Venue,
+  VenueDirection,
+} from '../types';
+import { safeHttpsUrl, sortEvents } from '../utils/helpers';
+import { isOfflineCacheAllowed } from './storageConsent';
+
+export interface StoredSession {
+  accessToken: string;
+  refreshToken?: string;
+  userId: string;
+  email: string;
+  expiresAt?: number;
+  lastActivityAt: number;
+}
+
+export interface StaffLostFoundItem extends LostFoundItem {
+  reporterName: string;
+  reporterPhone: string;
+  photoPath: string;
+  signedPhotoUrl?: string;
+}
+
+export interface AuditLogRow {
+  id: string;
+  actorId: string | null;
+  action: string;
+  target: string | null;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface StaffAccountRow {
+  id: string;
+  userId: string;
+  displayName: string;
+  role: StaffRole;
+  venueId: string | null;
+  disabled: boolean;
+  mustChangePassword: boolean;
+  createdAt?: string;
+  lastLoginAt?: string | null;
+}
+
+export interface DriveImageItem {
+  fileId: string;
+  name: string;
+  caption: string;
+  day: number;
+  imageUrl: string;
+}
+
+export interface PublicDataBundle {
+  events: FestivalEvent[];
+  venues: Venue[];
+  notices: Notice[];
+  contingents: Contingent[];
+  emergencyContacts: EmergencyContact[];
+  gallery: GalleryItem[];
+  officialContent: OfficialContent;
+  driveUploadUrl: string;
+  source: 'supabase' | 'bundled';
+}
+
+const SESSION_KEY = 'kym_2027_staff_session';
+const SESSION_INACTIVITY_MS = 12 * 60 * 60 * 1000; // 12 hours
+const DRIVE_CACHE_PREFIX = 'kym_2027_drive_cache_';
+
+// In-memory primary token cache so active requests avoid unnecessary storage reads
+let memorySession: StoredSession | null = null;
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+}
+
+export function isTurnstileConfigured(): boolean {
+  return Boolean(TURNSTILE_SITE_KEY);
+}
+
+export function getLostFoundEndpoint(): string {
+  if (!isSupabaseConfigured()) return '';
+  return `${SUPABASE_URL}/functions/v1/submit-lost-found`;
+}
+
+export function getEffectiveDriveUrl(appConfigDriveUrl?: string): string {
+  const candidate = String(appConfigDriveUrl || DRIVE_UPLOAD_URL || '').trim();
+  const safe = safeHttpsUrl(candidate);
+  if (!safe) return '';
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//i.test(safe)) return '';
+  return safe;
+}
+
+export function notifyServiceWorkerClearDataCache(): void {
+  if (typeof navigator === 'undefined' || !navigator.serviceWorker?.controller) return;
+  try {
+    navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_DATA_CACHE' });
+  } catch {
+    // ignore postMessage failures
+  }
+}
+
+export function readStoredSession(): StoredSession | null {
+  if (memorySession) return memorySession;
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSession;
+    if (!parsed?.accessToken || !parsed?.userId) return null;
+    memorySession = parsed;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredSession(session: StoredSession): void {
+  memorySession = session;
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    // Remove any legacy localStorage copy so credentials stay session-scoped
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredSession(): void {
+  memorySession = null;
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function isSessionExpiredByInactivity(session: StoredSession | null): boolean {
+  if (!session) return true;
+  if (typeof session.expiresAt === 'number' && session.expiresAt > 0 && Date.now() >= session.expiresAt) {
+    return true;
+  }
+  const last = Number(session.lastActivityAt || 0);
+  if (!last) return false;
+  return Date.now() - last > SESSION_INACTIVITY_MS;
+}
+
+export function touchSessionActivity(): void {
+  const cur = readStoredSession();
+  if (!cur) return;
+  const updated: StoredSession = { ...cur, lastActivityAt: Date.now() };
+  saveStoredSession(updated);
+}
+
+export class ApiError extends Error {
+  code?: string;
+  status?: number;
+  constructor(message: string, opts?: { code?: string; status?: number }) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = opts?.code;
+    this.status = opts?.status;
+  }
+}
+
+export function translateSupabaseError(
+  err: unknown,
+  lang: Language = 'en',
+  includeDetailsForStaff = false,
+): string {
+  const e = (err || {}) as { code?: string; status?: number; message?: string };
+  const code = String(e.code || '').trim();
+  const status = Number(e.status || 0);
+  const msg = String(e.message || '').toLowerCase();
+
+  if (code === '401' || status === 401 || msg.includes('jwt expired') || msg.includes('invalid jwt')) {
+    return lang === 'hi'
+      ? 'आपका सत्र समाप्त हो गया है। कृपया पुनः साइन इन करें।'
+      : 'Your session expired. Please sign in again.';
+  }
+  if (code === '42501' || status === 403 || msg.includes('permission denied')) {
+    return lang === 'hi'
+      ? 'आपको यह कार्य करने की अनुमति नहीं है। अपनी भूमिका जाँचें या पुनः साइन इन करें।'
+      : "You don't have permission to perform this action. Check your role or sign in again.";
+  }
+  if (msg.includes('invalid login credentials')) {
+    return lang === 'hi'
+      ? 'अमान्य यूज़र आईडी या पासवर्ड।'
+      : 'Invalid User ID or password.';
+  }
+  if (code === '23505') {
+    if (msg.includes('staff_single_volunteer')) {
+      return lang === 'hi'
+        ? 'सिस्टम में केवल एक सक्रिय वॉलंटियर खाता अनुमत है।'
+        : 'Only one volunteer account is allowed in the system.';
+    }
+    if (includeDetailsForStaff) {
+      return lang === 'hi'
+        ? `अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें। (code: ${code}${status ? `, HTTP ${status}` : ''})`
+        : `Request could not be completed. Please try again. (code: ${code}${status ? `, HTTP ${status}` : ''})`;
+    }
+  }
+
+  const base =
+    lang === 'hi'
+      ? 'अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।'
+      : 'Request could not be completed. Please try again.';
+
+  if (!includeDetailsForStaff) return base;
+  const parts: string[] = [];
+  if (code) parts.push(`code: ${code}`);
+  if (status) parts.push(`HTTP ${status}`);
+  return parts.length > 0 ? `${base} (${parts.join(', ')})` : base;
+}
+
+function buildHeaders(accessToken?: string, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_ANON_KEY,
+    ...(extra || {}),
+  };
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  } else {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+  return headers;
+}
+
+async function parseErrorResponse(res: Response): Promise<ApiError> {
+  let code = '';
+  let message = `HTTP ${res.status}`;
+  try {
+    const body = (await res.json()) as {
+      code?: string;
+      message?: string;
+      error?: string;
+      error_description?: string;
+    };
+    code = String(body.code || '');
+    message = body.message || body.error_description || body.error || message;
+  } catch {
+    // ignore non-JSON body
+  }
+  return new ApiError(message, { code, status: res.status });
+}
+
+async function supabaseFetch<T>(
+  path: string,
+  options?: {
+    method?: string;
+    accessToken?: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+  },
+): Promise<T> {
+  const headers = buildHeaders(options?.accessToken, {
+    ...(options?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...(options?.headers || {}),
+  });
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
+    method: options?.method || 'GET',
+    headers,
+    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  if (!text) return undefined as T;
+  return JSON.parse(text) as T;
+}
+
+function formatTimeFromPg(val: unknown): string {
+  const raw = String(val || '').trim();
+  if (!raw) return '';
+  const m = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!m) return raw;
+  const h = Number(m[1]);
+  const min = m[2];
+  if (Number.isNaN(h)) return raw;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${min} ${suffix}`;
+}
+
+export function mapVenueRow(row: Record<string, unknown>): Venue {
+  const rawLat = row.lat ?? row.latitude;
+  const rawLng = row.lng ?? row.longitude;
+  const lat = rawLat != null && rawLat !== '' && Number.isFinite(Number(rawLat)) ? Number(rawLat) : null;
+  const lng = rawLng != null && rawLng !== '' && Number.isFinite(Number(rawLng)) ? Number(rawLng) : null;
+  const directions = Array.isArray(row.directions) ? (row.directions as VenueDirection[]) : [];
+  const facilities = Array.isArray(row.facilities) ? (row.facilities as string[]) : [];
+  return {
+    id: String(row.id || ''),
+    name: String(row.name || ''),
+    description: String(row.description || ''),
+    capacity: row.capacity != null ? Number(row.capacity) : undefined,
+    facilities,
+    liveStatus: String(row.live_status || 'Open'),
+    coordinatorName: String(row.coordinator_name || ''),
+    mapsUrl: String(row.maps_url || ''),
+    howToReach: String(row.how_to_reach || ''),
+    directions,
+    lat,
+    lng,
+    hasCoordinates: lat !== null && lng !== null,
+  };
+}
+
+export function mapEventRow(
+  row: Record<string, unknown>,
+  slot?: Record<string, unknown> | null,
+): FestivalEvent {
+  const minM = row.min_minutes != null ? Number(row.min_minutes) : null;
+  const maxM = row.max_minutes != null ? Number(row.max_minutes) : null;
+  const setupM = row.setup_minutes != null ? Number(row.setup_minutes) : null;
+  return {
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    hindiName: row.hindi_name ? String(row.hindi_name) : null,
+    category: String(row.category || 'Miscellaneous'),
+    description: String(row.description || ''),
+    rules: String(row.rules || ''),
+    judgingCriteria: String(row.judging_criteria || ''),
+    day: slot?.day != null ? Number(slot.day) : 0,
+    startTime: slot?.start_time ? formatTimeFromPg(slot.start_time) : '',
+    venueId: slot?.venue_id ? String(slot.venue_id) : '',
+    durationMin: maxM && maxM > 0 ? maxM : minM && minM > 0 ? minM : 0,
+    maxParticipants: Number(row.max_participants ?? 0),
+    maxAccompanists: Number(row.max_accompanists ?? 0),
+    maxTotal: Number(row.max_total ?? 0),
+    minMinutes: minM,
+    maxMinutes: maxM,
+    setupMinutes: setupM,
+    entriesPerUniversity: Number(row.entries_per_university ?? 1),
+    coordinatorName: String(row.venue_coordinator_name || ''),
+    coordinatorPhone: String(row.venue_coordinator_phone || ''),
+  };
+}
+
+function mapNoticeRow(row: Record<string, unknown>): Notice {
+  const rawType = String(row.type || 'general');
+  const type: Notice['type'] =
+    rawType === 'event' || rawType === 'alert' ? rawType : 'general';
+  const ts = row.created_at ? new Date(String(row.created_at)).getTime() : Date.now();
+  return {
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    body: String(row.body || ''),
+    type,
+    eventId: row.event_id ? String(row.event_id) : null,
+    pinned: Boolean(row.pinned),
+    createdBy: String(row.created_by || ''),
+    createdAtMillis: Number.isFinite(ts) ? ts : Date.now(),
+  };
+}
+
+function mapGalleryRow(row: Record<string, unknown>): GalleryItem {
+  return {
+    id: String(row.id || ''),
+    title: String(row.caption || 'Festival Photo'),
+    caption: String(row.caption || ''),
+    day: Number(row.day || 1),
+    imageKey: String(row.image_url || row.storage_path || ''),
+    order: Number(row.position || 0),
+  };
+}
+
+function mapContingentRow(row: Record<string, unknown>): Contingent {
+  return {
+    id: String(row.id || ''),
+    universityName: String(row.university_name || ''),
+    state: String(row.state || ''),
+  };
+}
+
+function mapContactRow(row: Record<string, unknown>): EmergencyContact {
+  return {
+    id: String(row.id || ''),
+    label: String(row.label || ''),
+    phone: String(row.phone || ''),
+    order: Number(row.position || 0),
+  };
+}
+
+export function loadBundledData(): PublicDataBundle {
+  const raw = bundledOfficialRaw as unknown as Record<string, unknown>;
+  const official = bundledUnifestRaw as unknown as OfficialContent;
+  const rawVenues = Array.isArray(raw.venues) ? (raw.venues as Venue[]) : [];
+  const rawEvents = Array.isArray(raw.events) ? (raw.events as FestivalEvent[]) : [];
+  const rawNotices = Array.isArray(raw.notices) ? (raw.notices as Notice[]) : [];
+  const rawContingents = Array.isArray(raw.contingents) ? (raw.contingents as Contingent[]) : [];
+  const rawContacts = Array.isArray(raw.emergencyContacts)
+    ? (raw.emergencyContacts as EmergencyContact[])
+    : [];
+  const rawGallery = Array.isArray(raw.gallery) ? (raw.gallery as GalleryItem[]) : [];
+
+  return {
+    venues: rawVenues,
+    events: sortEvents(rawEvents),
+    notices: rawNotices,
+    contingents: rawContingents,
+    emergencyContacts: rawContacts,
+    gallery: rawGallery,
+    officialContent: official,
+    driveUploadUrl: DRIVE_UPLOAD_URL,
+    source: 'bundled',
+  };
+}
+
+export async function fetchAllPublicData(): Promise<PublicDataBundle> {
+  const bundled = loadBundledData();
+  if (!isSupabaseConfigured()) {
+    return bundled;
+  }
+
+  const [venuesRes, eventsRes, slotsRes, noticesRes, contingentsRes, contactsRes, galleryRes, configRes] =
+    await Promise.all([
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/venues?select=*&order=name.asc'),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/events?select=*&order=title.asc'),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/event_slots?select=*&order=day.asc,position.asc').catch(
+        () => [] as Record<string, unknown>[],
+      ),
+      supabaseFetch<Record<string, unknown>[]>(
+        '/rest/v1/notices?select=*&order=pinned.desc,created_at.desc',
+      ),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/contingents?select=*&order=position.asc').catch(
+        () => [] as Record<string, unknown>[],
+      ),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/festival_contacts?select=*&order=position.asc').catch(
+        () => [] as Record<string, unknown>[],
+      ),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/gallery_images?select=*&order=day.asc,position.asc').catch(
+        () => [] as Record<string, unknown>[],
+      ),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/app_config?select=key,value').catch(
+        () => [] as Record<string, unknown>[],
+      ),
+    ]);
+
+  // Merge coordinates from bundled venues when Supabase venue rows lack lat/lng columns
+  const bundledVenueCoords = new Map(bundled.venues.map((v) => [v.id, v]));
+  const venues: Venue[] = (venuesRes || []).map((row) => {
+    const mapped = mapVenueRow(row);
+    if (!mapped.hasCoordinates) {
+      const local = bundledVenueCoords.get(mapped.id);
+      if (local && local.lat !== null && local.lng !== null) {
+        return {
+          ...mapped,
+          lat: local.lat,
+          lng: local.lng,
+          hasCoordinates: true,
+          qrOnBrochure: mapped.qrOnBrochure ?? local.qrOnBrochure,
+        };
+      }
+    }
+    return mapped;
+  });
+
+  // Pick earliest slot per event
+  const firstSlotByEvent = new Map<string, Record<string, unknown>>();
+  for (const s of slotsRes || []) {
+    const evId = String(s.event_id || '');
+    if (evId && !firstSlotByEvent.has(evId)) {
+      firstSlotByEvent.set(evId, s);
+    }
+  }
+  const bundledEventsById = new Map(bundled.events.map((e) => [e.id, e]));
+  const events = sortEvents(
+    (eventsRes || []).map((row) => {
+      const slot = firstSlotByEvent.get(String(row.id || ''));
+      const mapped = mapEventRow(row, slot);
+      const local = bundledEventsById.get(mapped.id);
+      if (local) {
+        return {
+          ...mapped,
+          day: mapped.day || local.day,
+          startTime: mapped.startTime || local.startTime,
+          venueId: mapped.venueId || local.venueId,
+        };
+      }
+      return mapped;
+    }),
+  );
+
+  let driveUploadUrl = DRIVE_UPLOAD_URL;
+  for (const cfg of configRes || []) {
+    if (String(cfg.key) === 'drive_upload_url') {
+      const val = cfg.value as { url?: string } | string | null;
+      if (typeof val === 'string' && val.trim()) driveUploadUrl = val.trim();
+      else if (val && typeof val === 'object' && typeof val.url === 'string' && val.url.trim()) {
+        driveUploadUrl = val.url.trim();
+      }
+    }
+  }
+
+  return {
+    venues: venues.length > 0 ? venues : bundled.venues,
+    events: events.length > 0 ? events : bundled.events,
+    notices: (noticesRes || []).map(mapNoticeRow),
+    contingents: (contingentsRes || []).length > 0 ? contingentsRes.map(mapContingentRow) : bundled.contingents,
+    emergencyContacts:
+      (contactsRes || []).length > 0 ? contactsRes.map(mapContactRow) : bundled.emergencyContacts,
+    gallery: (galleryRes || []).length > 0 ? galleryRes.map(mapGalleryRow) : bundled.gallery,
+    officialContent: bundled.officialContent,
+    driveUploadUrl,
+    source: 'supabase',
+  };
+}
+
+// =========================================================================
+// Google Drive Gallery Feed (Apps Script)
+// =========================================================================
+export function getCachedDriveImages(folder: 'gallery' = 'gallery'): DriveImageItem[] {
+  if (!isOfflineCacheAllowed()) return [];
+  try {
+    const raw = localStorage.getItem(`${DRIVE_CACHE_PREFIX}${folder}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as DriveImageItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchDriveImages(
+  scriptUrl: string,
+  folder: 'gallery' = 'gallery',
+): Promise<DriveImageItem[]> {
+  const safe = getEffectiveDriveUrl(scriptUrl);
+  if (!safe) return [];
+  const url = `${safe}${safe.includes('?') ? '&' : '?'}action=list&folder=${encodeURIComponent(folder)}`;
+  const res = await fetch(url, { method: 'GET' });
+  if (!res.ok) throw new Error(`Drive gallery HTTP ${res.status}`);
+  const data = (await res.json()) as { ok?: boolean; images?: Record<string, unknown>[] };
+  const rows = Array.isArray(data.images) ? data.images : [];
+  const mapped: DriveImageItem[] = rows
+    .map((im) => ({
+      fileId: String(im.fileId || im.id || ''),
+      name: String(im.name || ''),
+      caption: String(im.caption || im.name || ''),
+      day: Number(im.day || 1),
+      imageUrl: safeHttpsUrl(String(im.imageUrl || im.url || '')),
+    }))
+    .filter((im) => Boolean(im.fileId && im.imageUrl));
+  if (isOfflineCacheAllowed()) {
+    try {
+      localStorage.setItem(`${DRIVE_CACHE_PREFIX}${folder}`, JSON.stringify(mapped));
+    } catch {
+      // ignore quota
+    }
+  }
+  return mapped;
+}
+
+// =========================================================================
+// Public Lost & Found (Edge Function GET & POST multipart + Turnstile)
+// =========================================================================
+export async function fetchPublicLostItems(): Promise<LostFoundItem[]> {
+  const endpoint = getLostFoundEndpoint();
+  if (!endpoint) return [];
+  const res = await fetch(endpoint, { method: 'GET' });
+  if (!res.ok) throw await parseErrorResponse(res);
+  const data = (await res.json()) as { items?: Record<string, unknown>[] };
+  const rows = Array.isArray(data.items) ? data.items : [];
+  return rows.map((r) => ({
+    id: String(r.id || ''),
+    kind: r.kind === 'found' ? 'found' : 'lost',
+    item: String(r.item || ''),
+    description: String(r.description || ''),
+    place: String(r.place || ''),
+    itemDate: String(r.item_date || ''),
+    photoUrl: safeHttpsUrl(String(r.photo_url || '')),
+    status: r.status === 'returned' || r.status === 'hidden' ? r.status : 'open',
+    createdAt: String(r.created_at || ''),
+  }));
+}
+
+export interface SubmitLostFoundPayload {
+  kind: 'lost' | 'found';
+  item: string;
+  place: string;
+  itemDate: string;
+  description: string;
+  reporterName: string;
+  reporterPhone: string;
+}
+
+export async function submitLostFoundReport(
+  payload: SubmitLostFoundPayload,
+  file: File | null,
+  turnstileToken: string,
+): Promise<void> {
+  const endpoint = getLostFoundEndpoint();
+  if (!endpoint) throw new Error('Lost & Found service is not configured.');
+  const fd = new FormData();
+  fd.append('kind', payload.kind);
+  fd.append('item', payload.item);
+  fd.append('place', payload.place);
+  fd.append('item_date', payload.itemDate);
+  fd.append('description', payload.description);
+  fd.append('reporter_name', payload.reporterName);
+  fd.append('reporter_phone', payload.reporterPhone);
+  fd.append('cf-turnstile-response', turnstileToken);
+  if (file) {
+    fd.append('photo', file, file.name);
+  }
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    body: fd,
+  });
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+}
+
+// =========================================================================
+// Auth & Staff Profile
+// =========================================================================
+export async function signInStaff(userIdInput: string, password: string): Promise<{
+  session: StoredSession;
+  profile: StaffProfile;
+}> {
+  const trimmed = userIdInput.trim();
+  const email = trimmed.includes('@') ? trimmed : `${trimmed}@${INTERNAL_EMAIL_DOMAIN}`;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+  const data = (await res.json()) as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user: { id: string; email?: string };
+  };
+  const session: StoredSession = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    userId: data.user.id,
+    email: data.user.email || email,
+    expiresAt: data.expires_in ? Date.now() + data.expires_in * 1000 : undefined,
+    lastActivityAt: Date.now(),
+  };
+  saveStoredSession(session);
+  notifyServiceWorkerClearDataCache();
+  const profile = await fetchCurrentStaffProfile(session.accessToken, session.userId);
+  if (!profile || profile.disabled) {
+    clearStoredSession();
+    throw new ApiError('Staff profile not found or account is disabled.', { status: 403 });
+  }
+  return { session, profile };
+}
+
+export async function signOutStaff(accessToken?: string): Promise<void> {
+  if (accessToken && isSupabaseConfigured()) {
+    try {
+      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+        method: 'POST',
+        headers: buildHeaders(accessToken),
+      });
+    } catch {
+      // ignore network failure on sign out
+    }
+  }
+  clearStoredSession();
+  notifyServiceWorkerClearDataCache();
+}
+
+export async function fetchCurrentStaffProfile(
+  accessToken: string,
+  userId: string,
+): Promise<StaffProfile | null> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    `/rest/v1/staff?id=eq.${encodeURIComponent(userId)}&select=id,user_id,display_name,role,venue_id,disabled,must_change_password`,
+    { accessToken },
+  );
+  const row = rows?.[0];
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    displayName: String(row.display_name),
+    role: String(row.role) as StaffRole,
+    venueId: row.venue_id ? String(row.venue_id) : null,
+    disabled: Boolean(row.disabled),
+    mustChangePassword: Boolean(row.must_change_password),
+  };
+}
+
+export async function changeOwnStaffPassword(
+  accessToken: string,
+  newPassword: string,
+): Promise<void> {
+  await supabaseFetch('/auth/v1/user', {
+    method: 'PUT',
+    accessToken,
+    body: { password: newPassword },
+  });
+  await supabaseFetch('/rest/v1/rpc/clear_must_change_password', {
+    method: 'POST',
+    accessToken,
+    body: {},
+  });
+}
+
+// =========================================================================
+// Storage Helpers (gallery public bucket & lost-found private bucket)
+// =========================================================================
+export async function deleteStorageObject(
+  accessToken: string,
+  bucket: 'gallery' | 'lost-found',
+  storagePath: string,
+): Promise<void> {
+  const clean = storagePath.replace(/^\/+/, '');
+  if (!clean) return;
+  const encoded = clean.split('/').map(encodeURIComponent).join('/');
+  try {
+    await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${encoded}`, {
+      method: 'DELETE',
+      headers: buildHeaders(accessToken),
+    });
+  } catch {
+    // best effort cleanup
+  }
+}
+
+export async function uploadGalleryImage(
+  accessToken: string,
+  file: File,
+  meta: { day: number; caption: string; eventId?: string | null },
+): Promise<void> {
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  const storagePath = `day-${meta.day}/${safeName}`;
+
+  const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/gallery/${storagePath}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': file.type || 'image/jpeg',
+      'x-upsert': 'false',
+    },
+    body: file,
+  });
+  if (!uploadRes.ok) {
+    throw await parseErrorResponse(uploadRes);
+  }
+
+  const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/gallery/${storagePath}`;
+  try {
+    await supabaseFetch('/rest/v1/gallery_images', {
+      method: 'POST',
+      accessToken,
+      body: {
+        storage_path: storagePath,
+        image_url: publicUrl,
+        day: meta.day,
+        caption: meta.caption.trim() || null,
+        event_id: meta.eventId || null,
+      },
+    });
+  } catch (err) {
+    // Clean up orphaned upload when DB insert fails
+    await deleteStorageObject(accessToken, 'gallery', storagePath);
+    throw err;
+  }
+}
+
+export async function deleteGalleryImage(
+  accessToken: string,
+  id: string,
+  storagePath: string,
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/gallery_images?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+  if (storagePath && !storagePath.startsWith('http')) {
+    await deleteStorageObject(accessToken, 'gallery', storagePath);
+  }
+}
+
+export async function createSignedLostFoundUrl(
+  accessToken: string,
+  photoPath: string,
+  expiresInSec = 3600,
+): Promise<string> {
+  const clean = photoPath.replace(/^\/+/, '');
+  if (!clean) return '';
+  const encoded = clean.split('/').map(encodeURIComponent).join('/');
+  const res = await supabaseFetch<{ signedURL?: string; signedUrl?: string }>(
+    `/storage/v1/object/sign/lost-found/${encoded}`,
+    {
+      method: 'POST',
+      accessToken,
+      body: { expiresIn: expiresInSec },
+    },
+  );
+  const rel = res?.signedURL || res?.signedUrl || '';
+  if (!rel) return '';
+  return rel.startsWith('http') ? rel : `${SUPABASE_URL}/storage/v1${rel}`;
+}
+
+// =========================================================================
+// Admin CRUD & RPCs (exact table & RPC names from supabase/migrations/)
+// =========================================================================
+export async function adminCreateNotice(
+  accessToken: string,
+  payload: { title: string; body: string; type: Notice['type']; pinned: boolean; eventId?: string | null },
+): Promise<void> {
+  await supabaseFetch('/rest/v1/notices', {
+    method: 'POST',
+    accessToken,
+    body: {
+      title: payload.title.trim(),
+      body: payload.body.trim(),
+      type: payload.type,
+      pinned: payload.pinned,
+      event_id: payload.eventId || null,
+    },
+  });
+}
+
+export async function adminUpdateNotice(
+  accessToken: string,
+  id: string,
+  payload: Partial<{ title: string; body: string; type: Notice['type']; pinned: boolean; eventId: string | null }>,
+): Promise<void> {
+  const body: Record<string, unknown> = {};
+  if (payload.title !== undefined) body.title = payload.title.trim();
+  if (payload.body !== undefined) body.body = payload.body.trim();
+  if (payload.type !== undefined) body.type = payload.type;
+  if (payload.pinned !== undefined) body.pinned = payload.pinned;
+  if (payload.eventId !== undefined) body.event_id = payload.eventId || null;
+  await supabaseFetch(`/rest/v1/notices?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    accessToken,
+    body,
+  });
+}
+
+export async function adminDeleteNotice(accessToken: string, id: string): Promise<void> {
+  await supabaseFetch(`/rest/v1/notices?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export async function adminSaveEvent(
+  accessToken: string,
+  id: string,
+  payload: {
+    title: string;
+    hindiName?: string;
+    category: string;
+    description: string;
+    rules: string;
+    judgingCriteria: string;
+    coordinatorName: string;
+    coordinatorPhone: string;
+  },
+  isNew: boolean,
+): Promise<void> {
+  const body = {
+    ...(isNew ? { id: id.trim() } : {}),
+    title: payload.title.trim(),
+    hindi_name: payload.hindiName?.trim() || null,
+    category: payload.category,
+    description: payload.description.trim() || null,
+    rules: payload.rules.trim() || null,
+    judging_criteria: payload.judgingCriteria.trim() || null,
+    venue_coordinator_name: payload.coordinatorName.trim() || null,
+    venue_coordinator_phone: payload.coordinatorPhone.trim() || null,
+  };
+  await supabaseFetch(
+    isNew ? '/rest/v1/events' : `/rest/v1/events?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: isNew ? 'POST' : 'PATCH',
+      accessToken,
+      body,
+    },
+  );
+}
+
+export async function adminDeleteEvent(accessToken: string, id: string): Promise<void> {
+  await supabaseFetch(`/rest/v1/events?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export async function adminUpdateVenueStatus(
+  accessToken: string,
+  venueId: string,
+  liveStatus: string,
+  extra?: { coordinatorName?: string; mapsUrl?: string; description?: string },
+): Promise<void> {
+  const body: Record<string, unknown> = { live_status: liveStatus };
+  if (extra?.coordinatorName !== undefined) body.coordinator_name = extra.coordinatorName.trim() || null;
+  if (extra?.mapsUrl !== undefined) body.maps_url = extra.mapsUrl.trim() || null;
+  if (extra?.description !== undefined) body.description = extra.description.trim() || null;
+  await supabaseFetch(`/rest/v1/venues?id=eq.${encodeURIComponent(venueId)}`, {
+    method: 'PATCH',
+    accessToken,
+    body,
+  });
+}
+
+export async function adminFetchLostFound(accessToken: string): Promise<StaffLostFoundItem[]> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/lost_found_items?select=*&order=created_at.desc',
+    { accessToken },
+  );
+  const items: StaffLostFoundItem[] = (rows || []).map((r) => ({
+    id: String(r.id || ''),
+    kind: r.kind === 'found' ? 'found' : 'lost',
+    item: String(r.item || ''),
+    description: String(r.description || ''),
+    place: String(r.place || ''),
+    itemDate: String(r.item_date || ''),
+    photoPath: String(r.photo_path || ''),
+    photoUrl: '',
+    status: r.status === 'returned' || r.status === 'hidden' ? r.status : 'open',
+    createdAt: String(r.created_at || ''),
+    reporterName: String(r.reporter_name || ''),
+    reporterPhone: String(r.reporter_phone || ''),
+  }));
+  await Promise.all(
+    items.map(async (it) => {
+      if (it.photoPath) {
+        try {
+          it.signedPhotoUrl = await createSignedLostFoundUrl(accessToken, it.photoPath);
+        } catch {
+          it.signedPhotoUrl = '';
+        }
+      }
+    }),
+  );
+  return items;
+}
+
+export async function adminUpdateLostFoundStatus(
+  accessToken: string,
+  id: string,
+  status: 'open' | 'returned' | 'hidden',
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/lost_found_items?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    accessToken,
+    body: { status },
+  });
+}
+
+export async function adminDeleteLostFound(
+  accessToken: string,
+  id: string,
+  photoPath?: string,
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/lost_found_items?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+  if (photoPath) {
+    await deleteStorageObject(accessToken, 'lost-found', photoPath);
+  }
+}
+
+export async function adminFetchGalleryRows(
+  accessToken: string,
+): Promise<Array<GalleryItem & { storagePath: string }>> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/gallery_images?select=*&order=day.asc,position.asc,created_at.desc',
+    { accessToken },
+  );
+  return (rows || []).map((r) => ({
+    ...mapGalleryRow(r),
+    storagePath: String(r.storage_path || ''),
+  }));
+}
+
+export async function adminSaveContact(
+  accessToken: string,
+  contact: { id: string; label: string; phone: string; position: number },
+  isNew: boolean,
+): Promise<void> {
+  await supabaseFetch(
+    isNew ? '/rest/v1/festival_contacts' : `/rest/v1/festival_contacts?id=eq.${encodeURIComponent(contact.id)}`,
+    {
+      method: isNew ? 'POST' : 'PATCH',
+      accessToken,
+      body: isNew
+        ? { id: contact.id.trim(), label: contact.label.trim(), phone: contact.phone.trim(), position: contact.position }
+        : { label: contact.label.trim(), phone: contact.phone.trim(), position: contact.position },
+    },
+  );
+}
+
+export async function adminDeleteContact(accessToken: string, id: string): Promise<void> {
+  await supabaseFetch(`/rest/v1/festival_contacts?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export async function adminSaveDriveUrl(accessToken: string, url: string): Promise<void> {
+  await supabaseFetch('/rest/v1/app_config', {
+    method: 'POST',
+    accessToken,
+    headers: { Prefer: 'resolution=merge-duplicates' },
+    body: {
+      key: 'drive_upload_url',
+      value: { url: url.trim() },
+    },
+  });
+}
+
+export async function adminFetchStaff(accessToken: string): Promise<StaffAccountRow[]> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/staff?select=id,user_id,display_name,role,venue_id,disabled,must_change_password,created_at,last_login_at&order=created_at.asc',
+    { accessToken },
+  );
+  return (rows || []).map((r) => ({
+    id: String(r.id || ''),
+    userId: String(r.user_id || ''),
+    displayName: String(r.display_name || ''),
+    role: String(r.role) as StaffRole,
+    venueId: r.venue_id ? String(r.venue_id) : null,
+    disabled: Boolean(r.disabled),
+    mustChangePassword: Boolean(r.must_change_password),
+    createdAt: r.created_at ? String(r.created_at) : undefined,
+    lastLoginAt: r.last_login_at ? String(r.last_login_at) : null,
+  }));
+}
+
+export async function adminCreateStaffAccount(
+  accessToken: string,
+  payload: { userId: string; displayName: string; password: string; role: StaffRole },
+): Promise<void> {
+  await supabaseFetch('/rest/v1/rpc/create_staff_account', {
+    method: 'POST',
+    accessToken,
+    body: {
+      p_user_id: payload.userId.trim(),
+      p_display_name: payload.displayName.trim(),
+      p_password: payload.password,
+      p_role: payload.role,
+    },
+  });
+}
+
+export async function adminResetStaffPassword(
+  accessToken: string,
+  staffId: string,
+  newPassword: string,
+): Promise<void> {
+  await supabaseFetch('/rest/v1/rpc/reset_staff_password', {
+    method: 'POST',
+    accessToken,
+    body: {
+      p_staff_id: staffId,
+      p_new_password: newPassword,
+    },
+  });
+}
+
+export async function adminDeleteStaffAccount(accessToken: string, staffId: string): Promise<void> {
+  await supabaseFetch('/rest/v1/rpc/delete_staff_account', {
+    method: 'POST',
+    accessToken,
+    body: { p_staff_id: staffId },
+  });
+}
+
+export async function adminFetchAuditLog(accessToken: string): Promise<AuditLogRow[]> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/audit_log?select=*&order=created_at.desc&limit=100',
+    { accessToken },
+  );
+  return (rows || []).map((r) => ({
+    id: String(r.id || ''),
+    actorId: r.actor_id ? String(r.actor_id) : null,
+    action: String(r.action || ''),
+    target: r.target ? String(r.target) : null,
+    details: (r.details as Record<string, unknown>) || {},
+    createdAt: String(r.created_at || ''),
+  }));
+}
