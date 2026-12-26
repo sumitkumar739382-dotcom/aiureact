@@ -1,0 +1,6 @@
+{
+  "name": "Kashi Yuva Mahotsav 2027",
+  "description": "Official guide for Kashi Yuva Mahotsav 2027 — AIU's 40th Inter-University North Central Zone Youth Festival at Banaras Hindu University, Varanasi, 6–10 January 2027.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bhu-maroon: #80181b;
+  --color-bhu-maroon-dark: #5b0f12;
+  --color-bhu-maroon-container: #fbe4e5;
+  --color-bhu-on-maroon: #440709;
+
+  --color-bhu-indigo: #233a7e;
+  --color-bhu-indigo-container: #e3eafc;
+  --color-bhu-on-indigo: #101e4a;
+  --color-bhu-ganga-blue: #399ace;
+  --color-bhu-gold: #d7b46b;
+
+  --color-bhu-saffron: #f7941d;
+  --color-bhu-saffron-hover: #e5830d;
+  --color-bhu-saffron-border: #b86200;
+  --color-bhu-saffron-deep: #a63a0e;
+  --color-bhu-saffron-container: #ffe5d4;
+
+  --color-bhu-cream: #fbf4dc;
+  --color-bhu-ivory: #fffdf6;
+  --color-bhu-sand: #f3e6c3;
+  --color-bhu-sand-border: #dec89a;
+  --color-bhu-header-bg: #fdf8f2;
+
+  --color-bhu-ink: #241415;
+  --color-bhu-ink-muted: #553b3d;
+
+  --color-status-success: #166534;
+  --color-status-success-bg: #dcfce7;
+  --color-status-error: #991b1b;
+  --color-status-error-bg: #fee2e2;
+  --color-status-warning: #854d0e;
+  --color-status-warning-bg: #fef3c7;
+  --color-status-info: #1e3a8a;
+  --color-status-info-bg: #dbeafe;
+  --color-status-crowded: #7c2d12;
+  --color-status-crowded-bg: #ffedd5;
+  --color-alert-crimson: #9f1212;
+  --color-alert-crimson-dark: #7f0e0e;
+  --color-alert-crimson-bg: #ffe2df;
+  --color-alert-crimson-ink: #410002;
+
+  --font-display: "Playfair Display", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #fbf4dc;
+    color: #241415;
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid #233a7e;
+    outline-offset: 2px;
+  }
+
+  details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details[open] .accordion-chevron {
+    transform: rotate(90deg);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.editorial-border {
+  border-color: rgba(168, 128, 48, 0.45);
+}
+
+.banner-pattern {
+  background-color: #6b1115;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(247, 148, 29, 0.24), transparent 46%),
+    radial-gradient(circle at 82% 76%, rgba(215, 180, 107, 0.20), transparent 48%),
+    linear-gradient(135deg, #5b0f12 0%, #80181b 52%, #4a0b0e 100%);
+}
+
+.artwork-music {
+  background: linear-gradient(145deg, #5b0f12 0%, #80181b 55%, #b86200 100%);
+}
+
+.artwork-dance {
+  background: linear-gradient(145deg, #101e4a 0%, #233a7e 58%, #399ace 100%);
+}
+
+.artwork-theatre {
+  background: linear-gradient(145deg, #410002 0%, #7f0e0e 52%, #a63a0e 100%);
+}
+
+.artwork-campus {
+  background: linear-gradient(145deg, #3a1a1a 0%, #6b1d20 50%, #9b6b23 100%);
+}
+
+.artwork-finale {
+  background: linear-gradient(145deg, #1d2c59 0%, #5b0f12 60%, #c07a14 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
