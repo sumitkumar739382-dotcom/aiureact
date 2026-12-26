@@ -1330,6 +1330,83 @@ export function AdminPage() {
             className="fest-card fest-card-pad stack-sm"
             onSubmit={async (e) => {
               e.preventDefault();
+              const trimmed = youtubeLiveInput.trim();
+              if (trimmed && !extractYouTubeVideoId(trimmed)) {
+                showToast('Enter a valid YouTube live or video link (youtube.com/live/..., watch?v=..., or youtu.be/...).', 'warning');
+                return;
+              }
+              setSavingLiveUrl(true);
+              try {
+                await adminSaveYouTubeLiveUrl(accessToken, trimmed);
+                setYoutubeLiveUrl(trimmed);
+                showToast(trimmed ? 'YouTube Live stream link saved.' : 'YouTube Live stream turned off.', 'success');
+                await refreshRemoteData();
+              } catch (err) {
+                handleErr(err);
+              } finally {
+                setSavingLiveUrl(false);
+              }
+            }}
+          >
+            <div className="row-between-wrap">
+              <SectionHeader title="Home Page YouTube Live Stream" />
+              <span className={youtubeWatchUrl(youtubeLiveUrl) ? 'pill pill-primary' : 'pill pill-secondary'}>
+                {youtubeWatchUrl(youtubeLiveUrl) ? 'Live on Home' : 'Off'}
+              </span>
+            </div>
+            <p className="text-xs muted-text m-0">
+              Paste a YouTube Live or video link to show a live player banner on the home page. Leave empty or click Turn Off to hide it.
+            </p>
+            <input
+              type="url"
+              className="input-field"
+              placeholder="https://www.youtube.com/live/VIDEO_ID or https://youtu.be/VIDEO_ID"
+              value={youtubeLiveInput}
+              onChange={(e) => setYoutubeLiveInput(e.target.value)}
+            />
+            <div className="row-wrap">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingLiveUrl}>
+                {savingLiveUrl ? 'Saving…' : 'Save Stream Link'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={savingLiveUrl || !youtubeLiveUrl}
+                onClick={async () => {
+                  setSavingLiveUrl(true);
+                  try {
+                    await adminSaveYouTubeLiveUrl(accessToken, '');
+                    setYoutubeLiveUrl('');
+                    setYoutubeLiveInput('');
+                    showToast('YouTube Live stream turned off.', 'success');
+                    await refreshRemoteData();
+                  } catch (err) {
+                    handleErr(err);
+                  } finally {
+                    setSavingLiveUrl(false);
+                  }
+                }}
+              >
+                Turn Off / Clear
+              </button>
+              {youtubeWatchUrl(youtubeLiveUrl) ? (
+                <a
+                  href={youtubeWatchUrl(youtubeLiveUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  Open on YouTube
+                </a>
+              ) : null}
+            </div>
+          </form>
+
+          <form
+            className="fest-card fest-card-pad stack-sm"
+            onSubmit={async (e) => {
+              e.preventDefault();
               try {
                 await adminSaveDriveUrl(accessToken, driveUrlInput);
                 showToast('Drive gallery URL saved.', 'success');
@@ -1532,6 +1609,27 @@ export function AdminPage() {
                     <td>{row.disabled ? 'Disabled' : 'Active'}</td>
                     <td>
                       <div className="row-wrap">
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          disabled={row.id === staff.id}
+                          onClick={async () => {
+                            try {
+                              await adminUpdateStaffAccount(accessToken, row.id, {
+                                disabled: !row.disabled,
+                              });
+                              showToast(
+                                row.disabled ? 'Account enabled.' : 'Account disabled.',
+                                'success',
+                              );
+                              await loadTabData('staff');
+                            } catch (err) {
+                              handleErr(err);
+                            }
+                          }}
+                        >
+                          {row.disabled ? 'Enable' : 'Disable'}
+                        </button>
                         <button
                           type="button"
                           className="btn btn-outline btn-sm"

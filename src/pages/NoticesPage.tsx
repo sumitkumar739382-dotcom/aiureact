@@ -13,6 +13,7 @@ function noticeTypeLabel(type: 'general' | 'event' | 'alert', s: ReturnType<type
 export function NoticesPage() {
   const { s, notices, prefs, markAllNoticesRead, markNoticeRead, navigate, filters, setFilters } = useApp();
   const readSet = new Set(prefs.readNoticeIds);
+  const unreadCount = notices.filter((n) => !readSet.has(n.id)).length;
 
   const sorted = [...notices].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -40,7 +41,7 @@ export function NoticesPage() {
         image="/images/img_theatre_literary_arts.webp"
         tone="plum"
         actions={
-          notices.length > 0 ? (
+          unreadCount > 0 ? (
             <button
               type="button"
               className="btn btn-sm page-banner-btn"

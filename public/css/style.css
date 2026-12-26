@@ -672,6 +672,13 @@ img {
     background: var(--bhu-saffron);
   }
 
+  .nav-rail-divider {
+    height: 1px;
+    margin: 6px 8px;
+    background: var(--border-strong);
+    flex-shrink: 0;
+  }
+
   .page-content {
     padding-bottom: 12px;
   }
@@ -735,21 +742,29 @@ img {
   color: var(--primary);
 }
 
-.footer-links a {
+.footer-links a,
+.footer-links button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   border-radius: var(--radius-sm);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.footer-links a:hover {
+.footer-links a:hover,
+.footer-links button:hover {
   color: var(--bhu-maroon-dark);
 }
 
-.footer-links a:active {
+.footer-links a:active,
+.footer-links button:active {
   opacity: 0.78;
 }
 
@@ -2505,10 +2520,10 @@ img {
 .event-cards-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 768px) {
   .event-cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
@@ -3245,17 +3260,23 @@ img {
   text-align: center;
 }
 
-@media (min-width: 560px) {
+@media (min-width: 768px) {
   .venue-map-legend {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
   }
 }
 
-@media (min-width: 1024px) {
-  .venue-map-legend {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+.venue-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .venue-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 

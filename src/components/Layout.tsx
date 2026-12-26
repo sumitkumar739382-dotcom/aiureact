@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Building2,
   Calendar,
   Compass,
   HelpCircle,
   Home,
+  Images,
   Info,
   Megaphone,
+  Package,
   RefreshCw,
+  Settings,
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -43,7 +47,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setConsentModalOpen,
   } = useApp();
 
-  const [showCopyright, setShowCopyright] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
@@ -60,6 +63,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { id: 'venues', path: '/venues', label: s.nav_venues, Icon: Compass, badge: 0 },
     { id: 'notices', path: '/notices', label: s.nav_notices, Icon: Megaphone, badge: unreadCount },
     { id: 'help', path: '/help', label: s.nav_help, Icon: HelpCircle, badge: 0 },
+  ];
+
+  const secondarySidebarItems = [
+    { id: 'gallery', path: '/gallery', label: s.nav_gallery, Icon: Images },
+    { id: 'lost-found', path: '/lost-found', label: s.nav_lost_found, Icon: Package },
+    { id: 'accommodation', path: '/accommodation', label: s.tile_accommodation, Icon: Building2 },
+    { id: 'settings', path: '/settings', label: s.nav_settings, Icon: Settings },
   ];
 
   const showFallback =
@@ -114,7 +124,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <nav className="nav-rail" aria-label="Primary navigation">
           <a
             href="/"
-            className="nav-rail-brand"
+            className="nav-rail-brand-link"
             aria-label={s.app_name}
             onClick={(e) => {
               e.preventDefault();
@@ -124,7 +134,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <img
               src="/images/launcher_emblem.jpg"
               alt={s.app_name}
-              className="nav-rail-logo-img"
+              className="nav-rail-brand nav-rail-logo-img"
               width={44}
               height={44}
             />
@@ -152,6 +162,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ) : null}
                 </span>
                 <span className="nav-rail-label">{tab.label}</span>
+              </a>
+            );
+          })}
+
+          <div className="nav-rail-divider" role="separator" aria-hidden="true" />
+
+          {secondarySidebarItems.map((item) => {
+            const Icon = item.Icon;
+            const active = activeNavId === item.id;
+            return (
+              <a
+                key={item.path}
+                href={item.path}
+                className={active ? 'nav-rail-item active' : 'nav-rail-item'}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.path);
+                }}
+              >
+                <span className="nav-rail-icon">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <span className="nav-rail-label">{item.label}</span>
               </a>
             );
           })}
@@ -223,36 +257,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
               height={160}
               loading="lazy"
             />
-            <div className="footer-inner">
+            <nav className="footer-links" aria-label="Footer links">
+              <a href="/events" className="text-link">
+                {s.nav_events}
+              </a>
+              <a href="/venues" className="text-link">
+                {s.nav_venues}
+              </a>
+              <a href="/accommodation" className="text-link">
+                {s.tile_accommodation}
+              </a>
+              <a href="/help" className="text-link">
+                {s.nav_help}
+              </a>
+              <a href="/privacy.html" className="text-link">
+                {s.privacy_policy_title}
+              </a>
               <button
                 type="button"
-                className="footer-credit-btn"
-                onClick={() => setShowCopyright(true)}
+                className="btn-link-inline text-link"
+                onClick={() => setConsentModalOpen(true)}
               >
-                © Dean of Students, BHU
+                {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
               </button>
-              <nav className="footer-links" aria-label="Footer links">
-                <a href="/privacy.html" className="text-link">
-                  {s.privacy_policy_title}
-                </a>
-                <button
-                  type="button"
-                  className="btn-link-inline text-link"
-                  onClick={() => setConsentModalOpen(true)}
-                >
-                  {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
-                </button>
-                <a href="/about" className="text-link">
-                  {s.tile_about}
-                </a>
-                <a href="/help" className="text-link">
-                  {s.nav_help}
-                </a>
-                <a href="/admin" className="text-link">
-                  {staff ? s.tile_admin : s.staff_login_link}
-                </a>
-              </nav>
-            </div>
+              <a href="/admin" className="text-link">
+                {staff ? s.tile_admin : s.staff_login_link}
+              </a>
+            </nav>
+            <p className="footer-credit">
+              © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
+            </p>
           </footer>
         </div>
       </div>
@@ -289,52 +323,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
-
-      {showCopyright ? (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Copyright notice"
-          onClick={() => setShowCopyright(false)}
-        >
-          <div className="modal-panel stack-sm" onClick={(e) => e.stopPropagation()}>
-            <h3 className="m-0 font-display">© Dean of Students, BHU</h3>
-            <p className="m-0 muted-text text-sm leading-relaxed">
-              © 2026–2027 Office of the Dean of Students, Banaras Hindu University (BHU), Varanasi.
-              Official portal for Kashi Yuva Mahotsav 2027 — AIU&apos;s 40th Inter-University North Central Zone Youth Festival.
-            </p>
-            <div className="footer-links">
-              <a href="/privacy.html" className="text-link">
-                {s.privacy_policy_title}
-              </a>
-              <button
-                type="button"
-                className="btn-link-inline text-link"
-                onClick={() => {
-                  setShowCopyright(false);
-                  setConsentModalOpen(true);
-                }}
-              >
-                {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
-              </button>
-              <a href="/about" className="text-link" onClick={() => setShowCopyright(false)}>
-                {s.tile_about}
-              </a>
-              <a href="/admin" className="text-link" onClick={() => setShowCopyright(false)}>
-                {staff ? s.tile_admin : s.staff_login_link}
-              </a>
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setShowCopyright(false)}
-            >
-              {s.close_button}
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {toast ? (
         <div

@@ -18,7 +18,6 @@ import {
 import { useApp } from '../context/AppContext';
 import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
 import {
-  isCompetitionEvent,
   safeMailtoHref,
   safeTelHref,
   youtubeLiveEmbedUrl,
@@ -46,9 +45,7 @@ export function HomePage() {
   const unreadNotices = notices.filter((n) => !readSet.has(n.id)).length;
   const contacts = officialContent?.contacts || [];
   const fest = officialContent?.festival;
-  const eventsCount = events.filter(
-    (ev) => isCompetitionEvent(ev) || ev.id === 'cultural-procession',
-  ).length;
+  const eventsCount = events.length;
   const venuesCount = venues.length;
   const savedCount = prefs.savedEventIds.length;
 

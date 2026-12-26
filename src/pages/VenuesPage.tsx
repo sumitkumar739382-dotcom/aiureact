@@ -12,135 +12,145 @@ import {
 import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader } from '../components/ui';
 
 export function VenuesPage() {
-  const { s, venues, officialContent, navigate } = useApp();
+  const { s, venues, officialContent, prefs, navigate } = useApp();
   const [selectedId, setSelectedId] = useState<string>('');
   const selectedVenue = venues.find((v) => v.id === selectedId) || null;
   const directionsUrl = venueDirectionsHref(selectedVenue);
   const travel = officialContent?.howToReach;
+  const venueCountLabel =
+    prefs.lang === 'hi'
+      ? `${venues.length} स्थल`
+      : `${venues.length} ${venues.length === 1 ? 'venue' : 'venues'}`;
 
   return (
-    <div className="stack-lg">
+    <div className="venues-page stack-lg">
       <PageBanner
         title={s.nav_venues}
         subtitle={s.venues_banner_sub}
-        kicker={venues.length > 0 ? `${venues.length} · ${s.date_pill}` : s.date_pill}
+        kicker={venueCountLabel}
         image="/images/img_bhu_hero_banner.webp"
         tone="teal"
       />
 
-      <div className="venues-layout">
-        <section className="stack-sm">
-          <SectionHeader
-            title={s.campus_map_title}
-            subtitle={s.bhu_campus_label}
-            icon={<Compass size={18} aria-hidden="true" />}
-          />
+      <section className="stack-sm">
+        <SectionHeader
+          title={s.campus_map_title}
+          subtitle={s.bhu_campus_label}
+          icon={<Compass size={18} aria-hidden="true" />}
+        />
 
-          <div className="chip-row" role="group" aria-label={s.select_venue_prompt}>
+        <div className="venue-map-legend" role="group" aria-label={s.select_venue_prompt}>
+          <button
+            type="button"
+            className={!selectedVenue ? 'chip active' : 'chip'}
+            aria-pressed={!selectedVenue}
+            onClick={() => setSelectedId('')}
+          >
+            {s.bhu_campus_label}
+          </button>
+          {venues.map((v) => (
             <button
+              key={v.id}
               type="button"
-              className={!selectedVenue ? 'chip active' : 'chip'}
-              aria-pressed={!selectedVenue}
-              onClick={() => setSelectedId('')}
+              className={selectedVenue?.id === v.id ? 'chip active' : 'chip'}
+              aria-pressed={selectedVenue?.id === v.id}
+              onClick={() => setSelectedId(v.id)}
             >
-              {s.bhu_campus_label}
+              {v.name}
             </button>
-            {venues.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                className={selectedVenue?.id === v.id ? 'chip active' : 'chip'}
-                aria-pressed={selectedVenue?.id === v.id}
-                onClick={() => setSelectedId(v.id)}
-              >
-                {v.name}
-              </button>
-            ))}
-          </div>
+          ))}
+        </div>
 
-          <div className="fest-card">
-            <iframe
-              className="map-frame"
-              title={selectedVenue ? selectedVenue.name : s.campus_map_title}
-              src={venueEmbedSrc(selectedVenue)}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
-
-          {selectedVenue ? (
-            <div className="fest-card fest-card-primary fest-card-pad stack-sm">
-              <div className="row-between-wrap">
-                <div className="stack-xs">
-                  <h3 className="m-0 font-display text-lg">{selectedVenue.name}</h3>
-                  {selectedVenue.description ? (
-                    <p className="m-0 text-sm muted-text">{selectedVenue.description}</p>
-                  ) : null}
-                </div>
-                <LiveStatusBadge status={selectedVenue.liveStatus || 'Open'} />
-              </div>
-              <div className="row-wrap text-xs muted-text">
-                {selectedVenue.capacity ? <span>Capacity: {selectedVenue.capacity}</span> : null}
-                {hasValidCoordinates(selectedVenue.lat, selectedVenue.lng) ? (
-                  <span>{formatCoords(selectedVenue.lat, selectedVenue.lng)}</span>
-                ) : (
-                  <span>{s.missing_coordinates_note}</span>
-                )}
-              </div>
-              <div className="row-wrap">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => navigate(`/venues/${encodeURIComponent(selectedVenue.id)}`)}
-                >
-                  {s.view_details}
-                </button>
-                {directionsUrl ? (
-                  <a
-                    href={directionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-outline btn-sm"
-                  >
-                    <Navigation size={14} aria-hidden="true" />
-                    {s.open_in_google_maps}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <div className="text-sm muted-text">{s.select_venue_prompt}</div>
-          )}
-        </section>
-
-        <section className="stack-sm">
-          <SectionHeader
-            title={s.all_venues_heading}
-            count={String(venues.length)}
-            icon={<MapPin size={18} aria-hidden="true" />}
+        <div className="map-embed-wrap">
+          <iframe
+            className="map-embed-frame map-embed-frame-lg"
+            title={selectedVenue ? selectedVenue.name : s.campus_map_title}
+            src={venueEmbedSrc(selectedVenue)}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
           />
-          <div className="stack-sm">
-            {venues.map((v) => {
-              const photo = getVenuePhotoUrl(v.id);
-              const href = venueDirectionsHref(v);
-              return (
-                <article
-                  key={v.id}
-                  className="fest-card fest-card-clickable fest-card-pad stack-sm"
-                  onClick={() => navigate(`/venues/${encodeURIComponent(v.id)}`)}
+        </div>
+
+        {selectedVenue ? (
+          <div className="venue-map-info stack-sm">
+            <div className="venue-map-info-row row-between-wrap">
+              <div className="stack-xs">
+                <h3 className="m-0 font-display text-lg">{selectedVenue.name}</h3>
+                <div className="row-wrap text-xs muted-text">
+                  {hasValidCoordinates(selectedVenue.lat, selectedVenue.lng) ? (
+                    <span>{formatCoords(selectedVenue.lat, selectedVenue.lng)}</span>
+                  ) : (
+                    <span>{s.missing_coordinates_note}</span>
+                  )}
+                </div>
+              </div>
+              <LiveStatusBadge status={selectedVenue.liveStatus || 'Open'} />
+            </div>
+            <div className="venue-map-actions row-wrap">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => navigate(`/venues/${encodeURIComponent(selectedVenue.id)}`)}
+              >
+                {s.view_details}
+              </button>
+              {directionsUrl ? (
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm"
                 >
-                  {photo ? (
-                    <div className="gallery-card-media">
-                      <ResilientImg src={photo} alt={v.name} width={800} height={450} />
-                    </div>
-                  ) : null}
-                  <div className="row-between-wrap">
-                    <h3 className="m-0 font-display text-base">{v.name}</h3>
-                    <div className="row-center">
-                      {v.qrOnBrochure ? <span className="pill pill-secondary">{s.brochure_qr_badge}</span> : null}
+                  <Navigation size={14} aria-hidden="true" />
+                  {s.open_in_google_maps}
+                </a>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="venue-map-info row-center text-sm muted-text venue-map-prompt">
+            <MapPin size={16} aria-hidden="true" />
+            <span>{s.select_venue_prompt}</span>
+          </div>
+        )}
+      </section>
+
+      <section className="stack-sm">
+        <SectionHeader
+          title={s.all_venues_heading}
+          count={String(venues.length)}
+          icon={<MapPin size={18} aria-hidden="true" />}
+        />
+        <div className="venue-cards-grid">
+          {venues.map((v) => {
+            const photo = getVenuePhotoUrl(v.id);
+            const href = venueDirectionsHref(v);
+            return (
+              <article
+                key={v.id}
+                className="venue-card fest-card-clickable"
+                onClick={() => navigate(`/venues/${encodeURIComponent(v.id)}`)}
+              >
+                <div className="venue-photo-box venue-photo-hero">
+                  <ResilientImg
+                    src={photo || '/images/img_bhu_hero_banner.webp'}
+                    alt={v.name}
+                    width={800}
+                    height={450}
+                  />
+                  <div className="venue-photo-overlay">
+                    <div className="venue-overlay-status">
                       <LiveStatusBadge status={v.liveStatus || 'Open'} />
                     </div>
+                    <h3 className="venue-overlay-title">{v.name}</h3>
+                    {v.capacity ? (
+                      <span className="venue-overlay-cap">
+                        {s.capacity_prefix} {v.capacity}
+                      </span>
+                    ) : null}
                   </div>
+                </div>
+                <div className="venue-card-body stack-sm">
                   {v.description ? <p className="m-0 text-sm muted-text">{v.description}</p> : null}
                   <div className="row-wrap" onClick={(e) => e.stopPropagation()}>
                     <button
@@ -161,12 +171,12 @@ export function VenuesPage() {
                       </a>
                     ) : null}
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       {travel?.options?.length ? (
         <section className="fest-card fest-card-pad stack-sm">

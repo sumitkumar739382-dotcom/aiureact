@@ -3,13 +3,22 @@ import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
 import {
   EVENT_CATEGORIES,
+  categorySlug,
   downloadEventIcs,
   formatBrochureTiming,
   formatEventDate,
   isCompetitionEvent,
   safeTelHref,
 } from '../utils/helpers';
-import { CategoryBadge, InfoLine, PageBanner, SectionHeader } from '../components/ui';
+import { CategoryBadge, CategoryIcon, InfoLine, PageBanner, SectionHeader } from '../components/ui';
+
+function splitEventTime(startTime: string | null | undefined, tba: string): { main: string; period: string } {
+  const raw = String(startTime || '').trim();
+  if (!raw) return { main: tba, period: '' };
+  const m = raw.match(/^(\d{1,2}:\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+  if (m) return { main: m[1], period: (m[2] || '').toUpperCase() };
+  return { main: raw, period: '' };
+}
 
 export function EventsPage() {
   const { s, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate } = useApp();
@@ -32,13 +41,17 @@ export function EventsPage() {
     if (filters.eventDay !== 0 && ev.day !== filters.eventDay) return false;
     if (q) {
       const vName = venueMap.get(ev.venueId)?.name || '';
-      const hay = [ev.title, ev.hindiName || '', ev.category, ev.description, vName]
+      const hay = [ev.title, ev.hindiName || '', ev.category, ev.description, ev.rules, vName]
         .join(' ')
         .toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
+
+  const scheduleLabel =
+    prefs.lang === 'hi' ? `समय-सारणी (${savedSet.size})` : `Schedule (${savedSet.size})`;
+  const viewDetailsLabel = prefs.lang === 'hi' ? `${s.view_details} →` : `${s.view_details} →`;
 
   return (
     <div className="stack-md">
@@ -50,165 +63,177 @@ export function EventsPage() {
         tone="violet"
       />
 
-      <div className="events-layout">
-        <aside className="events-layout-sidebar fest-card fest-card-pad stack-md">
-          <div className="search-box">
-            <label htmlFor="events-search" className="sr-only">
-              {s.search_events}
-            </label>
-            <span className="search-box-icon" aria-hidden="true">
-              <Search size={17} />
-            </span>
-            <input
-              id="events-search"
-              type="search"
-              className="input-field"
-              placeholder={s.search_events}
-              value={filters.eventSearch}
-              onChange={(e) => setFilters((f) => ({ ...f, eventSearch: e.target.value }))}
-            />
-          </div>
+      <section className="events-filters stack-sm" aria-label={s.nav_events}>
+        <div className="search-box">
+          <label htmlFor="events-search" className="sr-only">
+            {s.search_events}
+          </label>
+          <span className="search-box-icon" aria-hidden="true">
+            <Search size={17} />
+          </span>
+          <input
+            id="events-search"
+            type="search"
+            className="input-field"
+            placeholder={s.search_events}
+            value={filters.eventSearch}
+            onChange={(e) => setFilters((f) => ({ ...f, eventSearch: e.target.value }))}
+          />
+        </div>
 
-          <div className="stack-xs">
-            <span className="field-label">{s.all_categories}</span>
-            <div className="chip-row" role="group" aria-label={s.all_categories}>
-              {categories.map((cat) => {
-                const active = filters.eventCategory === cat;
-                const label = cat === 'All' ? s.all_categories : formatCategory(prefs.lang, cat);
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={active ? 'chip active' : 'chip'}
-                    aria-pressed={active}
-                    onClick={() => setFilters((f) => ({ ...f, eventCategory: cat }))}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="stack-xs">
-            <span className="field-label">{s.all_days}</span>
-            <div className="chip-row" role="group" aria-label={s.all_days}>
+        <div className="chip-row" role="group" aria-label={s.all_days}>
+          <button
+            type="button"
+            className={filters.eventDay === 0 ? 'chip active' : 'chip'}
+            aria-pressed={filters.eventDay === 0}
+            onClick={() => setFilters((f) => ({ ...f, eventDay: 0 }))}
+          >
+            {s.all_days}
+          </button>
+          {[1, 2, 3, 4, 5].map((day) => {
+            const active = filters.eventDay === day;
+            const dateLabel = formatEventDate(day, prefs.lang);
+            const chipLabel = `${formatDay(prefs.lang, day)}${dateLabel ? ` · ${dateLabel}` : ''}`;
+            return (
               <button
+                key={day}
                 type="button"
-                className={filters.eventDay === 0 ? 'chip active' : 'chip'}
-                aria-pressed={filters.eventDay === 0}
-                onClick={() => setFilters((f) => ({ ...f, eventDay: 0 }))}
+                className={active ? 'chip active' : 'chip'}
+                aria-pressed={active}
+                onClick={() => setFilters((f) => ({ ...f, eventDay: day }))}
               >
-                {s.all_days}
+                {chipLabel}
               </button>
-              {[1, 2, 3, 4, 5].map((day) => {
-                const active = filters.eventDay === day;
-                const dateLabel = formatEventDate(day, prefs.lang);
-                const chipLabel = `${formatDay(prefs.lang, day)}${dateLabel ? ` · ${dateLabel}` : ''}`;
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    className={active ? 'chip active' : 'chip'}
-                    aria-pressed={active}
-                    onClick={() => setFilters((f) => ({ ...f, eventDay: day }))}
-                  >
-                    {chipLabel}
-                  </button>
-                );
-              })}
+            );
+          })}
+        </div>
+
+        <div className="chip-row" role="group" aria-label={s.all_categories}>
+          {categories.map((cat) => {
+            const active = !filters.eventSavedOnly && filters.eventCategory === cat;
+            const toneSlug = cat === 'All' ? 'all' : categorySlug(cat) || 'miscellaneous';
+            const label =
+              cat === 'All'
+                ? prefs.lang === 'hi'
+                  ? 'सभी'
+                  : 'All'
+                : formatCategory(prefs.lang, cat);
+            return (
               <button
+                key={cat}
                 type="button"
-                className={filters.eventSavedOnly ? 'chip active' : 'chip'}
-                aria-pressed={filters.eventSavedOnly}
-                onClick={() => setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }))}
+                className={`chip chip-cat cat-tone-${toneSlug}${active ? ' active' : ''}`}
+                aria-pressed={active}
+                onClick={() =>
+                  setFilters((f) => ({ ...f, eventCategory: cat, eventSavedOnly: false }))
+                }
               >
-                {s.saved_in_schedule} ({savedSet.size})
+                <CategoryIcon category={cat} size={15} />
+                {label}
               </button>
-            </div>
+            );
+          })}
+          <button
+            type="button"
+            className={`chip chip-cat cat-tone-saved${filters.eventSavedOnly ? ' active' : ''}`}
+            aria-pressed={filters.eventSavedOnly}
+            onClick={() => setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }))}
+          >
+            <CategoryIcon category="saved" size={15} />
+            {scheduleLabel}
+          </button>
+        </div>
+      </section>
+
+      <section className="stack-sm">
+        <SectionHeader title={s.nav_events} count={String(filtered.length)} />
+
+        {filtered.length === 0 ? (
+          <div className="fest-card fest-card-muted empty-state">
+            <p className="muted-text m-0">{s.empty_results}</p>
           </div>
-        </aside>
+        ) : (
+          <div className="event-cards-grid">
+            {filtered.map((ev) => {
+              const venueName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
+              const isSaved = savedSet.has(ev.id);
+              const dateLabel = ev.day > 0 ? formatEventDate(ev.day, prefs.lang) : '';
+              const dayText = ev.day > 0 ? formatDay(prefs.lang, ev.day) : s.to_be_announced;
+              const { main: timeMain, period: timePeriod } = splitEventTime(ev.startTime, 'TBA');
+              const catSlug = categorySlug(ev.category) || 'miscellaneous';
+              const catLabel = formatCategory(prefs.lang, ev.category);
+              const durationText = isCompetitionEvent(ev)
+                ? formatBrochureTiming(ev, '')
+                : ev.durationMin > 0
+                  ? formatDuration(prefs.lang, ev.durationMin)
+                  : '';
+              const eventHref = `/events/${encodeURIComponent(ev.id)}`;
+              const primaryTitle = prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title;
+              const secondaryTitle = prefs.lang === 'hi' ? ev.title : ev.hindiName;
 
-        <section className="stack-sm">
-          <SectionHeader title={s.nav_events} count={String(filtered.length)} />
+              return (
+                <article key={ev.id} className={`event-card cat-tone-${catSlug}`}>
+                  <div className="event-time-badge">
+                    <span className="event-time-main">{timeMain}</span>
+                    {timePeriod ? <span className="event-time-period">{timePeriod}</span> : null}
+                    <span className="event-time-day">{dayText}</span>
+                    {dateLabel ? <span className="event-time-date">{dateLabel}</span> : null}
+                  </div>
 
-          {filtered.length === 0 ? (
-            <div className="fest-card fest-card-muted empty-state">
-              <p className="muted-text m-0">{s.empty_results}</p>
-            </div>
-          ) : (
-            <div className="stack-sm">
-              {filtered.map((ev) => {
-                const venueName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
-                const isSaved = savedSet.has(ev.id);
-                const dateLabel = ev.day > 0 ? formatEventDate(ev.day, prefs.lang) : '';
-                const dayText =
-                  ev.day > 0
-                    ? `${formatDay(prefs.lang, ev.day)}${dateLabel ? ` (${dateLabel})` : ''}`
-                    : s.to_be_announced;
-                const timeText = ev.startTime || s.to_be_announced;
-                const catLabel = formatCategory(prefs.lang, ev.category);
-                const durationText = isCompetitionEvent(ev) ? formatBrochureTiming(ev, '') : '';
-                const eventHref = `/events/${encodeURIComponent(ev.id)}`;
-
-                return (
-                  <article
-                    key={ev.id}
-                    className="fest-card fest-card-clickable fest-card-pad stack-sm"
-                    onClick={() => navigate(eventHref)}
-                  >
-                    <div className="row-between">
-                      <CategoryBadge category={ev.category} label={catLabel} />
-                      <div className="row-center">
-                        <span className={ev.day > 0 ? 'pill pill-primary' : 'pill pill-neutral'}>
-                          {dayText}
-                        </span>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          aria-label={isSaved ? s.saved_in_schedule : s.save_to_schedule}
-                          aria-pressed={isSaved}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSavedEvent(ev.id);
-                          }}
-                        >
-                          {isSaved ? (
-                            <BookmarkCheck size={19} className="text-primary" aria-hidden="true" />
-                          ) : (
-                            <Bookmark size={19} className="muted-text" aria-hidden="true" />
-                          )}
-                        </button>
-                      </div>
+                  <div className="event-card-body">
+                    <div className="event-card-top">
+                      <span className="event-cat-kicker">
+                        <CategoryIcon category={ev.category} size={14} />
+                        {catLabel}
+                      </span>
+                      <button
+                        type="button"
+                        className={isSaved ? 'icon-btn event-save-btn saved' : 'icon-btn event-save-btn'}
+                        aria-label={isSaved ? s.saved_in_schedule : s.save_to_schedule}
+                        aria-pressed={isSaved}
+                        onClick={() => toggleSavedEvent(ev.id)}
+                      >
+                        {isSaved ? (
+                          <BookmarkCheck size={20} aria-hidden="true" />
+                        ) : (
+                          <Bookmark size={20} aria-hidden="true" />
+                        )}
+                      </button>
                     </div>
 
-                    <div className="stack-xs">
-                      <h3 className="m-0 font-display text-lg">
-                        {prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title}
-                      </h3>
-                      {ev.hindiName && prefs.lang !== 'hi' ? (
-                        <div className="text-sm text-primary font-semibold">{ev.hindiName}</div>
+                    <a
+                      href={eventHref}
+                      className="event-card-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(eventHref);
+                      }}
+                    >
+                      <h3 className="event-card-title">{primaryTitle}</h3>
+                      {secondaryTitle && secondaryTitle !== primaryTitle ? (
+                        <div className="event-card-hindi">{secondaryTitle}</div>
                       ) : null}
-                    </div>
-
-                    <div className="row-wrap text-xs muted-text">
-                      <span className="row-center">
-                        <Clock size={14} aria-hidden="true" />
-                        {timeText}
-                        {durationText ? ` · ${durationText}` : ''}
-                      </span>
-                      <span className="row-center">
-                        <MapPin size={14} aria-hidden="true" />
-                        {venueName}
-                      </span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+                      <div className="event-card-meta">
+                        <span className="event-meta-venue">
+                          <MapPin size={14} aria-hidden="true" />
+                          {venueName}
+                        </span>
+                        {durationText ? (
+                          <span className="event-meta-venue">
+                            <Clock size={14} aria-hidden="true" />
+                            {durationText}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="event-card-cta">{viewDetailsLabel}</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  BookmarkCheck,
   BookOpen,
   Download,
   ImageOff,
-  Megaphone,
+  LayoutGrid,
   Music,
   Palette,
+  Sparkles,
+  Star,
   Theater,
   X,
 } from 'lucide-react';
@@ -85,14 +88,20 @@ export function PageBanner({
 
 export function CategoryIcon({ category, size = 14 }: { category: string; size?: number }) {
   switch (category.trim().toLowerCase()) {
+    case 'all':
+      return <LayoutGrid size={size} aria-hidden="true" />;
     case 'dance':
-      return <Megaphone size={size} aria-hidden="true" />;
+      return <Sparkles size={size} aria-hidden="true" />;
     case 'theatre':
       return <Theater size={size} aria-hidden="true" />;
     case 'literary':
       return <BookOpen size={size} aria-hidden="true" />;
     case 'fine arts':
       return <Palette size={size} aria-hidden="true" />;
+    case 'miscellaneous':
+      return <Star size={size} aria-hidden="true" />;
+    case 'saved':
+      return <BookmarkCheck size={size} aria-hidden="true" />;
     default:
       return <Music size={size} aria-hidden="true" />;
   }
