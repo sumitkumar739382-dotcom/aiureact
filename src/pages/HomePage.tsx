@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { OFFICIAL_MESSAGES, resolveGalleryImage } from '../data/staticContent';
+import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES, resolveGalleryImage } from '../data/staticContent';
 import { formatDay } from '../i18n/strings';
 import {
   getDriveThumbnailUrl,
@@ -413,16 +413,14 @@ export function HomePage() {
 
       {/* Official Festival Contacts */}
       {contacts.length > 0 ? (
-        <section className="fest-card fest-card-alert fest-card-pad stack-sm">
-          <div className="row-center">
-            <span className="alert-icon-circle">
-              <ShieldAlert size={19} aria-hidden="true" />
-            </span>
-            <h2 className="m-0 font-display text-lg">{s.emergency_banner_title}</h2>
-          </div>
+        <section className="fest-card fest-card-pad stack-sm">
+          <SectionHeader
+            title={s.emergency_contacts_title}
+            icon={<Phone size={18} aria-hidden="true" />}
+          />
           <div className="stack-sm">
             {contacts.map((c) => (
-              <div key={`${c.name}-${c.role}`} className="fest-card fest-card-pad row-between-wrap">
+              <div key={`${c.name}-${c.role}`} className="fest-card fest-card-muted fest-card-pad row-between-wrap">
                 <div className="min-w-0">
                   <div className="font-bold">{c.name}</div>
                   <div className="muted-text text-xs">{c.role}</div>
@@ -451,6 +449,40 @@ export function HomePage() {
           </div>
         </section>
       ) : null}
+
+      {/* BHU Emergency Contacts */}
+      <section className="fest-card fest-card-alert fest-card-pad stack-sm">
+        <div className="row-between-wrap">
+          <div className="row-center">
+            <span className="alert-icon-circle">
+              <ShieldAlert size={19} aria-hidden="true" />
+            </span>
+            <h2 className="m-0 font-display text-lg">{s.emergency_bhu_title}</h2>
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => navigate('/help')}
+          >
+            {s.nav_help}
+          </button>
+        </div>
+        <div className="grid-2">
+          {BHU_EMERGENCY_GROUPS.map((g) => (
+            <div key={g.title} className="fest-card fest-card-pad stack-xs">
+              <div className="font-bold text-sm">{g.title}</div>
+              <div className="chip-row">
+                {g.phones.map((num) => (
+                  <a key={num} href={safeTelHref(num)} className="btn btn-danger btn-sm">
+                    <Phone size={14} aria-hidden="true" />
+                    {num}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
