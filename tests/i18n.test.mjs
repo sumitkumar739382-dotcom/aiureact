@@ -36,4 +36,16 @@ describe('i18n key parity and formatting', () => {
     assert.equal(formatCategory('en', 'Music'), 'Music');
     assert.ok(formatCategory('hi', 'Music').length > 0);
   });
+
+  it('hides the English/Hindi switch in SettingsPage and forces English in AppContext', async () => {
+    const fs = await import('node:fs');
+    const settings = fs.readFileSync('src/pages/SettingsPage.tsx', 'utf8');
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+
+    assert.doesNotMatch(settings, /setLanguage\('hi'\)/);
+    assert.doesNotMatch(settings, /language_setting/);
+    assert.doesNotMatch(settings, /हिन्दी|हिंदी/);
+    assert.doesNotMatch(ctx, /parsed\.lang === 'hi' \? 'hi' : 'en'/);
+    assert.match(ctx, /persistPrefs\(\{ \.\.\.prefs, lang: 'en' \}\)/);
+  });
 });

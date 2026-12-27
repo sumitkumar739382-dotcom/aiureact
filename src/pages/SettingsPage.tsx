@@ -12,7 +12,6 @@ export function SettingsPage() {
     venues,
     contingents,
     prefs,
-    setLanguage,
     toggleSavedEvent,
     setMyContingentId,
     navigate,
@@ -103,30 +102,6 @@ export function SettingsPage() {
       </section>
 
       <section className="fest-card fest-card-pad stack-md">
-        <div className="stack-xs">
-          <div className="field-label">{s.language_setting}</div>
-          <div className="chip-row" role="group" aria-label={s.language_setting}>
-            <button
-              type="button"
-              className={prefs.lang === 'en' ? 'chip active' : 'chip'}
-              aria-pressed={prefs.lang === 'en'}
-              onClick={() => setLanguage('en')}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              className={prefs.lang === 'hi' ? 'chip active' : 'chip'}
-              aria-pressed={prefs.lang === 'hi'}
-              onClick={() => setLanguage('hi')}
-            >
-              हिन्दी
-            </button>
-          </div>
-        </div>
-
-        <div className="divider" />
-
         <div className="stack-xs">
           <div className="field-label">{s.contingent_setting}</div>
           <div>

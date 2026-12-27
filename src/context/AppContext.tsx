@@ -88,7 +88,7 @@ function readPrefs(): UserPrefs {
     }
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     return {
-      lang: parsed.lang === 'hi' ? 'hi' : 'en',
+      lang: 'en',
       savedEventIds: Array.isArray(parsed.savedEventIds)
         ? parsed.savedEventIds.filter((id): id is string => typeof id === 'string')
         : [],
@@ -666,8 +666,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [accessToken]);
 
   const setLanguage = useCallback(
-    (lang: Language) => {
-      persistPrefs({ ...prefs, lang });
+    (_lang: Language) => {
+      persistPrefs({ ...prefs, lang: 'en' });
     },
     [prefs, persistPrefs],
   );
