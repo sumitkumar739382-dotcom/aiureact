@@ -1189,6 +1189,12 @@ img {
   inset: 0;
   background: var(--fest-banner-scrim-violet);
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.page-banner:has(.page-banner-scrim-layer.active) .page-banner-scrim {
+  opacity: 0;
 }
 
 .page-banner-violet .page-banner-scrim {
@@ -1236,7 +1242,7 @@ img {
 }
 
 .page-banner-scrim-layer.active {
-  opacity: 1;
+  opacity: 0.75;
 }
 
 .page-banner-cat-music {
