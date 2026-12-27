@@ -23,6 +23,7 @@ import {
 } from '../services/api';
 import type { PerformanceItem, PerformanceStatus } from '../types';
 import { RoleGuard } from '../utils/helpers';
+import { ConfirmDialog } from './ConfirmDialog';
 import { SectionHeader } from './ui';
 
 export function AdminLiveStatusTab() {
@@ -41,6 +42,8 @@ export function AdminLiveStatusTab() {
   const [universityName, setUniversityName] = useState('');
   const [notes, setNotes] = useState('');
   const [savingTeam, setSavingTeam] = useState(false);
+  const [pendingDeleteTeam, setPendingDeleteTeam] = useState<PerformanceItem | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   useEffect(() => {
     if (!selectedEventId && events.length > 0) {
@@ -435,7 +438,7 @@ export function AdminLiveStatusTab() {
                     className="btn btn-danger btn-sm"
                     aria-label={s.live_remove_btn}
                     disabled={isBusy}
-                    onClick={() => handleDelete(team.id)}
+                    onClick={() => setPendingDeleteTeam(team)}
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
@@ -445,6 +448,30 @@ export function AdminLiveStatusTab() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteTeam)}
+        message={
+          pendingDeleteTeam
+            ? `Delete team "${pendingDeleteTeam.universityName}"? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        busy={confirmBusy}
+        onConfirm={async () => {
+          if (!pendingDeleteTeam || confirmBusy) return;
+          setConfirmBusy(true);
+          try {
+            await handleDelete(pendingDeleteTeam.id);
+            setPendingDeleteTeam(null);
+          } finally {
+            setConfirmBusy(false);
+          }
+        }}
+        onCancel={() => {
+          if (!confirmBusy) setPendingDeleteTeam(null);
+        }}
+      />
     </div>
   );
 }

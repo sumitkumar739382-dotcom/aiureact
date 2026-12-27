@@ -54,6 +54,7 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
 
 const TAB_LABELS: Record<string, string> = {
@@ -182,6 +183,25 @@ export function AdminPage() {
   const [resetPwValue, setResetPwValue] = useState('');
   const [creatingStaff, setCreatingStaff] = useState(false);
   const [resettingPw, setResettingPw] = useState(false);
+
+  // Reusable confirmation dialog state
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    message: string;
+    confirmLabel: string;
+    action: () => Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirmedAction = async () => {
+    if (!pendingConfirm || confirmBusy) return;
+    setConfirmBusy(true);
+    try {
+      await pendingConfirm.action();
+      setPendingConfirm(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
 
   const handleErr = useCallback(
     (err: unknown) => {
@@ -822,15 +842,21 @@ export function AdminPage() {
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      onClick={async () => {
-                        try {
-                          await adminDeleteNotice(accessToken, n.id);
-                          showToast('Notice deleted.', 'success');
-                          await refreshRemoteData();
-                        } catch (err) {
-                          handleErr(err);
-                        }
-                      }}
+                      onClick={() =>
+                        setPendingConfirm({
+                          message: `Delete notice "${n.title}"? This cannot be undone.`,
+                          confirmLabel: 'Delete',
+                          action: async () => {
+                            try {
+                              await adminDeleteNotice(accessToken, n.id);
+                              showToast('Notice deleted.', 'success');
+                              await refreshRemoteData();
+                            } catch (err) {
+                              handleErr(err);
+                            }
+                          },
+                        })
+                      }
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>
@@ -960,15 +986,21 @@ export function AdminPage() {
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
-                    onClick={async () => {
-                      try {
-                        await adminDeleteEvent(accessToken, ev.id);
-                        showToast('Event deleted.', 'success');
-                        await refreshRemoteData();
-                      } catch (err) {
-                        handleErr(err);
-                      }
-                    }}
+                    onClick={() =>
+                      setPendingConfirm({
+                        message: `Delete event "${ev.title}"? This cannot be undone.`,
+                        confirmLabel: 'Delete',
+                        action: async () => {
+                          try {
+                            await adminDeleteEvent(accessToken, ev.id);
+                            showToast('Event deleted.', 'success');
+                            await refreshRemoteData();
+                          } catch (err) {
+                            handleErr(err);
+                          }
+                        },
+                      })
+                    }
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
@@ -1137,15 +1169,21 @@ export function AdminPage() {
                             <button
                               type="button"
                               className="btn btn-danger btn-sm"
-                              onClick={async () => {
-                                try {
-                                  await deleteDriveItem(driveUrl, item.fileId);
-                                  showToast('Drive photo deleted.', 'success');
-                                  await loadTabData('gallery');
-                                } catch (err) {
-                                  handleErr(err);
-                                }
-                              }}
+                              onClick={() =>
+                                setPendingConfirm({
+                                  message: `Delete Drive photo "${item.caption || item.name}"? This cannot be undone.`,
+                                  confirmLabel: 'Delete',
+                                  action: async () => {
+                                    try {
+                                      await deleteDriveItem(driveUrl, item.fileId);
+                                      showToast('Drive photo deleted.', 'success');
+                                      await loadTabData('gallery');
+                                    } catch (err) {
+                                      handleErr(err);
+                                    }
+                                  },
+                                })
+                              }
                             >
                               <Trash2 size={14} aria-hidden="true" />
                               Delete
@@ -1171,16 +1209,22 @@ export function AdminPage() {
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      onClick={async () => {
-                        try {
-                          await deleteGalleryImage(accessToken, g.id, g.storagePath);
-                          showToast('Gallery photo deleted.', 'success');
-                          await loadTabData('gallery');
-                          await refreshRemoteData();
-                        } catch (err) {
-                          handleErr(err);
-                        }
-                      }}
+                      onClick={() =>
+                        setPendingConfirm({
+                          message: `Delete gallery photo "${g.caption || g.title}"? This cannot be undone.`,
+                          confirmLabel: 'Delete',
+                          action: async () => {
+                            try {
+                              await deleteGalleryImage(accessToken, g.id, g.storagePath);
+                              showToast('Gallery photo deleted.', 'success');
+                              await loadTabData('gallery');
+                              await refreshRemoteData();
+                            } catch (err) {
+                              handleErr(err);
+                            }
+                          },
+                        })
+                      }
                     >
                       <Trash2 size={14} aria-hidden="true" />
                       Delete
@@ -1251,15 +1295,21 @@ export function AdminPage() {
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
-                        onClick={async () => {
-                          try {
-                            await adminDeleteLostFound(accessToken, it.id, it.photoPath);
-                            showToast('Report deleted.', 'success');
-                            await loadTabData('lost_found');
-                          } catch (err) {
-                            handleErr(err);
-                          }
-                        }}
+                        onClick={() =>
+                          setPendingConfirm({
+                            message: `Delete Lost & Found report "${it.item || it.description}"? This cannot be undone.`,
+                            confirmLabel: 'Delete',
+                            action: async () => {
+                              try {
+                                await adminDeleteLostFound(accessToken, it.id, it.photoPath);
+                                showToast('Report deleted.', 'success');
+                                await loadTabData('lost_found');
+                              } catch (err) {
+                                handleErr(err);
+                              }
+                            },
+                          })
+                        }
                       >
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
@@ -1450,15 +1500,21 @@ export function AdminPage() {
                 <button
                   type="button"
                   className="btn btn-danger btn-sm"
-                  onClick={async () => {
-                    try {
-                      await adminDeleteContact(accessToken, c.id);
-                      showToast('Contact deleted.', 'success');
-                      await refreshRemoteData();
-                    } catch (err) {
-                      handleErr(err);
-                    }
-                  }}
+                  onClick={() =>
+                    setPendingConfirm({
+                      message: `Delete contact "${c.label}"? This cannot be undone.`,
+                      confirmLabel: 'Delete',
+                      action: async () => {
+                        try {
+                          await adminDeleteContact(accessToken, c.id);
+                          showToast('Contact deleted.', 'success');
+                          await refreshRemoteData();
+                        } catch (err) {
+                          handleErr(err);
+                        }
+                      },
+                    })
+                  }
                 >
                   <Trash2 size={14} aria-hidden="true" />
                 </button>
@@ -1571,14 +1627,29 @@ export function AdminPage() {
                           className="btn btn-outline btn-sm"
                           disabled={row.id === staff.id}
                           onClick={async () => {
+                            if (!row.disabled) {
+                              setPendingConfirm({
+                                message: `Disable staff account "${row.displayName} (${row.userId})"? They will not be able to sign in until re-enabled.`,
+                                confirmLabel: 'Disable',
+                                action: async () => {
+                                  try {
+                                    await adminUpdateStaffAccount(accessToken, row.id, {
+                                      disabled: true,
+                                    });
+                                    showToast('Account disabled.', 'success');
+                                    await loadTabData('staff');
+                                  } catch (err) {
+                                    handleErr(err);
+                                  }
+                                },
+                              });
+                              return;
+                            }
                             try {
                               await adminUpdateStaffAccount(accessToken, row.id, {
-                                disabled: !row.disabled,
+                                disabled: false,
                               });
-                              showToast(
-                                row.disabled ? 'Account enabled.' : 'Account disabled.',
-                                'success',
-                              );
+                              showToast('Account enabled.', 'success');
                               await loadTabData('staff');
                             } catch (err) {
                               handleErr(err);
@@ -1601,15 +1672,21 @@ export function AdminPage() {
                           <button
                             type="button"
                             className="btn btn-danger btn-sm"
-                            onClick={async () => {
-                              try {
-                                await adminDeleteStaffAccount(accessToken, row.id);
-                                showToast('Staff account deleted.', 'success');
-                                await loadTabData('staff');
-                              } catch (err) {
-                                handleErr(err);
-                              }
-                            }}
+                            onClick={() =>
+                              setPendingConfirm({
+                                message: `Delete staff account "${row.displayName} (${row.userId})"? This cannot be undone.`,
+                                confirmLabel: 'Delete',
+                                action: async () => {
+                                  try {
+                                    await adminDeleteStaffAccount(accessToken, row.id);
+                                    showToast('Staff account deleted.', 'success');
+                                    await loadTabData('staff');
+                                  } catch (err) {
+                                    handleErr(err);
+                                  }
+                                },
+                              })
+                            }
                           >
                             Delete
                           </button>
@@ -1647,6 +1724,16 @@ export function AdminPage() {
           </table>
         </div>
       ) : null}
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        message={pendingConfirm?.message || ''}
+        confirmLabel={pendingConfirm?.confirmLabel || 'Delete'}
+        busy={confirmBusy}
+        onConfirm={runConfirmedAction}
+        onCancel={() => {
+          if (!confirmBusy) setPendingConfirm(null);
+        }}
+      />
     </div>
   );
 }
