@@ -414,7 +414,7 @@ export function PrivacyPage() {
       />
       <article className="fest-card fest-card-pad stack-sm prose-measure">
         <p className="m-0 text-sm leading-relaxed">
-          Kashi Yuva Mahotsav 2027 stores your language preference, saved schedule, read notices, and selected contingent only in your browser&apos;s local storage.
+          Kashi Yuva Mahotsav 2027 stores your language preference, saved schedule, and read notices only in your browser&apos;s local storage.
         </p>
         <p className="m-0 text-sm leading-relaxed">
           Lost &amp; Found reports are submitted through a Supabase Edge Function protected by Cloudflare Turnstile and rate limiting. Public lost listings omit reporter names and phone numbers; found items and contact details are visible only to authorised staff.

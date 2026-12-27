@@ -260,7 +260,6 @@ export interface UserPrefs {
   lang: Language;
   savedEventIds: string[];
   readNoticeIds: string[];
-  myContingentId: string;
 }
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';

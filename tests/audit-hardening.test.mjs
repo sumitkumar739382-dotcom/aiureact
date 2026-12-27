@@ -125,7 +125,7 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     }
   });
 
-  it('enforces 8-character minimum staff passwords, Dean of Students copyright, and preserves My Contingent in SettingsPage', () => {
+  it('enforces 8-character minimum staff passwords, Dean of Students copyright, and removes My Contingent from SettingsPage and privacy copy', () => {
     assert.equal(isStrongStaffPassword('Abcd1234'), true);
     assert.equal(isStrongStaffPassword('Abcd1234567890'), true);
     assert.equal(isStrongStaffPassword('Abcd123'), false);
@@ -141,7 +141,24 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(layout, /© 2027 Office of the Dean of Students, Banaras Hindu University/);
 
     const settings = fs.readFileSync('src/pages/SettingsPage.tsx', 'utf8');
-    assert.match(settings, /contingent_setting/);
+    const strings = fs.readFileSync('src/i18n/strings.ts', 'utf8');
+    const privacy = fs.readFileSync('public/privacy.html', 'utf8');
+    const info = fs.readFileSync('src/pages/InfoPages.tsx', 'utf8');
+    const consent = fs.readFileSync('src/components/ConsentBanner.tsx', 'utf8');
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+
+    assert.doesNotMatch(settings, /contingent_setting|setMyContingentId|myContingent|contingentSearch/i);
+    assert.doesNotMatch(ctx, /setMyContingentId|myContingentId/);
+    assert.doesNotMatch(strings, /contingent_setting|my_contingent_active/);
+    assert.doesNotMatch(privacy, /selected contingent/i);
+    assert.doesNotMatch(info, /selected contingent/i);
+    assert.doesNotMatch(consent, /selected contingent|कॉन्टिनजेंट/i);
+
+    assert.match(settings, /s\.no_saved_events/);
+    assert.match(settings, /s\.browse_events/);
+    assert.match(strings, /No events saved yet\. Tap the bookmark on any event to add it\./);
+    assert.match(strings, /browse_events:\s*'Browse Events'/);
+    assert.match(strings, /settings_banner_sub:\s*'Manage your saved schedule and app installation\.'/);
   });
 
   it('keeps zero inline style props across src/ for strict CSP compliance', () => {

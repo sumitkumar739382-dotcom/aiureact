@@ -84,7 +84,7 @@ function readPrefs(): UserPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) {
-      return { lang: 'en', savedEventIds: [], readNoticeIds: [], myContingentId: '' };
+      return { lang: 'en', savedEventIds: [], readNoticeIds: [] };
     }
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     return {
@@ -95,10 +95,9 @@ function readPrefs(): UserPrefs {
       readNoticeIds: Array.isArray(parsed.readNoticeIds)
         ? parsed.readNoticeIds.filter((id): id is string => typeof id === 'string')
         : [],
-      myContingentId: typeof parsed.myContingentId === 'string' ? parsed.myContingentId : '',
     };
   } catch {
-    return { lang: 'en', savedEventIds: [], readNoticeIds: [], myContingentId: '' };
+    return { lang: 'en', savedEventIds: [], readNoticeIds: [] };
   }
 }
 
@@ -144,7 +143,6 @@ export interface AppContextValue {
   toggleSavedEvent: (eventId: string) => void;
   markNoticeRead: (noticeId: string) => void;
   markAllNoticesRead: () => void;
-  setMyContingentId: (id: string) => void;
   events: FestivalEvent[];
   venues: Venue[];
   notices: Notice[];
@@ -697,13 +695,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     persistPrefs({ ...prefs, readNoticeIds: Array.from(new Set([...prefs.readNoticeIds, ...allIds])) });
   }, [notices, prefs, persistPrefs]);
 
-  const setMyContingentId = useCallback(
-    (id: string) => {
-      persistPrefs({ ...prefs, myContingentId: id });
-    },
-    [prefs, persistPrefs],
-  );
-
   const driveUrl = useMemo(() => getEffectiveDriveUrl(rawDriveUrl), [rawDriveUrl]);
 
   const value: AppContextValue = useMemo(
@@ -717,7 +708,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toggleSavedEvent,
       markNoticeRead,
       markAllNoticesRead,
-      setMyContingentId,
       events,
       venues,
       notices,
@@ -769,7 +759,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toggleSavedEvent,
       markNoticeRead,
       markAllNoticesRead,
-      setMyContingentId,
       events,
       venues,
       notices,

@@ -1,19 +1,17 @@
 import { useState } from 'react';
-import { Database, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Database, RefreshCw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { formatBytes } from '../services/storageConsent';
-import { InstallCard, Modal, PageBanner, SectionHeader } from '../components/ui';
+import { InstallCard, PageBanner, SectionHeader } from '../components/ui';
 
 export function SettingsPage() {
   const {
     s,
     events,
     venues,
-    contingents,
     prefs,
     toggleSavedEvent,
-    setMyContingentId,
     navigate,
     staff,
     consent,
@@ -28,17 +26,8 @@ export function SettingsPage() {
   const [refreshingCache, setRefreshingCache] = useState(false);
   const isHi = prefs.lang === 'hi';
 
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [contingentSearch, setContingentSearch] = useState('');
-
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedEvents = events.filter((ev) => prefs.savedEventIds.includes(ev.id));
-  const myContingent = contingents.find((c) => c.id === prefs.myContingentId) || null;
-
-  const q = contingentSearch.trim().toLowerCase();
-  const filteredContingents = contingents.filter(
-    (c) => !q || `${c.universityName} ${c.state}`.toLowerCase().includes(q),
-  );
 
   return (
     <div className="stack-md">
@@ -54,14 +43,14 @@ export function SettingsPage() {
         <SectionHeader title={s.my_schedule_title} count={String(savedEvents.length)} />
         {savedEvents.length === 0 ? (
           <div className="fest-card fest-card-muted empty-state stack-sm">
-            <p className="m-0 muted-text">{s.empty_results}</p>
+            <p className="m-0 muted-text">{s.no_saved_events}</p>
             <div>
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={() => navigate('/events')}
               >
-                {s.nav_events}
+                {s.browse_events}
               </button>
             </div>
           </div>
@@ -99,23 +88,6 @@ export function SettingsPage() {
             })}
           </div>
         )}
-      </section>
-
-      <section className="fest-card fest-card-pad stack-md">
-        <div className="stack-xs">
-          <div className="field-label">{s.contingent_setting}</div>
-          <div>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => setPickerOpen(true)}
-            >
-              {myContingent
-                ? `${myContingent.universityName} (${myContingent.state})`
-                : s.not_selected}
-            </button>
-          </div>
-        </div>
       </section>
 
       <InstallCard compact />
@@ -205,55 +177,6 @@ export function SettingsPage() {
           {staff ? s.tile_admin : s.staff_login_link}
         </a>
       </div>
-
-      <Modal
-        open={pickerOpen}
-        title={s.contingent_setting}
-        onClose={() => setPickerOpen(false)}
-      >
-        <div className="search-box">
-          <label htmlFor="contingent-search" className="sr-only">
-            {s.contingent_setting}
-          </label>
-          <span className="search-box-icon" aria-hidden="true">
-            <Search size={17} />
-          </span>
-          <input
-            id="contingent-search"
-            type="search"
-            className="input-field"
-            placeholder="Search university or state..."
-            value={contingentSearch}
-            onChange={(e) => setContingentSearch(e.target.value)}
-          />
-        </div>
-        <div className="stack-xs">
-          <button
-            type="button"
-            className="fest-card fest-card-clickable fest-card-pad text-left w-full"
-            onClick={() => {
-              setMyContingentId('');
-              setPickerOpen(false);
-            }}
-          >
-            {s.not_selected}
-          </button>
-          {filteredContingents.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="fest-card fest-card-clickable fest-card-pad text-left w-full stack-xs"
-              onClick={() => {
-                setMyContingentId(c.id);
-                setPickerOpen(false);
-              }}
-            >
-              <div className="font-bold text-sm">{c.universityName}</div>
-              <div className="text-xs muted-text">{c.state}</div>
-            </button>
-          ))}
-        </div>
-      </Modal>
     </div>
   );
 }

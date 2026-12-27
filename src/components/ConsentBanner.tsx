@@ -160,8 +160,8 @@ export function ConsentPreferencesModal() {
             </span>
             <span className="text-xs muted-text">
               {isHi
-                ? 'आपकी भाषा, सहेजे गए कार्यक्रम, पढ़ी गई सूचनाएँ और चुना गया कॉन्टिनजेंट सहेजता है।'
-                : 'Saves your chosen language, bookmarked schedule, read notices, and selected contingent.'}
+                ? 'आपकी भाषा, सहेजे गए कार्यक्रम और पढ़ी गई सूचनाएँ सहेजता है।'
+                : 'Saves your chosen language, bookmarked schedule, and read notices.'}
             </span>
           </div>
           <input
