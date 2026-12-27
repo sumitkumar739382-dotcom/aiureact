@@ -112,6 +112,7 @@ export interface GalleryItem {
   caption: string;
   day: number;
   imageKey: string;
+  eventId?: string | null;
   featured?: boolean;
   order: number;
 }

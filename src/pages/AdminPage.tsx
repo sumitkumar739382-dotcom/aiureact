@@ -1213,7 +1213,14 @@ export function AdminPage() {
               <article key={g.id} className="fest-card gallery-card">
                 <ResilientImg src={g.imageKey} alt={g.caption || g.title} className="admin-photo-thumb" />
                 <div className="fest-card-pad stack-xs">
-                  <span className="pill pill-primary">Day {g.day}</span>
+                  <div className="row-wrap">
+                    <span className="pill pill-primary">Day {g.day}</span>
+                    {g.eventId ? (
+                      <span className="text-xs font-semibold text-primary">
+                        {events.find((ev) => ev.id === g.eventId)?.title || g.eventId}
+                      </span>
+                    ) : null}
+                  </div>
                   <div className="text-sm font-semibold">{g.caption || g.title}</div>
                   {canDeleteGallery ? (
                     <button

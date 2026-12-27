@@ -428,6 +428,7 @@ function mapGalleryRow(row: Record<string, unknown>): GalleryItem {
     caption: String(row.caption || ''),
     day: Number(row.day || 1),
     imageKey: String(row.image_url || row.storage_path || ''),
+    eventId: row.event_id ? String(row.event_id) : null,
     order: Number(row.position || 0),
   };
 }

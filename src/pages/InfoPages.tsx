@@ -414,7 +414,7 @@ export function PrivacyPage() {
       />
       <article className="fest-card fest-card-pad stack-sm prose-measure">
         <p className="m-0 text-sm leading-relaxed">
-          Kashi Yuva Mahotsav 2027 stores your language preference, saved schedule, and read notices only in your browser&apos;s local storage.
+          Your saved events (&ldquo;My Schedule&rdquo;) are stored in your browser&apos;s local storage as <strong>Strictly Necessary</strong> data so your bookmarks stay saved across reloads and cache clears, even if you choose &ldquo;Essential Only&rdquo;. Optional local preferences (such as read notices) and offline caches are stored only in your browser when allowed.
         </p>
         <p className="m-0 text-sm leading-relaxed">
           Lost &amp; Found reports are submitted through a Supabase Edge Function protected by Cloudflare Turnstile and rate limiting. Public lost listings omit reporter names and phone numbers; found items and contact details are visible only to authorised staff.

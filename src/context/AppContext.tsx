@@ -55,6 +55,7 @@ export interface PersistentFilters {
   eventSavedOnly: boolean;
   noticeFilter: 'all' | 'general' | 'event' | 'alert';
   galleryDay: number;
+  galleryEvent: string;
   committeeSearch: string;
 }
 
@@ -80,24 +81,58 @@ function parseRoute(pathname: string): ParsedRoute {
   return { path, parts };
 }
 
+const SAVED_EVENTS_KEY = 'kym_2027_saved_events';
+
+function readSavedEvents(): string[] {
+  try {
+    const raw = localStorage.getItem(SAVED_EVENTS_KEY);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === 'string')
+        : [];
+    }
+    // Migrate any previously stored bookmarks out of optional preferences storage
+    const prefsRaw = localStorage.getItem(PREFS_KEY);
+    if (!prefsRaw) return [];
+    const parsedPrefs = JSON.parse(prefsRaw) as Partial<UserPrefs>;
+    const migrated = Array.isArray(parsedPrefs.savedEventIds)
+      ? parsedPrefs.savedEventIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    if (migrated.length > 0) {
+      localStorage.setItem(SAVED_EVENTS_KEY, JSON.stringify(migrated));
+    }
+    return migrated;
+  } catch {
+    return [];
+  }
+}
+
+function writeSavedEvents(ids: string[]): void {
+  try {
+    localStorage.setItem(SAVED_EVENTS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function readPrefs(): UserPrefs {
+  const savedEventIds = readSavedEvents();
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) {
-      return { lang: 'en', savedEventIds: [], readNoticeIds: [] };
+      return { lang: 'en', savedEventIds, readNoticeIds: [] };
     }
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     return {
       lang: 'en',
-      savedEventIds: Array.isArray(parsed.savedEventIds)
-        ? parsed.savedEventIds.filter((id): id is string => typeof id === 'string')
-        : [],
+      savedEventIds,
       readNoticeIds: Array.isArray(parsed.readNoticeIds)
         ? parsed.readNoticeIds.filter((id): id is string => typeof id === 'string')
         : [],
     };
   } catch {
-    return { lang: 'en', savedEventIds: [], readNoticeIds: [] };
+    return { lang: 'en', savedEventIds, readNoticeIds: [] };
   }
 }
 
@@ -267,6 +302,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     eventSavedOnly: false,
     noticeFilter: 'all',
     galleryDay: 0,
+    galleryEvent: '',
     committeeSearch: '',
   });
 
@@ -293,10 +329,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const persistPrefs = useCallback(
     (next: UserPrefs) => {
       setPrefs(next);
-      // Persist preferences in localStorage only when user has not opted out
+      // Saved events (My Schedule) are strictly necessary and always persisted
+      writeSavedEvents(next.savedEventIds);
+      // Optional preferences (read notices) are stored only when not opted out
       if (consent?.preferences !== false) {
         try {
-          localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+          localStorage.setItem(
+            PREFS_KEY,
+            JSON.stringify({ lang: next.lang, readNoticeIds: next.readNoticeIds }),
+          );
         } catch {
           // ignore
         }
@@ -506,9 +547,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       writeStoredConsent(next);
       setConsent(next);
       setConsentModalOpen(false);
+      writeSavedEvents(prefs.savedEventIds);
       if (next.preferences) {
         try {
-          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+          localStorage.setItem(
+            PREFS_KEY,
+            JSON.stringify({ lang: prefs.lang, readNoticeIds: prefs.readNoticeIds }),
+          );
         } catch {
           // ignore
         }

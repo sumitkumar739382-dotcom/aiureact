@@ -174,4 +174,34 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     };
     scanDir('src');
   });
+
+  it('persists saved events as strictly necessary and never deletes them when clearing optional caches', () => {
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    const consentStorage = fs.readFileSync('src/services/storageConsent.ts', 'utf8');
+    const banner = fs.readFileSync('src/components/ConsentBanner.tsx', 'utf8');
+    const info = fs.readFileSync('src/pages/InfoPages.tsx', 'utf8');
+    const privacy = fs.readFileSync('public/privacy.html', 'utf8');
+
+    assert.match(ctx, /const SAVED_EVENTS_KEY = 'kym_2027_saved_events';/);
+    assert.match(ctx, /writeSavedEvents\(next\.savedEventIds\)/);
+    assert.doesNotMatch(consentStorage, /kym_2027_saved_events/);
+    assert.match(banner, /Required for your saved events \("My Schedule"\)/);
+    assert.match(info, /Strictly Necessary/);
+    assert.match(privacy, /<strong>Strictly Necessary:<\/strong> Your saved events/);
+  });
+
+  it('supports day-scoped gallery event filtering, shows event names, and maps gallery_images.event_id', () => {
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
+    const gallery = fs.readFileSync('src/pages/GalleryPage.tsx', 'utf8');
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+
+    assert.match(api, /eventId:\s*row\.event_id \? String\(row\.event_id\) : null/);
+    assert.match(api, /event_id:\s*meta\.eventId \|\| null/);
+    assert.match(gallery, /All events/);
+    assert.match(gallery, /Filter photos by event/);
+    assert.match(gallery, /availableEvents/);
+    assert.match(gallery, /galleryEvent:\s*''/);
+    assert.match(admin, /id="gal-day"/);
+    assert.match(admin, /id="gal-ev"/);
+  });
 });

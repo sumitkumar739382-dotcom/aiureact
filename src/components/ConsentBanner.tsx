@@ -35,11 +35,11 @@ export function ConsentBanner() {
         <p className="m-0 text-xs muted-text leading-relaxed">
           {isHi ? (
             <>
-              यह वेबसाइट कोई विज्ञापन कुकी या ट्रैकर उपयोग नहीं करती। केवल आवश्यक स्टोरेज हमेशा सक्रिय रहता है। आपकी अनुमति से हम कार्यक्रम, स्थल, सूचनाएँ और चित्र तेज़ लोडिंग व ऑफ़लाइन उपयोग के लिए ब्राउज़र कैश में सहेजते हैं।{' '}
+              यह वेबसाइट कोई विज्ञापन कुकी या ट्रैकर उपयोग नहीं करती। केवल आवश्यक स्टोरेज (आपके सहेजे गए कार्यक्रम सहित) हमेशा सक्रिय रहता है। आपकी अनुमति से हम कार्यक्रम, स्थल, सूचनाएँ और चित्र तेज़ लोडिंग व ऑफ़लाइन उपयोग के लिए ब्राउज़र कैश में सहेजते हैं।{' '}
             </>
           ) : (
             <>
-              We do not use advertising cookies or third-party trackers. Only essential storage is always active. With your consent, we cache schedules, venues, notices, images, and your saved preferences locally for faster loading and offline access.{' '}
+              We do not use advertising cookies or third-party trackers. Only essential storage (including your saved events) is always active. With your consent, we cache schedules, venues, notices, and images locally for faster loading and offline access.{' '}
             </>
           )}
           <a
@@ -127,8 +127,8 @@ export function ConsentPreferencesModal() {
             </div>
             <span className="text-xs muted-text">
               {isHi
-                ? 'स्टाफ़ लॉगिन सत्र, सुरक्षा लॉकआउट और आपकी सहमति पसंद के लिए आवश्यक।'
-                : 'Required for staff sign-in sessions, security lockout, and remembering your consent choice.'}
+                ? 'आपके सहेजे गए कार्यक्रम ("मेरी समय-सारणी"), स्टाफ़ लॉगिन सत्र, सुरक्षा लॉकआउट और आपकी सहमति पसंद के लिए आवश्यक।'
+                : 'Required for your saved events ("My Schedule"), staff sign-in sessions, security lockout, and remembering your consent choice.'}
             </span>
           </div>
           <span className="pill pill-saffron-solid">{isHi ? 'हमेशा सक्रिय' : 'Always On'}</span>
@@ -160,8 +160,8 @@ export function ConsentPreferencesModal() {
             </span>
             <span className="text-xs muted-text">
               {isHi
-                ? 'आपकी भाषा, सहेजे गए कार्यक्रम और पढ़ी गई सूचनाएँ सहेजता है।'
-                : 'Saves your chosen language, bookmarked schedule, and read notices.'}
+                ? 'आपकी पढ़ी गई सूचनाएँ और स्थानीय प्राथमिकताएँ सहेजता है।'
+                : 'Saves your read notices and local display preferences.'}
             </span>
           </div>
           <input

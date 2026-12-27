@@ -8,7 +8,7 @@ import { getDriveThumbnailUrl } from '../utils/helpers';
 import { LightboxModal, PageBanner, ResilientImg } from '../components/ui';
 
 export function GalleryPage() {
-  const { s, gallery, driveUrl, prefs, filters, setFilters } = useApp();
+  const { s, gallery, events, driveUrl, prefs, filters, setFilters } = useApp();
   const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
     getCachedDriveImages('gallery').map((im, idx) => ({
       id: `gdrive_${im.fileId}`,
@@ -16,6 +16,7 @@ export function GalleryPage() {
       caption: im.caption || im.name || '',
       day: Number(im.day || 1),
       imageKey: im.imageUrl,
+      eventId: null,
       order: 1000 + idx,
     })),
   );
@@ -45,6 +46,7 @@ export function GalleryPage() {
             caption: im.caption || im.name || '',
             day: Number(im.day || 1),
             imageKey: im.imageUrl,
+            eventId: null,
             order: 1000 + idx,
           })),
         );
@@ -60,7 +62,9 @@ export function GalleryPage() {
     if (driveUrl) loadDrive();
   }, [driveUrl, loadDrive]);
 
-  const filtered = useMemo(() => {
+  const eventMap = useMemo(() => new Map(events.map((ev) => [ev.id, ev])), [events]);
+
+  const dayPhotos = useMemo(() => {
     const seen = new Set(gallery.map((g) => resolveGalleryImage(g.imageKey) || g.imageKey));
     const combined = [
       ...gallery,
@@ -70,6 +74,27 @@ export function GalleryPage() {
       filters.galleryDay === 0 ? combined : combined.filter((g) => g.day === filters.galleryDay)
     ).sort((a, b) => a.day - b.day || a.order - b.order);
   }, [gallery, driveItems, filters.galleryDay]);
+
+  const availableEvents = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of dayPhotos) {
+      if (item.eventId) ids.add(item.eventId);
+    }
+    return Array.from(ids)
+      .map((id) => ({ id, title: eventMap.get(id)?.title || id }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [dayPhotos, eventMap]);
+
+  const effectiveEventId =
+    filters.galleryEvent && availableEvents.some((ev) => ev.id === filters.galleryEvent)
+      ? filters.galleryEvent
+      : '';
+
+  const filtered = useMemo(
+    () =>
+      effectiveEventId ? dayPhotos.filter((g) => g.eventId === effectiveEventId) : dayPhotos,
+    [dayPhotos, effectiveEventId],
+  );
 
   return (
     <div className="stack-md">
@@ -94,26 +119,50 @@ export function GalleryPage() {
         </div>
       ) : null}
 
-      <div className="chip-row" role="group" aria-label={s.all_days}>
-        <button
-          type="button"
-          className={filters.galleryDay === 0 ? 'chip active' : 'chip'}
-          aria-pressed={filters.galleryDay === 0}
-          onClick={() => setFilters((f) => ({ ...f, galleryDay: 0 }))}
-        >
-          {s.all_days}
-        </button>
-        {[1, 2, 3, 4, 5].map((day) => (
+      <div className="stack-xs">
+        <div className="chip-row" role="group" aria-label={s.all_days}>
           <button
-            key={day}
             type="button"
-            className={filters.galleryDay === day ? 'chip active' : 'chip'}
-            aria-pressed={filters.galleryDay === day}
-            onClick={() => setFilters((f) => ({ ...f, galleryDay: day }))}
+            className={filters.galleryDay === 0 ? 'chip active' : 'chip'}
+            aria-pressed={filters.galleryDay === 0}
+            onClick={() => setFilters((f) => ({ ...f, galleryDay: 0, galleryEvent: '' }))}
           >
-            {formatDay(prefs.lang, day)}
+            {s.all_days}
           </button>
-        ))}
+          {[1, 2, 3, 4, 5].map((day) => (
+            <button
+              key={day}
+              type="button"
+              className={filters.galleryDay === day ? 'chip active' : 'chip'}
+              aria-pressed={filters.galleryDay === day}
+              onClick={() => setFilters((f) => ({ ...f, galleryDay: day, galleryEvent: '' }))}
+            >
+              {formatDay(prefs.lang, day)}
+            </button>
+          ))}
+        </div>
+
+        <div className="chip-row" role="group" aria-label="Filter photos by event">
+          <button
+            type="button"
+            className={effectiveEventId === '' ? 'chip active' : 'chip'}
+            aria-pressed={effectiveEventId === ''}
+            onClick={() => setFilters((f) => ({ ...f, galleryEvent: '' }))}
+          >
+            All events
+          </button>
+          {availableEvents.map((ev) => (
+            <button
+              key={ev.id}
+              type="button"
+              className={effectiveEventId === ev.id ? 'chip active' : 'chip'}
+              aria-pressed={effectiveEventId === ev.id}
+              onClick={() => setFilters((f) => ({ ...f, galleryEvent: ev.id }))}
+            >
+              {ev.title}
+            </button>
+          ))}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -126,9 +175,11 @@ export function GalleryPage() {
             const fullSrc = resolveGalleryImage(item.imageKey);
             const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
             const dayLabel = formatDay(prefs.lang, item.day);
+            const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
+            const lightboxBadge = eventName ? `${dayLabel} · ${eventName}` : dayLabel;
             const show = () =>
               setLightboxItem({
-                badge: dayLabel,
+                badge: lightboxBadge,
                 imgSrc: fullSrc,
                 title: item.title,
                 caption: item.caption,
@@ -152,6 +203,9 @@ export function GalleryPage() {
                   <span className="pill pill-saffron-solid gallery-day-badge">{dayLabel}</span>
                 </div>
                 <div className="fest-card-pad stack-xs">
+                  {eventName ? (
+                    <span className="text-xs font-semibold text-primary">{eventName}</span>
+                  ) : null}
                   <h2 className="m-0 font-display text-base">{item.title}</h2>
                   {item.caption ? <p className="m-0 text-xs muted-text">{item.caption}</p> : null}
                 </div>
