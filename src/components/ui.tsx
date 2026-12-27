@@ -214,7 +214,7 @@ export function ResilientImg({
   className = '',
   width,
   height,
-  loading = 'lazy',
+  loading,
   fallbackText,
 }: {
   src: string;
@@ -300,7 +300,7 @@ export function LightboxModal({
   return (
     <Modal open={Boolean(item)} title={item.title} onClose={onClose} wide>
       {item.imgSrc ? (
-        <img src={item.imgSrc} alt={item.title} className="lightbox-img" loading="lazy" />
+        <img src={item.imgSrc} alt={item.title} className="lightbox-img" />
       ) : null}
       {item.badge ? <span className="pill pill-saffron-solid">{item.badge}</span> : null}
       {item.caption ? <p className="m-0 text-sm muted-text prose-measure">{item.caption}</p> : null}
@@ -325,7 +325,6 @@ export function InstallCard({ compact = false }: { compact?: boolean }) {
           className="install-card-logo"
           width={48}
           height={48}
-          loading="lazy"
         />
         <div className="stack-xs flex-1">
           <h2 className="utility-heading">{s.install_card_title}</h2>

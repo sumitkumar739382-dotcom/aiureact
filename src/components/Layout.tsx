@@ -258,7 +258,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className="footer-skyline-img"
               width={1024}
               height={160}
-              loading="lazy"
             />
             <div className="footer-inner">
               <nav className="footer-links" aria-label="Footer links">

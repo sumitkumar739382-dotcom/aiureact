@@ -362,7 +362,6 @@ export function HomePage() {
                 className="fest-showcase-img"
                 width={1200}
                 height={900}
-                loading="lazy"
                 decoding="async"
               />
               <div className="fest-showcase-overlay">
@@ -440,7 +439,6 @@ export function HomePage() {
                 className="dignitary-photo"
                 width={72}
                 height={88}
-                loading="lazy"
               />
               <div className="flex-1 stack-xs">
                 <h3 className="card-subheading">{msg.name}</h3>
