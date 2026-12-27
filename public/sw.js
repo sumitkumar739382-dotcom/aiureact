@@ -1,5 +1,5 @@
 /* Service Worker for Kashi Yuva Mahotsav 2027 — Consent-aware Offline-first PWA */
-const SHELL_CACHE = 'kym-2027-v33';
+const SHELL_CACHE = 'kym-2027-v34';
 const DATA_CACHE = 'kym-2027-data-v3';
 const IMG_CACHE = 'kym-2027-img-v3';
 const MAX_IMG_ENTRIES = 100;
