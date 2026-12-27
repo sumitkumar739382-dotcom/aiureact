@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Calendar, Database, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Database, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { formatBytes } from '../services/storageConsent';
-import { downloadEventIcs } from '../utils/helpers';
 import { InstallCard, Modal, PageBanner, SectionHeader } from '../components/ui';
 
 export function SettingsPage() {
@@ -87,14 +86,6 @@ export function SettingsPage() {
                     </div>
                   </button>
                   <div className="row-center">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={s.add_to_calendar}
-                      onClick={() => downloadEventIcs(ev, vName)}
-                    >
-                      <Calendar size={18} aria-hidden="true" />
-                    </button>
                     <button
                       type="button"
                       className="icon-btn"

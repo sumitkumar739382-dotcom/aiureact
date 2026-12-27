@@ -27,12 +27,22 @@ export type BannerTone =
   | 'marigold'
   | 'ganga';
 
+const CATEGORY_BANNER_SLUGS = [
+  'music',
+  'dance',
+  'theatre',
+  'literary',
+  'fine-arts',
+  'miscellaneous',
+] as const;
+
 export function PageBanner({
   title,
   subtitle = '',
   kicker = '',
   image = '/images/img_bhu_hero_banner.webp',
   tone = 'violet',
+  categoryTone,
   showBack = false,
   backFallback = '/',
   actions = null,
@@ -42,6 +52,7 @@ export function PageBanner({
   kicker?: string;
   image?: string;
   tone?: BannerTone;
+  categoryTone?: string;
   showBack?: boolean;
   backFallback?: string;
   actions?: React.ReactNode;
@@ -62,6 +73,15 @@ export function PageBanner({
         referrerPolicy="no-referrer"
       />
       <div className="page-banner-scrim" aria-hidden="true" />
+      {categoryTone !== undefined
+        ? CATEGORY_BANNER_SLUGS.map((slug) => (
+            <div
+              key={slug}
+              className={`page-banner-scrim-layer page-banner-cat-${slug}${categoryTone === slug ? ' active' : ''}`}
+              aria-hidden="true"
+            />
+          ))
+        : null}
       <div className="page-banner-inner">
         <div className="page-banner-main">
           {showBack ? (

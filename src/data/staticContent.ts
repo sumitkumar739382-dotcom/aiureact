@@ -167,8 +167,8 @@ export const FAQ_ITEMS: Record<Language, FaqItem[]> = {
       a: 'Yes. All bundled festival data (events, venues, contacts, rules, and hostel list) is built directly into the app for fast loading. Live updates sync automatically when connected.',
     },
     {
-      q: 'How do I save events and get reminders?',
-      a: 'Open any competition and tap "Save to Schedule" to keep it in Settings → My Schedule. Tap "Add to calendar (.ics)" to download a calendar file with Asia/Kolkata timezone reminders.',
+      q: 'How do I save events?',
+      a: 'Open any competition and tap "Save to Schedule" to keep it in Settings → My Schedule.',
     },
     {
       q: 'How does Lost & Found work?',
@@ -193,8 +193,8 @@ export const FAQ_ITEMS: Record<Language, FaqItem[]> = {
       a: 'हाँ। मुख्य महोत्सव डेटा (कार्यक्रम, स्थल, संपर्क, नियम और छात्रावास सूची) सीधे ऐप में सहेजा गया है। इंटरनेट मिलने पर लाइव अपडेट अपने आप सिंक होते हैं।',
     },
     {
-      q: 'मैं प्रतियोगिताओं को सहेजकर रिमाइंडर कैसे पाऊँ?',
-      a: 'किसी भी प्रतियोगिता को खोलकर "समय-सारणी में सहेजें" पर टैप करें। कैलेंडर रिमाइंडर के लिए "कैलेंडर में जोड़ें (.ics)" पर टैप कर फ़ाइल डाउनलोड करें।',
+      q: 'मैं प्रतियोगिताओं को कैसे सहेजूँ?',
+      a: 'किसी भी प्रतियोगिता को खोलकर "समय-सारणी में सहेजें" पर टैप करें। यह आपकी सेटिंग्स → मेरी समय-सारणी में सुरक्षित रहेगी।',
     },
     {
       q: 'खोया-पाया सेवा कैसे काम करती है?',

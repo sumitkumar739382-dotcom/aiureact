@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bookmark, BookmarkCheck, Calendar, Clock, MapPin, Phone, Search, Users } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Clock, MapPin, Phone, Search, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
 import { fetchPerformancesByEvent, isSupabaseConfigured } from '../services/api';
@@ -7,7 +7,6 @@ import type { PerformanceItem, PerformanceStatus } from '../types';
 import {
   EVENT_CATEGORIES,
   categorySlug,
-  downloadEventIcs,
   formatBrochureTiming,
   formatEventDate,
   isCompetitionEvent,
@@ -93,6 +92,11 @@ export function EventsPage() {
     prefs.lang === 'hi' ? `समय-सारणी (${savedSet.size})` : `Schedule (${savedSet.size})`;
   const viewDetailsLabel = prefs.lang === 'hi' ? `${s.view_details} →` : `${s.view_details} →`;
 
+  const activeBannerCategory =
+    !filters.eventSavedOnly && filters.eventCategory !== 'All'
+      ? categorySlug(filters.eventCategory)
+      : '';
+
   return (
     <div className="stack-md">
       <PageBanner
@@ -101,6 +105,7 @@ export function EventsPage() {
         kicker={`${events.length} ${s.events_count_suffix} · ${s.date_pill}`}
         image="/images/img_cultural_music_dance.webp"
         tone="violet"
+        categoryTone={activeBannerCategory}
       />
 
       <section className="events-filters stack-sm" aria-label={s.nav_events}>
@@ -399,6 +404,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
         kicker={[catLabel, durationPill].filter(Boolean).join(' · ')}
         image="/images/img_cultural_music_dance.webp"
         tone="violet"
+        categoryTone={categorySlug(ev.category)}
         showBack
         backFallback="/events"
       />
@@ -421,7 +427,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
           <p className="m-0 text-sm leading-relaxed prose-measure">{ev.description}</p>
         ) : null}
 
-        <div className="grid-2 mt-xs">
+        <div className="mt-xs">
           <button
             type="button"
             className={isSaved ? 'btn btn-secondary btn-full' : 'btn btn-primary btn-full'}
@@ -429,14 +435,6 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
           >
             {isSaved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
             {isSaved ? s.saved_in_schedule : s.save_to_schedule}
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-full"
-            onClick={() => downloadEventIcs(ev, venueName)}
-          >
-            <Calendar size={16} aria-hidden="true" />
-            {s.add_to_calendar}
           </button>
         </div>
       </section>

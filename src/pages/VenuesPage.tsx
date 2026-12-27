@@ -13,7 +13,7 @@ import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader } fr
 
 export function VenuesPage() {
   const { s, venues, officialContent, prefs, navigate } = useApp();
-  const [selectedId, setSelectedId] = useState<string>(() => venues[0]?.id || '');
+  const [selectedId, setSelectedId] = useState<string>('__campus__');
   const selectedVenue =
     selectedId === '__campus__'
       ? null
@@ -111,9 +111,23 @@ export function VenuesPage() {
             </div>
           </div>
         ) : (
-          <div className="venue-map-info row-center text-sm muted-text venue-map-prompt">
-            <MapPin size={16} aria-hidden="true" />
-            <span>{s.select_venue_prompt}</span>
+          <div className="venue-map-info stack-sm">
+            <div className="venue-map-info-row row-between-wrap">
+              <h3 className="m-0 font-display text-lg">{s.bhu_campus_label}</h3>
+            </div>
+            {directionsUrl ? (
+              <div className="venue-map-actions row-wrap">
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm"
+                >
+                  <Navigation size={14} aria-hidden="true" />
+                  {s.open_in_google_maps}
+                </a>
+              </div>
+            ) : null}
           </div>
         )}
       </section>
