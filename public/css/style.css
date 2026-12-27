@@ -4228,3 +4228,181 @@ img {
     align-items: start;
   }
 }
+
+/* =========================================================================
+   Live Performance Status (Home, Event Detail, Admin)
+   ========================================================================= */
+.perf-live-section {
+  background: var(--surface);
+  border: 1.5px solid var(--fest-rani);
+  border-left: 5px solid var(--fest-rani);
+  border-radius: var(--fest-radius-hero);
+  padding: 16px;
+}
+
+.perf-live-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .perf-live-grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
+.perf-live-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--fest-rani-container);
+  border: 1px solid var(--fest-rani);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.perf-live-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.perf-live-event {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--fest-rani-deep);
+}
+
+.perf-live-team {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.perf-live-venue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.perf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perf-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.perf-row-live {
+  background: var(--fest-rani-container);
+  border-color: var(--fest-rani);
+  border-left: 4px solid var(--fest-rani);
+}
+
+.perf-row-done {
+  opacity: 0.72;
+}
+
+.perf-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.perf-pos {
+  flex: 0 0 auto;
+  min-width: 34px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.perf-row-live .perf-pos {
+  color: var(--fest-rani-deep);
+}
+
+.perf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.perf-badge-upcoming {
+  background: var(--surface-variant);
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+}
+
+.perf-badge-live {
+  background: var(--fest-rani);
+  color: var(--bhu-white);
+  border: 1px solid var(--fest-rani);
+}
+
+.perf-badge-done {
+  background: var(--surface-variant);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.perf-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  animation: perf-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes perf-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perf-live-dot {
+    animation: none;
+  }
+}
+
+.perf-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+

@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bookmark, BookmarkCheck, Calendar, Clock, MapPin, Phone, Search, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
+import { fetchPerformancesByEvent, isSupabaseConfigured } from '../services/api';
+import type { PerformanceItem, PerformanceStatus } from '../types';
 import {
   EVENT_CATEGORIES,
   categorySlug,
@@ -319,6 +321,43 @@ export function EventsPage() {
 export function EventDetailPage({ eventId }: { eventId: string }) {
   const { s, events, venues, prefs, toggleSavedEvent, navigate } = useApp();
   const ev = events.find((e) => e.id === eventId);
+  const [performances, setPerformances] = useState<PerformanceItem[]>([]);
+
+  const loadPerformances = useCallback(async () => {
+    if (!isSupabaseConfigured() || !eventId) return;
+    try {
+      const rows = await fetchPerformancesByEvent(eventId);
+      setPerformances(rows);
+    } catch {
+      // Keep last known lineup on transient network failures
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    setPerformances([]);
+    loadPerformances();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadPerformances();
+      }
+    }, 20_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadPerformances();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [loadPerformances]);
+
+  const statusLabel = (st: PerformanceStatus) => {
+    if (st === 'live') return s.status_live;
+    if (st === 'done') return s.status_done;
+    return s.status_upcoming;
+  };
 
   if (!ev) {
     return (
@@ -418,6 +457,49 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
             </button>
           </div>
         ) : null}
+      </section>
+
+      <section className="fest-card fest-card-pad stack-sm" aria-label={s.live_lineup_heading}>
+        <div className="row-between-wrap">
+          <SectionHeader
+            title={s.live_lineup_heading}
+            count={performances.length > 0 ? String(performances.length) : undefined}
+          />
+          {performances.length > 0 ? (
+            <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+          ) : null}
+        </div>
+        {performances.length === 0 ? (
+          <p className="m-0 text-sm muted-text">{s.live_lineup_empty}</p>
+        ) : (
+          <div className="perf-list">
+            {performances.map((team, idx) => {
+              const rowCls =
+                team.status === 'live'
+                  ? 'perf-row perf-row-live'
+                  : team.status === 'done'
+                    ? 'perf-row perf-row-done'
+                    : 'perf-row';
+              return (
+                <div key={team.id} className={rowCls}>
+                  <div className="perf-row-main">
+                    <span className="perf-pos">#{idx + 1}</span>
+                    <div className="stack-xs flex-1 min-w-0">
+                      <div className="font-bold">{team.universityName}</div>
+                      {team.notes ? <div className="text-xs muted-text">{team.notes}</div> : null}
+                    </div>
+                    <span className={`perf-badge perf-badge-${team.status}`}>
+                      {team.status === 'live' ? (
+                        <span className="perf-live-dot" aria-hidden="true" />
+                      ) : null}
+                      {statusLabel(team.status)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {isCompetitionEvent(ev) ? (

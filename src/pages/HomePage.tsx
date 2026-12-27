@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import {
   BookmarkCheck,
   Building2,
@@ -6,6 +7,7 @@ import {
   Gavel,
   Images,
   Info,
+  MapPin,
   Megaphone,
   Package,
   Phone,
@@ -17,6 +19,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
+import { fetchLivePerformances, isSupabaseConfigured } from '../services/api';
+import type { PerformanceItem } from '../types';
 import {
   safeMailtoHref,
   safeTelHref,
@@ -51,6 +55,40 @@ export function HomePage() {
 
   const liveEmbedUrl = youtubeLiveEmbedUrl(youtubeLiveUrl);
   const liveWatchUrl = youtubeWatchUrl(youtubeLiveUrl);
+
+  const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
+
+  const loadLiveNow = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const rows = await fetchLivePerformances();
+      setLivePerformances(rows);
+    } catch {
+      // Keep last known live items on transient failures
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLiveNow();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadLiveNow();
+      }
+    }, 20_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadLiveNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [loadLiveNow]);
+
+  const eventMap = new Map(events.map((ev) => [ev.id, ev]));
+  const venueMap = new Map(venues.map((v) => [v.id, v]));
 
   // 12-colour Quick Access grid (Official Messages tile intentionally excluded per user preference; Messages section & /messages route remain)
   const quickAccessItems = [
@@ -215,6 +253,52 @@ export function HomePage() {
             />
           </div>
           <p className="home-live-hint">{s.live_stream_hint}</p>
+        </section>
+      ) : null}
+
+      {/* 0b. Live "Performing now" section — hidden when nothing is live */}
+      {livePerformances.length > 0 ? (
+        <section className="home-section perf-live-section stack-sm" aria-label={s.live_now_heading}>
+          <div className="row-between-wrap">
+            <h2 className="section-title row-center">
+              <span className="perf-badge perf-badge-live">
+                <span className="perf-live-dot" aria-hidden="true" />
+                {s.live_now_heading}
+              </span>
+            </h2>
+            <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+          </div>
+          <div className="perf-live-grid">
+            {livePerformances.map((item) => {
+              const ev = eventMap.get(item.eventId);
+              const eventTitle = ev
+                ? prefs.lang === 'hi' && ev.hindiName
+                  ? ev.hindiName
+                  : ev.title
+                : item.eventId;
+              const resolvedVenueId = item.venueId || ev?.venueId || '';
+              const venueName = (resolvedVenueId && venueMap.get(resolvedVenueId)?.name) || s.live_venue_tba;
+              const href = `/events/${encodeURIComponent(item.eventId)}`;
+              return (
+                <a
+                  key={item.id}
+                  href={href}
+                  className="perf-live-card"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(href);
+                  }}
+                >
+                  <div className="perf-live-event">{eventTitle}</div>
+                  <div className="perf-live-team">{item.universityName}</div>
+                  <div className="perf-live-venue">
+                    <MapPin size={14} aria-hidden="true" />
+                    <span>{venueName}</span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
         </section>
       ) : null}
 

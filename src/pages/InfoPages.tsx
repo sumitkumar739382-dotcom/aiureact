@@ -51,7 +51,7 @@ export function MessagesPage() {
               </div>
               <div className="stack-xs">
                 {shown.map((p, i) => (
-                  <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
+                  <p key={i} className="m-0 text-sm leading-relaxed">
                     {p}
                   </p>
                 ))}

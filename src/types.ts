@@ -57,12 +57,29 @@ export interface FestivalEvent {
   coordinatorPhone: string;
 }
 
+export type PerformanceStatus = 'upcoming' | 'live' | 'done';
+
+export interface PerformanceItem {
+  id: string;
+  eventId: string;
+  contingentId: string | null;
+  universityName: string;
+  position: number;
+  day: number | null;
+  venueId: string | null;
+  startTime: string;
+  endTime: string;
+  status: PerformanceStatus;
+  notes: string;
+  updatedAt: string;
+}
+
 export interface PerformerEntry {
   id?: string;
   order: number;
   name: string;
   university: string;
-  status: 'upcoming' | 'live' | 'done';
+  status: PerformanceStatus;
 }
 
 export interface Notice {

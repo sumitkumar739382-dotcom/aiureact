@@ -16,6 +16,8 @@ import type {
   LostFoundItem,
   Notice,
   OfficialContent,
+  PerformanceItem,
+  PerformanceStatus,
   StaffProfile,
   StaffRole,
   Venue,
@@ -218,6 +220,11 @@ export function translateSupabaseError(
       return lang === 'hi'
         ? 'सिस्टम में केवल एक सक्रिय वॉलंटियर खाता अनुमत है।'
         : 'Only one volunteer account is allowed in the system.';
+    }
+    if (msg.includes('performances_event_id_contingent_id')) {
+      return lang === 'hi'
+        ? 'यह टीम पहले से इस प्रतियोगिता में जुड़ी हुई है।'
+        : 'This team is already added to this event.';
     }
     if (includeDetailsForStaff) {
       return lang === 'hi'
@@ -1397,4 +1404,144 @@ export async function adminFetchAuditLog(accessToken: string): Promise<AuditLogR
     details: (r.details as Record<string, unknown>) || {},
     createdAt: String(r.created_at || ''),
   }));
+}
+
+// =========================================================================
+// Live Performance Status (public.performances & RPCs)
+// =========================================================================
+function mapPerformanceRow(row: Record<string, unknown>): PerformanceItem {
+  const rawStatus = String(row.status || 'upcoming');
+  const status: PerformanceStatus =
+    rawStatus === 'live' || rawStatus === 'done' ? rawStatus : 'upcoming';
+  return {
+    id: String(row.id || ''),
+    eventId: String(row.event_id || ''),
+    contingentId: row.contingent_id ? String(row.contingent_id) : null,
+    universityName: String(row.university_name || ''),
+    position: Number(row.position ?? 1),
+    day: row.day != null ? Number(row.day) : null,
+    venueId: row.venue_id ? String(row.venue_id) : null,
+    startTime: row.start_time ? formatTimeFromPg(row.start_time) : '',
+    endTime: row.end_time ? formatTimeFromPg(row.end_time) : '',
+    status,
+    notes: row.notes ? String(row.notes) : '',
+    updatedAt: row.updated_at ? String(row.updated_at) : '',
+  };
+}
+
+export async function fetchPerformancesByEvent(eventId: string): Promise<PerformanceItem[]> {
+  if (!isSupabaseConfigured() || !eventId) return [];
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    `/rest/v1/performances?event_id=eq.${encodeURIComponent(eventId)}&select=id,event_id,contingent_id,university_name,position,day,venue_id,start_time,end_time,status,notes,updated_at&order=position.asc,id.asc`,
+  );
+  return (rows || []).map(mapPerformanceRow);
+}
+
+export async function fetchLivePerformances(): Promise<PerformanceItem[]> {
+  if (!isSupabaseConfigured()) return [];
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/performances?status=eq.live&select=id,event_id,contingent_id,university_name,position,day,venue_id,start_time,end_time,status,notes,updated_at&order=updated_at.desc',
+  );
+  return (rows || []).map(mapPerformanceRow);
+}
+
+export async function adminCreatePerformance(
+  accessToken: string,
+  payload: {
+    eventId: string;
+    universityName: string;
+    contingentId?: string | null;
+    position: number;
+    day?: number | null;
+    venueId?: string | null;
+    notes?: string;
+  },
+): Promise<void> {
+  await supabaseFetch('/rest/v1/performances', {
+    method: 'POST',
+    accessToken,
+    body: {
+      event_id: payload.eventId,
+      university_name: payload.universityName.trim().slice(0, 160),
+      contingent_id: payload.contingentId || null,
+      position: Math.max(1, Number(payload.position || 1)),
+      day: payload.day != null && payload.day > 0 ? payload.day : null,
+      venue_id: payload.venueId || null,
+      notes: payload.notes?.trim().slice(0, 240) || null,
+      status: 'upcoming',
+    },
+  });
+}
+
+export async function adminUpdatePerformance(
+  accessToken: string,
+  id: string,
+  payload: {
+    universityName: string;
+    contingentId?: string | null;
+    day?: number | null;
+    venueId?: string | null;
+    notes?: string;
+  },
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/performances?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    accessToken,
+    body: {
+      university_name: payload.universityName.trim().slice(0, 160),
+      contingent_id: payload.contingentId || null,
+      day: payload.day != null && payload.day > 0 ? payload.day : null,
+      venue_id: payload.venueId || null,
+      notes: payload.notes?.trim().slice(0, 240) || null,
+    },
+  });
+}
+
+export async function adminDeletePerformance(accessToken: string, id: string): Promise<void> {
+  await supabaseFetch(`/rest/v1/performances?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export async function adminSetTeamStatus(
+  accessToken: string,
+  performanceId: string,
+  status: PerformanceStatus,
+): Promise<void> {
+  await supabaseFetch('/rest/v1/rpc/set_team_status', {
+    method: 'POST',
+    accessToken,
+    body: {
+      p_performance_id: performanceId,
+      p_new_status: status,
+    },
+  });
+}
+
+export async function adminStartNextTeam(
+  accessToken: string,
+  eventId: string,
+): Promise<string | null> {
+  const nextId = await supabaseFetch<string | null>('/rest/v1/rpc/start_next_team', {
+    method: 'POST',
+    accessToken,
+    body: { p_event_id: eventId },
+  });
+  return nextId ? String(nextId) : null;
+}
+
+export async function adminReorderPerformances(
+  accessToken: string,
+  eventId: string,
+  orderedIds: string[],
+): Promise<void> {
+  await supabaseFetch('/rest/v1/rpc/reorder_performances', {
+    method: 'POST',
+    accessToken,
+    body: {
+      p_event_id: eventId,
+      p_ids: orderedIds,
+    },
+  });
 }

@@ -53,9 +53,11 @@ import {
   safeTelHref,
   youtubeWatchUrl,
 } from '../utils/helpers';
+import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
 import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
 
 const TAB_LABELS: Record<string, string> = {
+  live_status: 'Live Status',
   notices: 'Notices',
   events: 'Events',
   venues: 'Venues',
@@ -690,12 +692,17 @@ export function AdminPage() {
             className={activeTab === tab ? 'chip active' : 'chip'}
             onClick={() => setActiveTab(tab)}
           >
-            {TAB_LABELS[tab] || tab}
+            {tab === 'live_status' ? s.live_status_tab : TAB_LABELS[tab] || tab}
           </button>
         ))}
       </div>
 
       {loadingTab ? <p className="text-sm muted-text m-0">Loading…</p> : null}
+
+      {/* LIVE STATUS TAB (super_admin and tech_volunteer only) */}
+      {activeTab === 'live_status' && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
+        <AdminLiveStatusTab />
+      ) : null}
 
       {/* NOTICES TAB */}
       {activeTab === 'notices' && RoleGuard.canPostNotices(staff.role, staff.disabled) ? (
