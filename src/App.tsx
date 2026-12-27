@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
 import { AccommodationPage } from './pages/AccommodationPage';
-import { AdminPage } from './pages/AdminPage';
 import { EventDetailPage, EventsPage } from './pages/EventsPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { HelpPage } from './pages/HelpPage';
@@ -19,6 +18,10 @@ import { LostFoundPage } from './pages/LostFoundPage';
 import { NoticeDetailPage, NoticesPage } from './pages/NoticesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { VenueDetailPage, VenuesPage } from './pages/VenuesPage';
+
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
 
 const SITE_ORIGIN = 'https://youthfestbhu.vercel.app';
 
@@ -123,19 +126,17 @@ function RouteView() {
       desc = 'Manage your saved schedule, language preference, contingent selection, and offline app installation.';
     } else if (seg0 === 'privacy') {
       title = `${s.privacy_policy_title} — ${base}`;
-      desc = 'Privacy notice for Kashi Yuva Mahotsav 2027.';
+      desc =
+        'Privacy notice explaining browser storage, Lost & Found report privacy, staff sessions, and data rights for Kashi Yuva Mahotsav 2027.';
     } else if (seg0 === 'admin' || seg0 === 'staff-login') {
       title = `${s.tile_admin} — ${base}`;
-      desc = 'Authorised staff portal for Kashi Yuva Mahotsav 2027.';
+      desc = 'Authorised staff portal for managing Kashi Yuva Mahotsav 2027 notices, events, venues, gallery photos, and live status.';
     } else if (!isKnownRoute) {
       title = `Page Not Found — ${base}`;
+      desc = 'The requested page could not be found on the Kashi Yuva Mahotsav 2027 official guide website.';
     }
 
-    const origin =
-      typeof window !== 'undefined' && window.location.origin.startsWith('http')
-        ? window.location.origin
-        : SITE_ORIGIN;
-    const canonicalUrl = `${origin}${route.path === '/' ? '/' : route.path}`;
+    const canonicalUrl = `${SITE_ORIGIN}${route.path === '/' ? '/' : route.path}`;
 
     document.title = title;
     setCanonical(canonicalUrl);
@@ -162,7 +163,19 @@ function RouteView() {
   if (seg0 === 'about') return <AboutPage />;
   if (seg0 === 'settings') return <SettingsPage />;
   if (seg0 === 'privacy') return <PrivacyPage />;
-  if (seg0 === 'admin' || seg0 === 'staff-login') return <AdminPage />;
+  if (seg0 === 'admin' || seg0 === 'staff-login') {
+    return (
+      <Suspense
+        fallback={
+          <div className="fest-card fest-card-pad text-sm muted-text" role="status" aria-live="polite">
+            Loading…
+          </div>
+        }
+      >
+        <AdminPage />
+      </Suspense>
+    );
+  }
 
   return (
     <section className="fest-card fest-card-pad empty-state stack-md">

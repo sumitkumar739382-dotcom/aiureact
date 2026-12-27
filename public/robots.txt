@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /staff-login
 
 Sitemap: https://youthfestbhu.vercel.app/sitemap.xml
 

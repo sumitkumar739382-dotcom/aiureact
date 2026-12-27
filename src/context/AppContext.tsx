@@ -66,9 +66,17 @@ interface BeforeInstallPromptEvent extends Event {
 const PREFS_KEY = 'kym_2027_prefs';
 const LOCKOUT_KEY = 'kym_2027_login_lockout';
 
+function safeDecodeSegment(seg: string): string {
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    return seg;
+  }
+}
+
 function parseRoute(pathname: string): ParsedRoute {
   const path = normalizePath(pathname);
-  const parts = path === '/' ? [] : path.slice(1).split('/').map(decodeURIComponent);
+  const parts = path === '/' ? [] : path.slice(1).split('/').map(safeDecodeSegment);
   return { path, parts };
 }
 
@@ -81,8 +89,12 @@ function readPrefs(): UserPrefs {
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     return {
       lang: parsed.lang === 'hi' ? 'hi' : 'en',
-      savedEventIds: Array.isArray(parsed.savedEventIds) ? parsed.savedEventIds : [],
-      readNoticeIds: Array.isArray(parsed.readNoticeIds) ? parsed.readNoticeIds : [],
+      savedEventIds: Array.isArray(parsed.savedEventIds)
+        ? parsed.savedEventIds.filter((id): id is string => typeof id === 'string')
+        : [],
+      readNoticeIds: Array.isArray(parsed.readNoticeIds)
+        ? parsed.readNoticeIds.filter((id): id is string => typeof id === 'string')
+        : [],
       myContingentId: typeof parsed.myContingentId === 'string' ? parsed.myContingentId : '',
     };
   } catch {

@@ -257,7 +257,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               alt="Kashi Yuva Mahotsav 2027 — Varanasi Skyline"
               className="footer-skyline-img"
               width={1024}
-              height={160}
+              height={191}
+              loading="lazy"
+              decoding="async"
             />
             <div className="footer-inner">
               <nav className="footer-links" aria-label="Footer links">

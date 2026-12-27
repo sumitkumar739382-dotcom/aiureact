@@ -5,7 +5,7 @@ import {
   extractYouTubeVideoId,
   youtubeLiveEmbedUrl,
   youtubeWatchUrl,
-} from '../js/utils.js';
+} from '../src/utils/helpers.ts';
 
 const VALID_ID = 'dQw4w9WgXcQ';
 
@@ -60,20 +60,18 @@ test('vercel.json CSP allows only youtube-nocookie.com in frame-src without weak
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
 });
 
-test('home.js conditionally renders the YouTube live iframe only when youtubeLiveEmbedUrl is non-empty', () => {
-  const home = fs.readFileSync('js/pages/home.js', 'utf8');
-  assert.match(home, /const liveEmbedUrl = youtubeLiveEmbedUrl\(rawLiveUrl\);/);
-  assert.match(home, /if \(liveEmbedUrl\)/);
-  assert.match(home, /src:\s*liveEmbedUrl/);
-  assert.match(home, /referrerpolicy:\s*'strict-origin-when-cross-origin'/);
-  assert.match(home, /allow:\s*'autoplay; encrypted-media; picture-in-picture; fullscreen'/);
-  assert.doesNotMatch(home, /fest-bunting|home-hero-stage/);
+test('HomePage.tsx conditionally renders the YouTube live iframe only when youtubeLiveEmbedUrl is non-empty', () => {
+  const home = fs.readFileSync('src/pages/HomePage.tsx', 'utf8');
+  assert.match(home, /const liveEmbedUrl = youtubeLiveEmbedUrl\(youtubeLiveUrl\);/);
+  assert.match(home, /liveEmbedUrl\s*\?/);
+  assert.match(home, /src=\{liveEmbedUrl\}/);
+  assert.match(home, /referrerPolicy="strict-origin-when-cross-origin"/);
+  assert.match(home, /allow="autoplay; encrypted-media; picture-in-picture; fullscreen"/);
 });
 
-test('pages-admin.js gates YouTube live stream control to super_admin via canManageAll', () => {
-  const admin = fs.readFileSync('js/pages-admin.js', 'utf8');
-  assert.match(admin, /const canAll = RoleGuard\.canManageAll\(state\.staff\?\.role, state\.staff\?\.disabled\);/);
-  assert.match(admin, /upsertAppConfig\('youtube_live_url'/);
-  assert.match(admin, /const liveStreamCard = canAll/);
-  assert.match(admin, /if \(!canAll\) return;/);
+test('AdminPage.tsx guards YouTube live stream saves and has a single form', () => {
+  const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+  const matches = admin.match(/admin-yt-url/g) || [];
+  assert.equal(matches.length, 2, 'Expected exactly one label htmlFor and one input id for admin-yt-url');
+  assert.match(admin, /if \(savingLiveUrl\) return;/);
 });

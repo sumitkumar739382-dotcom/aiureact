@@ -38,38 +38,45 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
   if (window.turnstile) return Promise.resolve(window.turnstile);
   if (turnstileLoadPromise) return turnstileLoadPromise;
   turnstileLoadPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector(
-      'script[src*="challenges.cloudflare.com/turnstile"]',
-    ) as HTMLScriptElement | null;
-    if (existing) {
-      existing.addEventListener('load', () => {
-        if (window.turnstile) resolve(window.turnstile);
-        else {
-          turnstileLoadPromise = null;
-          reject(new Error('Turnstile unavailable'));
-        }
-      });
-      existing.addEventListener('error', () => {
-        turnstileLoadPromise = null;
-        reject(new Error('Turnstile failed to load'));
-      });
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async = true;
-    script.defer = true;
-    script.onload = () => {
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      turnstileLoadPromise = null;
+      reject(new Error('Turnstile load timed out'));
+    }, 15_000);
+    const finishOk = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       if (window.turnstile) resolve(window.turnstile);
       else {
         turnstileLoadPromise = null;
         reject(new Error('Turnstile unavailable'));
       }
     };
-    script.onerror = () => {
+    const finishErr = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       turnstileLoadPromise = null;
       reject(new Error('Turnstile failed to load'));
     };
+
+    const existing = document.querySelector(
+      'script[src*="challenges.cloudflare.com/turnstile"]',
+    ) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', finishOk, { once: true });
+      existing.addEventListener('error', finishErr, { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.onload = finishOk;
+    script.onerror = finishErr;
     document.head.appendChild(script);
   });
   return turnstileLoadPromise;
@@ -175,6 +182,14 @@ export function LostFoundPage() {
       });
     return () => {
       cancelled = true;
+      if (widgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // ignore teardown errors
+        }
+      }
+      widgetIdRef.current = null;
     };
   }, [modalOpen, s.lf_turnstile_unconfigured, s.lf_turnstile_error]);
 
@@ -510,6 +525,7 @@ export function LostFoundPage() {
                 <input
                   id="lf-name"
                   type="text"
+                  autoComplete="name"
                   className="input-field"
                   maxLength={80}
                   placeholder={s.lf_name_placeholder}
@@ -525,6 +541,7 @@ export function LostFoundPage() {
                 <input
                   id="lf-phone"
                   type="tel"
+                  autoComplete="tel"
                   className="input-field"
                   maxLength={24}
                   placeholder={s.lf_phone_placeholder}

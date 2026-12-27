@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { getStrings } from '../js/i18n.js';
+import { formatCategory, formatDay, formatDuration, formatVenueCount, getStrings } from '../src/i18n/strings.ts';
 
-describe('i18n key parity', () => {
+describe('i18n key parity and formatting', () => {
   it('has identical keys and non-empty strings in English and Hindi', () => {
     const en = getStrings('en');
     const hi = getStrings('hi');
@@ -22,5 +22,18 @@ describe('i18n key parity', () => {
   it('uses To be announced wording for missing values in both languages', () => {
     assert.equal(getStrings('en').to_be_announced, 'To be announced');
     assert.equal(getStrings('hi').to_be_announced, 'घोषित किया जाना बाकी');
+  });
+
+  it('formats days, durations, venue counts, and categories in EN and HI', () => {
+    assert.equal(formatDay('en', 1), 'Day 1');
+    assert.equal(formatDay('hi', 1), 'दिन 1');
+    assert.equal(formatDuration('en', 10), '10 mins');
+    assert.equal(formatVenueCount('en', 1), '1 venue');
+    assert.equal(formatVenueCount('en', 5), '5 venues');
+    assert.equal(formatVenueCount('hi', 5), '5 स्थल');
+    assert.equal(formatVenueCount('en', -1), '');
+    assert.equal(formatVenueCount('en', NaN), '');
+    assert.equal(formatCategory('en', 'Music'), 'Music');
+    assert.ok(formatCategory('hi', 'Music').length > 0);
   });
 });

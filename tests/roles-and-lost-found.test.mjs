@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { RoleGuard } from '../js/store.js';
+import { RoleGuard } from '../src/utils/helpers.ts';
 
 describe('RoleGuard permissions', () => {
-  it('grants full control only to super_admin', () => {
+  it('grants full control including live_status only to super_admin', () => {
     assert.equal(RoleGuard.canAccessAdmin('super_admin', false), true);
     assert.equal(RoleGuard.canManageAll('super_admin', false), true);
     assert.equal(RoleGuard.canManageStaff('super_admin', false), true);
@@ -12,11 +12,13 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageNotices('super_admin', false), true);
     assert.equal(RoleGuard.canViewLostFound('super_admin', false), true);
     assert.equal(RoleGuard.canManageLostFound('super_admin', false), true);
+    assert.equal(RoleGuard.canManageLiveStatus('super_admin', false), true);
     assert.equal(RoleGuard.canUploadGallery('super_admin', false), true);
     assert.equal(RoleGuard.canDeleteGallery('super_admin', false), true);
     assert.equal(RoleGuard.canChangeOwnPassword('super_admin', false), true);
     assert.equal(RoleGuard.mustForcePasswordChange('super_admin', true), true);
     assert.deepEqual(RoleGuard.allowedAdminTabs('super_admin', false), [
+      'live_status',
       'notices',
       'events',
       'venues',
@@ -34,6 +36,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageNotices('organiser', false), false);
     assert.equal(RoleGuard.canViewLostFound('organiser', false), true);
     assert.equal(RoleGuard.canManageLostFound('organiser', false), false);
+    assert.equal(RoleGuard.canManageLiveStatus('organiser', false), false);
     assert.equal(RoleGuard.canUploadGallery('organiser', false), false);
     assert.equal(RoleGuard.canDeleteGallery('organiser', false), false);
     assert.equal(RoleGuard.canManageStaff('organiser', false), false);
@@ -42,8 +45,9 @@ describe('RoleGuard permissions', () => {
     assert.deepEqual(RoleGuard.allowedAdminTabs('organiser', false), ['notices', 'lost_found']);
   });
 
-  it('restricts tech_volunteer to uploading gallery photos only', () => {
+  it('allows tech_volunteer to manage live_status and upload gallery photos only', () => {
     assert.equal(RoleGuard.canAccessAdmin('tech_volunteer', false), true);
+    assert.equal(RoleGuard.canManageLiveStatus('tech_volunteer', false), true);
     assert.equal(RoleGuard.canUploadGallery('tech_volunteer', false), true);
     assert.equal(RoleGuard.canDeleteGallery('tech_volunteer', false), false);
     assert.equal(RoleGuard.canPostNotices('tech_volunteer', false), false);
@@ -51,13 +55,14 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageLostFound('tech_volunteer', false), false);
     assert.equal(RoleGuard.canManageStaff('tech_volunteer', false), false);
     assert.equal(RoleGuard.canChangeOwnPassword('tech_volunteer', false), true);
-    assert.deepEqual(RoleGuard.allowedAdminTabs('tech_volunteer', false), ['gallery']);
+    assert.deepEqual(RoleGuard.allowedAdminTabs('tech_volunteer', false), ['live_status', 'gallery']);
   });
 
   it('restricts volunteer to viewing Lost & Found with no forced or self password change', () => {
     assert.equal(RoleGuard.canAccessAdmin('volunteer', false), true);
     assert.equal(RoleGuard.canViewLostFound('volunteer', false), true);
     assert.equal(RoleGuard.canManageLostFound('volunteer', false), false);
+    assert.equal(RoleGuard.canManageLiveStatus('volunteer', false), false);
     assert.equal(RoleGuard.canPostNotices('volunteer', false), false);
     assert.equal(RoleGuard.canUploadGallery('volunteer', false), false);
     assert.equal(RoleGuard.canDeleteGallery('volunteer', false), false);
@@ -75,6 +80,7 @@ describe('RoleGuard permissions', () => {
     for (const role of ['super_admin', 'organiser', 'tech_volunteer', 'volunteer']) {
       assert.equal(RoleGuard.canAccessAdmin(role, true), false, `disabled ${role} should be denied`);
       assert.equal(RoleGuard.canManageStaff(role, true), false);
+      assert.equal(RoleGuard.canManageLiveStatus(role, true), false);
       assert.equal(RoleGuard.canUploadGallery(role, true), false);
       assert.equal(RoleGuard.canViewLostFound(role, true), false);
       assert.deepEqual(RoleGuard.allowedAdminTabs(role, true), []);
@@ -108,12 +114,13 @@ describe('Security policies, CSP, and privacy guarantees', () => {
     assert.match(getSection, /kind=eq\.lost&status=eq\.open/);
   });
 
-  it('public Lost & Found page never renders reporter name or phone and avoids Apps Script', () => {
-    const src = fs.readFileSync('js/pages/lost-found.js', 'utf8');
+  it('public Lost & Found page never renders reporter name/phone and cleans up Turnstile widget', () => {
+    const src = fs.readFileSync('src/pages/LostFoundPage.tsx', 'utf8');
     assert.doesNotMatch(src, /fetchDriveImages|submitLostFound\(|driveUrl/);
     assert.doesNotMatch(src, /it\.reporterName|it\.reporterPhone|it\.contactName|it\.contactPhone/);
     assert.match(src, /fetchPublicLostItems/);
     assert.match(src, /submitLostFoundReport/);
+    assert.match(src, /turnstile\?\.remove|turnstile\.remove/);
   });
 
   it('vercel.json CSP allows Cloudflare Turnstile cleanly', () => {

@@ -362,6 +362,7 @@ export function HomePage() {
                 className="fest-showcase-img"
                 width={1200}
                 height={900}
+                loading="lazy"
                 decoding="async"
               />
               <div className="fest-showcase-overlay">

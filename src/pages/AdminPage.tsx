@@ -33,6 +33,7 @@ import {
   deleteGalleryImage,
   isSupabaseConfigured,
   listAdminDrive,
+  readStoredSession,
   signInStaff,
   translateSupabaseError,
   uploadGalleryImage,
@@ -299,8 +300,11 @@ export function AdminPage() {
     setPwSaving(true);
     try {
       await changeOwnStaffPassword(accessToken, newOwnPw);
+      const existing = readStoredSession();
       setStaffSession(
-        { accessToken, userId: staff.id, email: '', lastActivityAt: Date.now() },
+        existing
+          ? { ...existing, accessToken, userId: staff.id, lastActivityAt: Date.now() }
+          : { accessToken, userId: staff.id, email: '', lastActivityAt: Date.now() },
         { ...staff, mustChangePassword: false },
       );
       setNewOwnPw('');
@@ -690,7 +694,7 @@ export function AdminPage() {
               required
             />
           </div>
-          {pwError ? <div className="field-error">{pwError}</div> : null}
+          {pwError ? <div className="field-error" role="alert">{pwError}</div> : null}
           <div className="row-wrap">
             <button type="submit" className="btn btn-primary btn-sm" disabled={pwSaving}>
               Save Password
@@ -779,7 +783,7 @@ export function AdminPage() {
                 </select>
               </div>
             </div>
-            <label className="row-center gap-xs text-sm">
+            <label className="checkbox-row text-sm">
               <input
                 type="checkbox"
                 checked={noticePinned}
@@ -842,6 +846,7 @@ export function AdminPage() {
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
+                      aria-label={`Delete notice ${n.title}`}
                       onClick={() =>
                         setPendingConfirm({
                           message: `Delete notice "${n.title}"? This cannot be undone.`,
@@ -928,7 +933,7 @@ export function AdminPage() {
               </div>
               <div className="field-group flex-1">
                 <label htmlFor="ev-cp" className="field-label">Coordinator Phone</label>
-                <input id="ev-cp" className="input-field" value={evCoordPhone} onChange={(e) => setEvCoordPhone(e.target.value)} />
+                <input id="ev-cp" type="tel" autoComplete="tel" className="input-field" value={evCoordPhone} onChange={(e) => setEvCoordPhone(e.target.value)} />
               </div>
             </div>
             <div className="row-wrap">
@@ -986,6 +991,7 @@ export function AdminPage() {
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
+                    aria-label={`Delete event ${ev.title}`}
                     onClick={() =>
                       setPendingConfirm({
                         message: `Delete event "${ev.title}"? This cannot be undone.`,
@@ -1096,12 +1102,16 @@ export function AdminPage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="input-field"
+                aria-describedby="gal-file-hint"
                 onChange={(e) => setGalFile(e.target.files?.[0] || null)}
                 required
               />
+              <span id="gal-file-hint" className="text-xs muted-text">
+                Images are automatically compressed before upload.
+              </span>
             </div>
             {driveUrl ? (
-              <label className="row-center gap-xs text-sm">
+              <label className="checkbox-row text-sm">
                 <input
                   type="checkbox"
                   checked={galUploadToDrive}
@@ -1295,6 +1305,7 @@ export function AdminPage() {
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
+                        aria-label={`Delete Lost & Found report ${it.item || it.description}`}
                         onClick={() =>
                           setPendingConfirm({
                             message: `Delete Lost & Found report "${it.item || it.description}"? This cannot be undone.`,
@@ -1329,6 +1340,7 @@ export function AdminPage() {
             className="fest-card fest-card-pad stack-sm"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (savingLiveUrl) return;
               const trimmed = youtubeLiveInput.trim();
               if (trimmed && !extractYouTubeVideoId(trimmed)) {
                 showToast('Enter a valid YouTube live or video link (youtube.com/live/..., watch?v=..., or youtu.be/...).', 'warning');
@@ -1356,13 +1368,17 @@ export function AdminPage() {
             <p className="text-xs muted-text m-0">
               Paste a YouTube Live or video link to show a live player banner on the home page. Leave empty or click Turn Off to hide it.
             </p>
-            <input
-              type="url"
-              className="input-field"
-              placeholder="https://www.youtube.com/live/VIDEO_ID or https://youtu.be/VIDEO_ID"
-              value={youtubeLiveInput}
-              onChange={(e) => setYoutubeLiveInput(e.target.value)}
-            />
+            <div className="field-group">
+              <label htmlFor="admin-yt-url" className="field-label">YouTube Live URL</label>
+              <input
+                id="admin-yt-url"
+                type="url"
+                className="input-field"
+                placeholder="https://www.youtube.com/live/VIDEO_ID or https://youtu.be/VIDEO_ID"
+                value={youtubeLiveInput}
+                onChange={(e) => setYoutubeLiveInput(e.target.value)}
+              />
+            </div>
             <div className="row-wrap">
               <button type="submit" className="btn btn-primary btn-sm" disabled={savingLiveUrl}>
                 {savingLiveUrl ? 'Saving…' : 'Save Stream Link'}
@@ -1420,13 +1436,17 @@ export function AdminPage() {
             }}
           >
             <SectionHeader title="Google Drive Gallery Feed URL" />
-            <input
-              type="url"
-              className="input-field"
-              placeholder="https://script.google.com/macros/s/.../exec"
-              value={driveUrlInput}
-              onChange={(e) => setDriveUrlInput(e.target.value)}
-            />
+            <div className="field-group">
+              <label htmlFor="admin-drive-url" className="field-label">Apps Script Feed URL</label>
+              <input
+                id="admin-drive-url"
+                type="url"
+                className="input-field"
+                placeholder="https://script.google.com/macros/s/.../exec"
+                value={driveUrlInput}
+                onChange={(e) => setDriveUrlInput(e.target.value)}
+              />
+            </div>
             <button type="submit" className="btn btn-primary btn-sm" disabled={savingDriveUrl}>
               {savingDriveUrl ? 'Saving…' : 'Save Drive URL'}
             </button>
@@ -1464,26 +1484,41 @@ export function AdminPage() {
           >
             <SectionHeader title="Festival Emergency Contacts" />
             <div className="row-wrap">
-              <input
-                className="input-field flex-1"
-                placeholder="Label"
-                value={contactLabel}
-                onChange={(e) => setContactLabel(e.target.value)}
-                required
-              />
-              <input
-                className="input-field flex-1"
-                placeholder="Phone"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                required
-              />
-              <input
-                type="number"
-                className="input-field"
-                value={contactPos}
-                onChange={(e) => setContactPos(Number(e.target.value))}
-              />
+              <div className="field-group flex-1">
+                <label htmlFor="c-label" className="field-label">Label</label>
+                <input
+                  id="c-label"
+                  className="input-field"
+                  placeholder="Label"
+                  value={contactLabel}
+                  onChange={(e) => setContactLabel(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="c-phone" className="field-label">Phone</label>
+                <input
+                  id="c-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  className="input-field"
+                  placeholder="Phone"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="c-pos" className="field-label">Order</label>
+                <input
+                  id="c-pos"
+                  type="number"
+                  className="input-field"
+                  min={1}
+                  value={contactPos}
+                  onChange={(e) => setContactPos(Number(e.target.value))}
+                />
+              </div>
             </div>
             <button type="submit" className="btn btn-primary btn-sm" disabled={savingContact}>
               {savingContact ? 'Saving…' : 'Save Contact'}
@@ -1500,6 +1535,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   className="btn btn-danger btn-sm"
+                  aria-label={`Delete contact ${c.label}`}
                   onClick={() =>
                     setPendingConfirm({
                       message: `Delete contact "${c.label}"? This cannot be undone.`,
@@ -1530,41 +1566,57 @@ export function AdminPage() {
           <form className="fest-card fest-card-pad stack-sm" onSubmit={handleCreateStaff}>
             <SectionHeader title="Create Staff Account" />
             <div className="row-wrap">
-              <input
-                className="input-field flex-1"
-                placeholder="User ID (e.g. org_01)"
-                value={newStaffUserId}
-                onChange={(e) => setNewStaffUserId(e.target.value)}
-                required
-              />
-              <input
-                className="input-field flex-1"
-                placeholder="Display Name"
-                value={newStaffDisplayName}
-                onChange={(e) => setNewStaffDisplayName(e.target.value)}
-                required
-              />
+              <div className="field-group flex-1">
+                <label htmlFor="st-user-id" className="field-label">User ID</label>
+                <input
+                  id="st-user-id"
+                  className="input-field"
+                  placeholder="User ID (e.g. org_01)"
+                  value={newStaffUserId}
+                  onChange={(e) => setNewStaffUserId(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="st-name" className="field-label">Display Name</label>
+                <input
+                  id="st-name"
+                  className="input-field"
+                  placeholder="Display Name"
+                  value={newStaffDisplayName}
+                  onChange={(e) => setNewStaffDisplayName(e.target.value)}
+                  required
+                />
+              </div>
             </div>
             <div className="row-wrap">
-              <input
-                type="password"
-                className="input-field flex-1"
-                autoComplete="new-password"
-                placeholder="Min 8 chars, letters + digits"
-                minLength={8}
-                value={newStaffPassword}
-                onChange={(e) => setNewStaffPassword(e.target.value)}
-                required
-              />
-              <select
-                className="input-field flex-1"
-                value={newStaffRole}
-                onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
-              >
-                {ROLE_OPTIONS.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
+              <div className="field-group flex-1">
+                <label htmlFor="st-pw" className="field-label">Temporary Password</label>
+                <input
+                  id="st-pw"
+                  type="password"
+                  className="input-field"
+                  autoComplete="new-password"
+                  placeholder="Min 8 chars, letters + digits"
+                  minLength={8}
+                  value={newStaffPassword}
+                  onChange={(e) => setNewStaffPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="st-role" className="field-label">Role</label>
+                <select
+                  id="st-role"
+                  className="input-field"
+                  value={newStaffRole}
+                  onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
+                >
+                  {ROLE_OPTIONS.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
             </div>
             <button type="submit" className="btn btn-primary btn-sm" disabled={creatingStaff}>
               {creatingStaff ? 'Creating…' : 'Create Staff'}
@@ -1574,16 +1626,20 @@ export function AdminPage() {
           {resetTargetId ? (
             <form className="fest-card fest-card-pad stack-sm" onSubmit={handleResetPassword}>
               <SectionHeader title="Reset Staff Password" />
-              <input
-                type="password"
-                className="input-field"
-                autoComplete="new-password"
-                placeholder="New password (8+ chars, letters & numbers)"
-                minLength={8}
-                value={resetPwValue}
-                onChange={(e) => setResetPwValue(e.target.value)}
-                required
-              />
+              <div className="field-group">
+                <label htmlFor="st-reset-pw" className="field-label">New Password</label>
+                <input
+                  id="st-reset-pw"
+                  type="password"
+                  className="input-field"
+                  autoComplete="new-password"
+                  placeholder="New password (8+ chars, letters & numbers)"
+                  minLength={8}
+                  value={resetPwValue}
+                  onChange={(e) => setResetPwValue(e.target.value)}
+                  required
+                />
+              </div>
               <div className="row-wrap">
                 <button type="submit" className="btn btn-primary btn-sm" disabled={resettingPw}>
                   {resettingPw ? 'Resetting…' : 'Confirm Reset'}

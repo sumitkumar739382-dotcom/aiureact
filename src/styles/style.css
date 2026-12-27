@@ -113,6 +113,8 @@
   --text: var(--bhu-ink);
   --text-muted: var(--bhu-ink-muted);
   --focus-ring: var(--bhu-indigo);
+  --link-color: var(--primary);
+  --danger: var(--alert-crimson);
 
   /* Type Scale Tokens */
   --font-display: 'Playfair Display', 'Noto Sans Devanagari', Georgia, serif;
@@ -133,10 +135,12 @@
   --radius-lg: 4px;
   --radius-pill: 999px;
 
-  /* Elevation Tokens (flat hairline-led surfaces, shadows reserved for overlays) */
+  /* Elevation Tokens (flat hairline-led surfaces, subtle hover lift, shadows for overlays) */
   --shadow-card: none;
   --shadow-card-hover: none;
   --shadow-dock: none;
+  --shadow-sm: 0 2px 6px rgba(36, 20, 21, 0.08);
+  --shadow-md: 0 6px 18px rgba(36, 20, 21, 0.12);
   --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.28);
   --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.42);
 }
@@ -2419,9 +2423,9 @@ img {
 }
 
 .events-filter-label {
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
@@ -2459,10 +2463,9 @@ img {
   flex: 0 0 auto;
   flex-shrink: 0;
   white-space: nowrap;
-  height: 38px;
-  min-height: 38px;
-  padding: 0 12px;
-  font-size: 13.5px;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: var(--fs-support);
 }
 
 .chip-label-mobile {
@@ -2497,10 +2500,9 @@ img {
   }
 
   .events-filters .events-filter-row .chip {
-    height: 40px;
-    min-height: 40px;
-    padding: 0 14px;
-    font-size: 14px;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: var(--fs-support);
   }
 }
 
@@ -2723,10 +2725,10 @@ img {
 }
 
 .event-time-date {
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--text-muted);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .event-card-body {
@@ -3595,9 +3597,10 @@ img {
   padding: 28px 16px;
 }
 
-.notice-unread {
+.notice-unread,
+.fest-card-unread {
   border-color: var(--secondary);
-  border-width: 2px;
+  border-left-width: 4px;
 }
 
 .privacy-prose {
@@ -3758,9 +3761,9 @@ img {
   border-radius: var(--radius-sm);
   background: var(--alert-crimson);
   color: var(--bhu-white);
-  font-size: 0.72rem;
+  font-size: var(--fs-label);
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   flex-shrink: 0;
 }
@@ -3797,12 +3800,13 @@ img {
 .home-live-link {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
   background: var(--fest-banner-btn-bg);
   border: 1px solid var(--fest-banner-btn-border);
   color: var(--bhu-white);
-  font-size: 0.8rem;
+  font-size: var(--fs-support);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -3831,7 +3835,7 @@ img {
 .home-live-hint {
   margin: 0;
   padding: 8px 16px;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   color: var(--text-muted);
   border-top: 1px solid var(--border);
   background: var(--surface);
@@ -3958,68 +3962,38 @@ img {
   opacity: 0.85;
 }
 
-/* Ghost button & pills used in Consent / Settings / Events / Gallery */
-.btn-ghost {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-muted);
+/* Admin login & password shells */
+.admin-login-shell {
+  max-width: 480px;
+  width: 100%;
+  margin: 12px auto;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background: var(--surface-variant);
-  color: var(--text);
-}
-
-.pill {
+.status-badge-open,
+.status-badge-returned,
+.status-badge-hidden {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
-  font-size: 0.72rem;
+  font-size: var(--fs-label);
   font-weight: 700;
-  line-height: 1.2;
   white-space: nowrap;
 }
 
-.pill-primary {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+.status-badge-open {
+  background: var(--color-info-bg);
+  color: var(--color-info);
 }
 
-.pill-secondary {
+.status-badge-returned {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status-badge-hidden {
   background: var(--surface-variant);
-  color: var(--text);
-}
-
-.pill-saffron-solid {
-  background: var(--bhu-saffron);
-  color: #2b1400;
-}
-
-.pill-alert {
-  background: var(--danger);
-  color: #fff;
-}
-
-.pill-status-open {
-  background: #e6f4ea;
-  color: #166534;
-}
-
-.pill-status-progress {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.pill-status-crowded {
-  background: #ffedd5;
-  color: #9a3412;
-}
-
-.pill-status-closed {
-  background: #fee2e2;
-  color: #991b1b;
+  color: var(--text-muted);
 }
 
 .status-dot {
@@ -4031,11 +4005,6 @@ img {
 }
 
 /* Utility helpers used across React views */
-.row-center {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 .cursor-pointer {
   cursor: pointer;
@@ -4307,7 +4276,7 @@ img {
 }
 
 .perf-live-event {
-  font-size: 12px;
+  font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -4325,7 +4294,7 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-support);
   color: var(--text-muted);
   margin-top: 2px;
 }

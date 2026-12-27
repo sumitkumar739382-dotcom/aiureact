@@ -125,8 +125,15 @@ export function notifyServiceWorkerClearDataCache(): void {
 export function readStoredSession(): StoredSession | null {
   if (memorySession) return memorySession;
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
+    let raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) {
+      const legacyRaw = localStorage.getItem(SESSION_KEY);
+      if (!legacyRaw) return null;
+      // Migrate any legacy localStorage session into sessionStorage and purge it
+      sessionStorage.setItem(SESSION_KEY, legacyRaw);
+      localStorage.removeItem(SESSION_KEY);
+      raw = legacyRaw;
+    }
     const parsed = JSON.parse(raw) as StoredSession;
     if (!parsed?.accessToken || !parsed?.userId) return null;
     memorySession = parsed;
@@ -774,22 +781,31 @@ export async function refreshStaffToken(refreshToken: string): Promise<StoredSes
   return session;
 }
 
+let refreshInFlight: Promise<string> | null = null;
+
 export async function getValidAccessToken(): Promise<string> {
   const session = readStoredSession();
   if (!session) return '';
   if (session.expiresAt && session.expiresAt - 60 * 1000 > Date.now()) {
     return session.accessToken;
   }
-  if (!session.refreshToken) {
+  const refreshToken = session.refreshToken;
+  if (!refreshToken) {
     return session.expiresAt && session.expiresAt <= Date.now() ? '' : session.accessToken;
   }
-  try {
-    const refreshed = await refreshStaffToken(session.refreshToken);
-    return refreshed.accessToken;
-  } catch {
-    clearStoredSession();
-    return '';
-  }
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const refreshed = await refreshStaffToken(refreshToken);
+      return refreshed.accessToken;
+    } catch {
+      clearStoredSession();
+      return '';
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
 }
 
 export async function signOutStaff(accessToken?: string): Promise<void> {
@@ -929,7 +945,11 @@ export async function uploadGalleryImage(
   const token = (await getValidAccessToken().catch(() => '')) || accessToken;
   const safeDay = Math.min(5, Math.max(1, Number(meta.day || 1)));
   const { blob, mimeType, ext } = await compressImageToBlob(file);
-  const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  const randomPart =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const safeName = `${Date.now()}_${randomPart}.${ext}`;
   const storagePath = `day-${safeDay}/${safeName}`;
 
   const uploadRes = await fetchWithTimeout(
@@ -1097,7 +1117,9 @@ export async function createSignedLostFoundUrl(
   );
   const rel = res?.signedURL || res?.signedUrl || '';
   if (!rel) return '';
-  return rel.startsWith('http') ? rel : `${SUPABASE_URL}/storage/v1${rel}`;
+  return rel.startsWith('http')
+    ? rel
+    : `${SUPABASE_URL}/storage/v1${rel.startsWith('/') ? '' : '/'}${rel}`;
 }
 
 // =========================================================================
@@ -1196,7 +1218,18 @@ export async function adminUpdateVenueStatus(
 ): Promise<void> {
   const body: Record<string, unknown> = { live_status: liveStatus };
   if (extra?.coordinatorName !== undefined) body.coordinator_name = extra.coordinatorName.trim() || null;
-  if (extra?.mapsUrl !== undefined) body.maps_url = extra.mapsUrl.trim() || null;
+  if (extra?.mapsUrl !== undefined) {
+    const rawMaps = extra.mapsUrl.trim();
+    if (!rawMaps) {
+      body.maps_url = null;
+    } else {
+      const checked = safeHttpsUrl(rawMaps);
+      if (!checked) {
+        throw new ApiError('Maps URL must be a valid https:// link.', { status: 400 });
+      }
+      body.maps_url = checked;
+    }
+  }
   if (extra?.description !== undefined) body.description = extra.description.trim() || null;
   await supabaseFetch(`/rest/v1/venues?id=eq.${encodeURIComponent(venueId)}`, {
     method: 'PATCH',

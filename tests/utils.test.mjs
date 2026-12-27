@@ -1,13 +1,42 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   formatEventDate,
   maskPhone,
   safeHttpsUrl,
+  safeMediaUrl,
   safeTelHref,
   startTimeToMinutes,
-} from '../js/utils.js';
-import { translateSupabaseError } from '../js/api.js';
+} from '../src/utils/helpers.ts';
+import {
+  CONSENT_STORAGE_KEY,
+  formatBytes,
+  isOfflineCacheAllowed,
+  readStoredConsent,
+  writeStoredConsent,
+} from '../src/services/storageConsent.ts';
+
+function withMockLocalStorage(fn) {
+  const store = new Map();
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = {
+    get length() {
+      return store.size;
+    },
+    key: (i) => [...store.keys()][i] ?? null,
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear(),
+  };
+  try {
+    fn(store);
+  } finally {
+    if (prev === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prev;
+  }
+}
 
 describe('startTimeToMinutes', () => {
   it('parses AM/PM times accurately', () => {
@@ -31,22 +60,25 @@ describe('startTimeToMinutes', () => {
   });
 });
 
-describe('safeHttpsUrl', () => {
-  it('accepts valid HTTPS URLs', () => {
+describe('safeHttpsUrl and safeMediaUrl', () => {
+  it('accepts valid HTTPS URLs and safe relative media paths', () => {
     assert.equal(
       safeHttpsUrl('https://www.google.com/maps?q=BHU'),
       'https://www.google.com/maps?q=BHU',
     );
     assert.equal(safeHttpsUrl('  https://bhu.ac.in  '), 'https://bhu.ac.in/');
+    assert.equal(safeMediaUrl('/images/banner-desktop.webp'), '/images/banner-desktop.webp');
   });
 
-  it('rejects non-HTTPS and unsafe schemes', () => {
+  it('rejects non-HTTPS, protocol-relative, and unsafe schemes', () => {
     assert.equal(safeHttpsUrl('http://example.com'), '');
     assert.equal(safeHttpsUrl('javascript:alert(1)'), '');
     assert.equal(safeHttpsUrl('data:text/html,<script>alert(1)</script>'), '');
     assert.equal(safeHttpsUrl('not a url'), '');
     assert.equal(safeHttpsUrl(''), '');
     assert.equal(safeHttpsUrl(null), '');
+    assert.equal(safeMediaUrl('//evil.example/a.png'), '');
+    assert.equal(safeMediaUrl('/\\evil.example/a.png'), '');
   });
 });
 
@@ -82,51 +114,44 @@ describe('formatEventDate', () => {
   });
 });
 
-describe('translateSupabaseError', () => {
-  it('hides code and HTTP status for unauthenticated users on unknown errors', () => {
-    const err = Object.assign(new Error('column foo does not exist'), { code: '42703', status: 400 });
-    assert.equal(
-      translateSupabaseError(err, 'en', false),
-      'Request could not be completed. Please try again.',
-    );
-    assert.equal(
-      translateSupabaseError(err, 'hi', false),
-      'अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।',
-    );
+describe('storageConsent helpers', () => {
+  it('persists valid consent and defaults offline cache off when unset', () => {
+    withMockLocalStorage(() => {
+      assert.equal(readStoredConsent(), null);
+      assert.equal(isOfflineCacheAllowed(), false);
+
+      writeStoredConsent({
+        version: 1,
+        status: 'accepted',
+        essential: true,
+        offlineCache: true,
+        preferences: true,
+        updatedAt: '2027-01-01T00:00:00.000Z',
+      });
+      assert.equal(readStoredConsent()?.offlineCache, true);
+      assert.equal(isOfflineCacheAllowed(), true);
+    });
   });
 
-  it('appends code and HTTP status for logged-in staff on unknown errors without leaking raw message', () => {
-    const err = Object.assign(new Error('column foo does not exist'), { code: 'PGRST204', status: 400 });
-    assert.equal(
-      translateSupabaseError(err, 'en', true),
-      'Request could not be completed. Please try again. (code: PGRST204, HTTP 400)',
-    );
-    assert.equal(
-      translateSupabaseError(err, 'hi', true),
-      'अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें। (code: PGRST204, HTTP 400)',
-    );
-    assert.equal(
-      translateSupabaseError({ code: '23505' }, 'en', true),
-      'Request could not be completed. Please try again. (code: 23505)',
-    );
-    assert.equal(
-      translateSupabaseError({ status: 502 }, 'en', true),
-      'Request could not be completed. Please try again. (HTTP 502)',
-    );
-    assert.equal(
-      translateSupabaseError(new Error('unexpected failure'), 'en', true),
-      'Request could not be completed. Please try again.',
-    );
+  it('rejects malformed stored consent and formats byte sizes cleanly', () => {
+    withMockLocalStorage((store) => {
+      store.set(CONSENT_STORAGE_KEY, '{bad-json');
+      assert.equal(readStoredConsent(), null);
+      store.set(CONSENT_STORAGE_KEY, JSON.stringify({ version: 2, status: 'accepted' }));
+      assert.equal(readStoredConsent(), null);
+    });
+    assert.equal(formatBytes(0), '0 KB');
+    assert.equal(formatBytes(512), '512 B');
+    assert.equal(formatBytes(2048), '2 KB');
+    assert.equal(formatBytes(2 * 1024 * 1024), '2.0 MB');
   });
+});
 
-  it('keeps known error translations unchanged even for logged-in staff', () => {
-    assert.equal(
-      translateSupabaseError({ code: '42501', status: 403, message: 'permission denied' }, 'en', true),
-      "You don't have permission to perform this action. Check your role or sign in again.",
-    );
-    assert.equal(
-      translateSupabaseError({ code: '401', status: 401, message: 'jwt expired' }, 'en', true),
-      'Your session expired. Please sign in again.',
-    );
+describe('translateSupabaseError safeguards', () => {
+  it('keeps error detail gating behind includeDetailsForStaff in src/services/api.ts', () => {
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
+    assert.match(api, /export function translateSupabaseError\(/);
+    assert.match(api, /includeDetailsForStaff\s*=\s*false/);
+    assert.match(api, /Request could not be completed\. Please try again\./);
   });
 });

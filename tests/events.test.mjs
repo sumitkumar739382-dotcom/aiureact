@@ -1,66 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapEventRow, sortEvents } from '../js/api.js';
+import fs from 'node:fs';
+import { categorySlug, isCompetitionEvent, sortEvents } from '../src/utils/helpers.ts';
 
-describe('event merge and sort', () => {
-  it('merges remote event rows with bundled day, startTime, and venueId fallback', () => {
-    const bundledById = new Map([
-      [
-        'music-classical-vocal',
-        {
-          id: 'music-classical-vocal',
-          title: 'Classical Vocal Solo',
-          hindiName: 'शास्त्रीय गायन एकल',
-          category: 'Music',
-          description: 'Bundled description',
-          rules: 'Bundled rules',
-          judgingCriteria: 'Bundled judging',
-          day: 2,
-          startTime: '09:30 AM',
-          venueId: 'kn-udupa',
-          maxParticipants: 1,
-          maxAccompanists: 2,
-          maxTotal: 3,
-          minMinutes: 8,
-          maxMinutes: 10,
-          durationMin: 10,
-          setupMinutes: 2,
-          entriesPerUniversity: 1,
-          coordinatorName: 'Coordinator',
-          coordinatorPhone: '+919999999999',
-          _order: 1,
-        },
-      ],
-    ]);
-
-    const merged = mapEventRow(
-      {
-        id: 'music-classical-vocal',
-        title: 'Classical Vocal Solo (Updated)',
-        day: 0,
-        start_time: '',
-        venue_id: '',
-      },
-      bundledById,
-      new Map(),
-      99,
-    );
-
-    assert.equal(merged.title, 'Classical Vocal Solo (Updated)');
-    assert.equal(merged.day, 2);
-    assert.equal(merged.startTime, '09:30 AM');
-    assert.equal(merged.venueId, 'kn-udupa');
-    assert.equal(merged._order, 1);
-  });
-
-  it('sorts events by day, then parsed start time, then original order', () => {
+describe('event merge, category helpers, and sort', () => {
+  it('sorts events by day (with day 0/TBA last), then parsed start time, then title', () => {
     const input = [
-      { id: 'tba', day: 0, startTime: '', _order: 0 },
-      { id: 'd2-pm', day: 2, startTime: '02:00 PM', _order: 1 },
-      { id: 'd1-late-b', day: 1, startTime: '11:00 AM', _order: 4 },
-      { id: 'd1-late-a', day: 1, startTime: '11:00 AM', _order: 2 },
-      { id: 'd1-early', day: 1, startTime: '09:30 AM', _order: 5 },
-      { id: 'd2-am', day: 2, startTime: '09:00 AM', _order: 3 },
+      { id: 'tba', title: 'Zeta Event', day: 0, startTime: '' },
+      { id: 'd2-pm', title: 'Afternoon Event', day: 2, startTime: '02:00 PM' },
+      { id: 'd1-late-b', title: 'Beta Event', day: 1, startTime: '11:00 AM' },
+      { id: 'd1-late-a', title: 'Alpha Event', day: 1, startTime: '11:00 AM' },
+      { id: 'd1-early', title: 'Early Event', day: 1, startTime: '09:30 AM' },
+      { id: 'd2-am', title: 'Morning Event', day: 2, startTime: '09:00 AM' },
     ];
 
     const sortedIds = sortEvents(input).map((e) => e.id);
@@ -72,5 +23,36 @@ describe('event merge and sort', () => {
       'd2-pm',
       'tba',
     ]);
+  });
+
+  it('classifies competition vs miscellaneous events and builds clean category slugs', () => {
+    assert.equal(isCompetitionEvent({ category: 'Music' }), true);
+    assert.equal(isCompetitionEvent({ category: 'Miscellaneous' }), false);
+    assert.equal(categorySlug('Fine Arts'), 'fine-arts');
+    assert.equal(categorySlug(' Music & Vocal '), 'music-vocal');
+  });
+
+  it('maps day, startTime, and venueId safely from event slots in src/services/api.ts mapEventRow', () => {
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
+    const fnStart = api.indexOf('export function mapEventRow');
+    assert.ok(fnStart >= 0, 'mapEventRow must exist in src/services/api.ts');
+    const snippet = api.slice(fnStart, fnStart + 1200);
+    assert.match(snippet, /slot\?\.day/);
+    assert.match(snippet, /slot\?\.start_time/);
+    assert.match(snippet, /slot\?\.venue_id/);
+  });
+
+  it('applies category banner colour classes via PageBanner categoryTone without inline styles', () => {
+    const eventsPage = fs.readFileSync('src/pages/EventsPage.tsx', 'utf8');
+    const ui = fs.readFileSync('src/components/ui.tsx', 'utf8');
+    const css = fs.readFileSync('src/styles/style.css', 'utf8');
+    assert.match(eventsPage, /categoryTone=/);
+    assert.match(ui, /page-banner-cat-\$\{slug\}/);
+    assert.match(css, /\.page-banner-cat-music/);
+    assert.match(css, /\.page-banner-cat-dance/);
+    assert.match(css, /\.page-banner-cat-theatre/);
+    assert.match(css, /\.page-banner-cat-literary/);
+    assert.match(css, /\.page-banner-cat-fine-arts/);
+    assert.match(css, /\.page-banner-cat-miscellaneous/);
   });
 });

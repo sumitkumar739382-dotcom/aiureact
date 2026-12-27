@@ -1,64 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { el } from '../js/utils.js';
+import { isStrongStaffPassword } from '../src/utils/helpers.ts';
 
-function createMockDom() {
-  const makeNode = (tag) => ({
-    tagName: tag.toUpperCase(),
-    attrs: {},
-    className: '',
-    textContent: '',
-    dataset: {},
-    children: [],
-    listeners: {},
-    setAttribute(k, v) {
-      this.attrs[k] = String(v);
-    },
-    addEventListener(k, fn) {
-      this.listeners[k] = fn;
-    },
-    appendChild(child) {
-      this.children.push(child);
-      return child;
-    },
-  });
-
-  const prev = globalThis.document;
-  const prevNode = globalThis.Node;
-  globalThis.Node = class Node {};
-  globalThis.document = {
-    createElement: makeNode,
-    createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
-  };
-  return () => {
-    if (prev === undefined) delete globalThis.document;
-    else globalThis.document = prev;
-    if (prevNode === undefined) delete globalThis.Node;
-    else globalThis.Node = prevNode;
-  };
-}
-
-describe('Launch audit hardening', () => {
-  it('el() maps htmlFor, tabIndex, maxLength, and minLength to valid HTML attributes', () => {
-    const restore = createMockDom();
-    try {
-      const label = el('label', { htmlFor: 'lf-item' }, 'Item');
-      assert.equal(label.attrs.for, 'lf-item');
-      assert.equal(label.attrs.htmlFor, undefined);
-
-      const input = el('input', { id: 'lf-item', tabIndex: 0, minLength: 2, maxLength: 80 });
-      assert.equal(input.attrs.tabindex, '0');
-      assert.equal(input.attrs.minlength, '2');
-      assert.equal(input.attrs.maxlength, '80');
-      assert.equal(input.attrs.tabIndex, undefined);
-      assert.equal(input.attrs.minLength, undefined);
-      assert.equal(input.attrs.maxLength, undefined);
-    } finally {
-      restore();
-    }
-  });
-
+describe('Launch audit hardening (React/TypeScript app)', () => {
   it('migration 0012 hardens default privileges, adds atomic rate-limit RPC, and auto-stamps updates', () => {
     const sql = fs.readFileSync('supabase/migrations/0012_audit_hardening.sql', 'utf8');
     assert.match(sql, /alter default privileges in schema public revoke select on tables from anon/i);
@@ -70,12 +15,22 @@ describe('Launch audit hardening', () => {
     assert.match(sql, /create trigger trg_touch_lost_found_updated/i);
   });
 
-  it('setup_all.sql includes migrations 0010_security_grants, 0011, and 0012', () => {
+  it('setup_all.sql includes migrations 0010_security_grants, 0011, 0012, and 0013', () => {
     const setup = fs.readFileSync('supabase/setup_all.sql', 'utf8');
     assert.match(setup, /revoke select on table public\.audit_log from anon/i);
     assert.match(setup, /staff_single_volunteer/i);
     assert.match(setup, /lost_found_items/i);
     assert.match(setup, /check_lost_found_rate_limit/i);
+    assert.match(setup, /0013_password_min_8\.sql/);
+  });
+
+  it('migration 0014 restricts live performance writes and RPCs to super_admin and tech_volunteer', () => {
+    const sql = fs.readFileSync('supabase/migrations/0014_live_performance_status.sql', 'utf8');
+    assert.match(sql, /tech_volunteer/i);
+    assert.match(sql, /super_admin/i);
+    assert.match(sql, /set_team_status/i);
+    assert.match(sql, /start_next_team/i);
+    assert.match(sql, /reorder_performances/i);
   });
 
   it('Edge Function enforces Content-Length cap, nosniff, safe storage paths, atomic RPC, and isolated GET/POST rate limits', () => {
@@ -90,63 +45,87 @@ describe('Launch audit hardening', () => {
     assert.match(fn, /get\|\$\{getIp\}\|\$\{getSalt\}/);
   });
 
-  it('vercel.json includes Strict-Transport-Security', () => {
+  it('vercel.json includes HSTS and strict CSP without unsafe-inline or unsafe-eval', () => {
     const cfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
-    const hsts = cfg.headers[0].headers.find((h) => h.key === 'Strict-Transport-Security')?.value || '';
+    const headers = cfg.headers[0].headers;
+    const hsts = headers.find((h) => h.key === 'Strict-Transport-Security')?.value || '';
+    const csp = headers.find((h) => h.key === 'Content-Security-Policy')?.value || '';
     assert.match(hsts, /max-age=31536000/);
     assert.match(hsts, /includeSubDomains/);
+    assert.match(csp, /object-src 'none'/);
+    assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
   });
 
-  it('privacy.html has no placeholder text and reflects Supabase/Turnstile storage accurately', () => {
-    const html = fs.readFileSync('privacy.html', 'utf8');
+  it('public/privacy.html and public/robots.txt are properly configured', () => {
+    const html = fs.readFileSync('public/privacy.html', 'utf8');
     assert.doesNotMatch(html, /\[number of days\]/i);
     assert.match(html, /Supabase/);
     assert.match(html, /Turnstile/);
+
+    const robots = fs.readFileSync('public/robots.txt', 'utf8');
+    assert.match(robots, /Disallow:\s*\/admin/);
+    assert.match(robots, /Disallow:\s*\/staff-login/);
+    assert.match(robots, /Sitemap:\s*https:\/\/youthfestbhu\.vercel\.app\/sitemap\.xml/);
   });
 
-  it('seed bootstrap script uses super_admin instead of legacy developer role', () => {
-    const seed = fs.readFileSync('seed/seed_developer_supabase.mjs', 'utf8');
-    assert.match(seed, /super_admin/);
-    assert.doesNotMatch(seed, /['"]developer['"]/);
-  });
-
-  it('js/api.js removes legacy submitLostFound and cleans up orphaned gallery uploads on DB error', () => {
-    const api = fs.readFileSync('js/api.js', 'utf8');
+  it('src/services/api.ts applies session migration, refresh mutex, crypto.randomUUID, slash guard, mapsUrl validation, and orphan cleanup', () => {
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
     assert.doesNotMatch(api, /export\s+async\s+function\s+submitLostFound\s*\(/);
-    assert.match(api, /deleteStorageObject\('gallery',\s*storagePath\)/);
+    assert.match(api, /deleteStorageObject\(token,\s*'gallery',\s*storagePath\)/);
+    assert.match(api, /localStorage\.removeItem\(SESSION_KEY\)/);
+    assert.match(api, /let refreshInFlight:\s*Promise<string>\s*\|\s*null\s*=\s*null/);
+    assert.match(api, /crypto\.randomUUID/);
+    assert.match(api, /rel\.startsWith\('\/'\)\s*\?\s*''\s*:\s*'\/'/);
+    assert.match(api, /const checked = safeHttpsUrl\(rawMaps\)/);
   });
 
-  it('accessibility fixes remove nested buttons, add aria-pressed, and set autocomplete on password reset', () => {
-    const eventsJs = fs.readFileSync('js/pages/events.js', 'utf8');
-    const settingsJs = fs.readFileSync('js/pages/settings.js', 'utf8');
-    const noticesJs = fs.readFileSync('js/pages/notices.js', 'utf8');
-    const adminJs = fs.readFileSync('js/pages-admin.js', 'utf8');
-
-    assert.doesNotMatch(eventsJs, /role:\s*'button'/);
-    assert.doesNotMatch(eventsJs, /cardKeyActivate/);
-    assert.doesNotMatch(settingsJs, /role:\s*'button'/);
-    assert.match(settingsJs, /'aria-pressed'/);
-    assert.match(noticesJs, /'aria-pressed'/);
-    assert.match(adminJs, /autocomplete:\s*'new-password'/);
+  it('uses reusable ConfirmDialog without window.confirm across admin components', () => {
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+    const liveTab = fs.readFileSync('src/components/AdminLiveStatusTab.tsx', 'utf8');
+    assert.match(admin, /import\s*\{\s*ConfirmDialog\s*\}\s*from\s*'\.\.\/components\/ConfirmDialog'/);
+    assert.match(liveTab, /import\s*\{\s*ConfirmDialog\s*\}\s*from\s*'\.\/ConfirmDialog'/);
+    assert.doesNotMatch(admin, /window\.confirm/);
+    assert.doesNotMatch(liveTab, /window\.confirm/);
   });
 
-  it('all service worker precache URLs exist on disk and unused aistudio images are removed', () => {
-    const sw = fs.readFileSync('sw.js', 'utf8');
+  it('keeps zero Add to Calendar / .ics code, lazy-loads AdminPage, and anchors canonical URLs to youthfestbhu.vercel.app', () => {
+    const app = fs.readFileSync('src/App.tsx', 'utf8');
+    assert.match(app, /React\.lazy|lazy\(/);
+    assert.match(app, /https:\/\/youthfestbhu\.vercel\.app/);
+    const srcFiles = [
+      'src/App.tsx',
+      'src/pages/EventsPage.tsx',
+      'src/pages/SettingsPage.tsx',
+      'src/i18n/strings.ts',
+      'src/utils/helpers.ts',
+    ];
+    for (const file of srcFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.doesNotMatch(content, /Add to Calendar|\.ics\b|downloadIcs|buildIcs/i, `${file} should not reference .ics/Add to Calendar`);
+    }
+  });
+
+  it('keeps src/styles/style.css and public/css/style.css byte-for-byte synced', () => {
+    const srcCss = fs.readFileSync('src/styles/style.css');
+    const pubCss = fs.readFileSync('public/css/style.css');
+    assert.equal(Buffer.compare(srcCss, pubCss), 0);
+  });
+
+  it('all service worker precache URLs exist under public/ and cache version is v35', () => {
+    const sw = fs.readFileSync('public/sw.js', 'utf8');
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v35';/);
     const block = sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
-    assert.ok(block, 'PRECACHE_URLS array must exist in sw.js');
+    assert.ok(block, 'PRECACHE_URLS array must exist in public/sw.js');
     const urls = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
     assert.ok(urls.length > 0);
     for (const u of urls) {
       if (u === '/') continue;
-      const diskPath = u.replace(/^\//, '');
-      assert.ok(fs.existsSync(diskPath), `Precache URL missing on disk: ${u}`);
+      const diskPath = u === '/index.html' ? 'index.html' : `public/${u.replace(/^\//, '')}`;
+      assert.ok(fs.existsSync(diskPath), `Precache URL missing on disk: ${diskPath}`);
     }
-    assert.equal(fs.existsSync('public/assets/aistudio/image_b8cec708.png'), false);
-    assert.equal(fs.existsSync('public/assets/aistudio/image_fa01fdfc.png'), false);
   });
 
-  it('enforces 8-character minimum staff passwords, Dean of Students copyright, exclusive committee accordion, and removes My Contingent from settings', async () => {
-    const { isStrongStaffPassword } = await import('../js/utils.js');
+  it('enforces 8-character minimum staff passwords, Dean of Students copyright, and preserves My Contingent in SettingsPage', () => {
     assert.equal(isStrongStaffPassword('Abcd1234'), true);
     assert.equal(isStrongStaffPassword('Abcd1234567890'), true);
     assert.equal(isStrongStaffPassword('Abcd123'), false);
@@ -155,20 +134,27 @@ describe('Launch audit hardening', () => {
     assert.equal(isStrongStaffPassword(''), false);
 
     const mig13 = fs.readFileSync('supabase/migrations/0013_password_min_8.sql', 'utf8');
-    const setup = fs.readFileSync('supabase/setup_all.sql', 'utf8');
     assert.match(mig13, /length\(coalesce\(p_password, ''\)\) < 8/);
     assert.match(mig13, /length\(coalesce\(p_new_password, ''\)\) < 8/);
-    assert.match(setup, /0013_password_min_8\.sql/);
 
-    const appJs = fs.readFileSync('js/app.js', 'utf8');
-    assert.match(appJs, /© 2027 Office of the Dean of Students, Banaras Hindu University/);
+    const layout = fs.readFileSync('src/components/Layout.tsx', 'utf8');
+    assert.match(layout, /© 2027 Office of the Dean of Students, Banaras Hindu University/);
 
-    const infoJs = fs.readFileSync('js/pages/info.js', 'utf8');
-    assert.match(infoJs, /name:\s*'festival-committees'/);
-    assert.match(infoJs, /other\.open\s*=\s*false/);
+    const settings = fs.readFileSync('src/pages/SettingsPage.tsx', 'utf8');
+    assert.match(settings, /contingent_setting/);
+  });
 
-    const settingsJs = fs.readFileSync('js/pages/settings.js', 'utf8');
-    assert.doesNotMatch(settingsJs, /contingent_setting/);
-    assert.doesNotMatch(settingsJs, /setMyContingent/);
+  it('keeps zero inline style props across src/ for strict CSP compliance', () => {
+    const scanDir = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) scanDir(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) {
+          const text = fs.readFileSync(full, 'utf8');
+          assert.doesNotMatch(text, /\bstyle=\{\{/, `Inline style prop found in ${full}`);
+        }
+      }
+    };
+    scanDir('src');
   });
 });
