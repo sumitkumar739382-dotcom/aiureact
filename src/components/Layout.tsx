@@ -192,7 +192,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="main-column">
-          <header id="site-header" className="official-page-header">
+          <header
+            id="site-header"
+            className={isHome ? 'official-page-header official-page-header-home' : 'official-page-header'}
+          >
             {isHome ? (
               <picture className="official-header-picture">
                 <source media="(min-width: 768px)" srcSet="/images/banner-desktop.webp" />
@@ -257,36 +260,38 @@ export function Layout({ children }: { children: React.ReactNode }) {
               height={160}
               loading="lazy"
             />
-            <nav className="footer-links" aria-label="Footer links">
-              <a href="/events" className="text-link">
-                {s.nav_events}
-              </a>
-              <a href="/venues" className="text-link">
-                {s.nav_venues}
-              </a>
-              <a href="/accommodation" className="text-link">
-                {s.tile_accommodation}
-              </a>
-              <a href="/help" className="text-link">
-                {s.nav_help}
-              </a>
-              <a href="/privacy.html" className="text-link">
-                {s.privacy_policy_title}
-              </a>
-              <button
-                type="button"
-                className="btn-link-inline text-link"
-                onClick={() => setConsentModalOpen(true)}
-              >
-                {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
-              </button>
-              <a href="/admin" className="text-link">
-                {staff ? s.tile_admin : s.staff_login_link}
-              </a>
-            </nav>
-            <p className="footer-credit">
-              © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
-            </p>
+            <div className="footer-inner">
+              <nav className="footer-links" aria-label="Footer links">
+                <a href="/events" className="text-link">
+                  {s.nav_events}
+                </a>
+                <a href="/venues" className="text-link">
+                  {s.nav_venues}
+                </a>
+                <a href="/accommodation" className="text-link">
+                  {s.tile_accommodation}
+                </a>
+                <a href="/help" className="text-link">
+                  {s.nav_help}
+                </a>
+                <a href="/privacy.html" className="text-link">
+                  {s.privacy_policy_title}
+                </a>
+                <button
+                  type="button"
+                  className="btn-link-inline text-link"
+                  onClick={() => setConsentModalOpen(true)}
+                >
+                  {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
+                </button>
+                <a href="/admin" className="text-link">
+                  {staff ? s.tile_admin : s.staff_login_link}
+                </a>
+              </nav>
+              <p className="footer-credit">
+                © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
+              </p>
+            </div>
           </footer>
         </div>
       </div>

@@ -139,6 +139,8 @@ export const VENUE_PHOTOS: Record<string, string> = {
 
 export const GALLERY_LOCAL_PHOTOS: Record<string, string> = {
   bhu_hero: '/images/img_bhu_hero_banner.webp',
+  cultural_music: '/images/img_cultural_music_dance.webp',
+  theatre_arts: '/images/img_theatre_literary_arts.webp',
   '/images/venues/venue_swatantrata_bhawan.jpg': '/images/venues/venue_swatantrata_bhawan.jpg',
   '/images/venues/venue_onkar_nath.jpg': '/images/venues/venue_onkar_nath.jpg',
 };

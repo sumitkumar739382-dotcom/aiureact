@@ -13,8 +13,11 @@ import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader } fr
 
 export function VenuesPage() {
   const { s, venues, officialContent, prefs, navigate } = useApp();
-  const [selectedId, setSelectedId] = useState<string>('');
-  const selectedVenue = venues.find((v) => v.id === selectedId) || null;
+  const [selectedId, setSelectedId] = useState<string>(() => venues[0]?.id || '');
+  const selectedVenue =
+    selectedId === '__campus__'
+      ? null
+      : venues.find((v) => v.id === selectedId) || venues[0] || null;
   const directionsUrl = venueDirectionsHref(selectedVenue);
   const travel = officialContent?.howToReach;
   const venueCountLabel =
@@ -44,7 +47,7 @@ export function VenuesPage() {
             type="button"
             className={!selectedVenue ? 'chip active' : 'chip'}
             aria-pressed={!selectedVenue}
-            onClick={() => setSelectedId('')}
+            onClick={() => setSelectedId('__campus__')}
           >
             {s.bhu_campus_label}
           </button>

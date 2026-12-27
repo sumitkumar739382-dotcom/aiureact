@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
 import { AccommodationPage } from './pages/AccommodationPage';
-import { AdminPage } from './pages/AdminPage';
 import { EventDetailPage, EventsPage } from './pages/EventsPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { HelpPage } from './pages/HelpPage';
@@ -18,6 +18,10 @@ import { LostFoundPage } from './pages/LostFoundPage';
 import { NoticeDetailPage, NoticesPage } from './pages/NoticesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { VenueDetailPage, VenuesPage } from './pages/VenuesPage';
+
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
 
 const SITE_ORIGIN = 'https://youthfestbhu.vercel.app';
 
@@ -222,7 +226,17 @@ export default function App() {
   return (
     <AppProvider>
       <Layout>
-        <RouteView />
+        <ErrorBoundary>
+          <Suspense
+            fallback={
+              <section className="fest-card fest-card-pad empty-state" role="status">
+                <p className="muted-text m-0">Loading…</p>
+              </section>
+            }
+          >
+            <RouteView />
+          </Suspense>
+        </ErrorBoundary>
       </Layout>
     </AppProvider>
   );

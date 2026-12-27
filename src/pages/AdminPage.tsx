@@ -127,6 +127,7 @@ export function AdminPage() {
   const [noticePinned, setNoticePinned] = useState(false);
   const [noticeEventId, setNoticeEventId] = useState('');
   const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+  const [savingNotice, setSavingNotice] = useState(false);
 
   // Events form
   const [evId, setEvId] = useState('');
@@ -139,6 +140,7 @@ export function AdminPage() {
   const [evCoordName, setEvCoordName] = useState('');
   const [evCoordPhone, setEvCoordPhone] = useState('');
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [savingEvent, setSavingEvent] = useState(false);
 
   // Gallery upload form & Drive moderation
   const [galFile, setGalFile] = useState<File | null>(null);
@@ -158,6 +160,8 @@ export function AdminPage() {
   const [driveUrlInput, setDriveUrlInput] = useState(driveUrl);
   const [youtubeLiveInput, setYoutubeLiveInput] = useState(youtubeLiveUrl);
   const [savingLiveUrl, setSavingLiveUrl] = useState(false);
+  const [savingDriveUrl, setSavingDriveUrl] = useState(false);
+  const [savingContact, setSavingContact] = useState(false);
 
   useEffect(() => {
     setDriveUrlInput(driveUrl);
@@ -174,6 +178,8 @@ export function AdminPage() {
   const [newStaffRole, setNewStaffRole] = useState<StaffRole>('organiser');
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
   const [resetPwValue, setResetPwValue] = useState('');
+  const [creatingStaff, setCreatingStaff] = useState(false);
+  const [resettingPw, setResettingPw] = useState(false);
 
   const handleErr = useCallback(
     (err: unknown) => {
@@ -425,7 +431,8 @@ export function AdminPage() {
 
   const handleSaveNotice = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!noticeTitle.trim() || !noticeBody.trim()) return;
+    if (!noticeTitle.trim() || !noticeBody.trim() || savingNotice) return;
+    setSavingNotice(true);
     try {
       if (editingNoticeId && canManageNotices) {
         await adminUpdateNotice(accessToken, editingNoticeId, {
@@ -455,12 +462,15 @@ export function AdminPage() {
       await refreshRemoteData();
     } catch (err) {
       handleErr(err);
+    } finally {
+      setSavingNotice(false);
     }
   };
 
   const handleSaveEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!evId.trim() || !evTitle.trim()) return;
+    if (!evId.trim() || !evTitle.trim() || savingEvent) return;
+    setSavingEvent(true);
     try {
       await adminSaveEvent(
         accessToken,
@@ -490,6 +500,8 @@ export function AdminPage() {
       await refreshRemoteData();
     } catch (err) {
       handleErr(err);
+    } finally {
+      setSavingEvent(false);
     }
   };
 
@@ -536,6 +548,7 @@ export function AdminPage() {
 
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingStaff) return;
     if (!isStrongStaffPassword(newStaffPassword)) {
       showToast('Staff password must be 8+ chars with letters and numbers.', 'warning');
       return;
@@ -544,6 +557,7 @@ export function AdminPage() {
       showToast('Only one shared volunteer account is allowed.', 'error');
       return;
     }
+    setCreatingStaff(true);
     try {
       await adminCreateStaffAccount(accessToken, {
         userId: newStaffUserId,
@@ -558,16 +572,19 @@ export function AdminPage() {
       await loadTabData('staff');
     } catch (err) {
       handleErr(err);
+    } finally {
+      setCreatingStaff(false);
     }
   };
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resetTargetId) return;
+    if (!resetTargetId || resettingPw) return;
     if (!isStrongStaffPassword(resetPwValue)) {
       showToast('Password must be 8+ chars with letters and numbers.', 'warning');
       return;
     }
+    setResettingPw(true);
     try {
       await adminResetStaffPassword(accessToken, resetTargetId, resetPwValue);
       setResetTargetId(null);
@@ -576,6 +593,8 @@ export function AdminPage() {
       await loadTabData('staff');
     } catch (err) {
       handleErr(err);
+    } finally {
+      setResettingPw(false);
     }
   };
 
@@ -742,9 +761,9 @@ export function AdminPage() {
               Pin notice to top
             </label>
             <div className="row-wrap">
-              <button type="submit" className="btn btn-primary btn-sm">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingNotice}>
                 <Plus size={14} aria-hidden="true" />
-                {editingNoticeId ? 'Update Notice' : 'Publish Notice'}
+                {savingNotice ? 'Saving…' : editingNoticeId ? 'Update Notice' : 'Publish Notice'}
               </button>
               {editingNoticeId ? (
                 <button
@@ -880,8 +899,8 @@ export function AdminPage() {
               </div>
             </div>
             <div className="row-wrap">
-              <button type="submit" className="btn btn-primary btn-sm">
-                {editingEventId ? 'Update Event' : 'Create Event'}
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingEvent}>
+                {savingEvent ? 'Saving…' : editingEventId ? 'Update Event' : 'Create Event'}
               </button>
               {editingEventId ? (
                 <button
@@ -1330,89 +1349,16 @@ export function AdminPage() {
             className="fest-card fest-card-pad stack-sm"
             onSubmit={async (e) => {
               e.preventDefault();
-              const trimmed = youtubeLiveInput.trim();
-              if (trimmed && !extractYouTubeVideoId(trimmed)) {
-                showToast('Enter a valid YouTube live or video link (youtube.com/live/..., watch?v=..., or youtu.be/...).', 'warning');
-                return;
-              }
-              setSavingLiveUrl(true);
-              try {
-                await adminSaveYouTubeLiveUrl(accessToken, trimmed);
-                setYoutubeLiveUrl(trimmed);
-                showToast(trimmed ? 'YouTube Live stream link saved.' : 'YouTube Live stream turned off.', 'success');
-                await refreshRemoteData();
-              } catch (err) {
-                handleErr(err);
-              } finally {
-                setSavingLiveUrl(false);
-              }
-            }}
-          >
-            <div className="row-between-wrap">
-              <SectionHeader title="Home Page YouTube Live Stream" />
-              <span className={youtubeWatchUrl(youtubeLiveUrl) ? 'pill pill-primary' : 'pill pill-secondary'}>
-                {youtubeWatchUrl(youtubeLiveUrl) ? 'Live on Home' : 'Off'}
-              </span>
-            </div>
-            <p className="text-xs muted-text m-0">
-              Paste a YouTube Live or video link to show a live player banner on the home page. Leave empty or click Turn Off to hide it.
-            </p>
-            <input
-              type="url"
-              className="input-field"
-              placeholder="https://www.youtube.com/live/VIDEO_ID or https://youtu.be/VIDEO_ID"
-              value={youtubeLiveInput}
-              onChange={(e) => setYoutubeLiveInput(e.target.value)}
-            />
-            <div className="row-wrap">
-              <button type="submit" className="btn btn-primary btn-sm" disabled={savingLiveUrl}>
-                {savingLiveUrl ? 'Saving…' : 'Save Stream Link'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                disabled={savingLiveUrl || !youtubeLiveUrl}
-                onClick={async () => {
-                  setSavingLiveUrl(true);
-                  try {
-                    await adminSaveYouTubeLiveUrl(accessToken, '');
-                    setYoutubeLiveUrl('');
-                    setYoutubeLiveInput('');
-                    showToast('YouTube Live stream turned off.', 'success');
-                    await refreshRemoteData();
-                  } catch (err) {
-                    handleErr(err);
-                  } finally {
-                    setSavingLiveUrl(false);
-                  }
-                }}
-              >
-                Turn Off / Clear
-              </button>
-              {youtubeWatchUrl(youtubeLiveUrl) ? (
-                <a
-                  href={youtubeWatchUrl(youtubeLiveUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline btn-sm"
-                >
-                  <ExternalLink size={14} aria-hidden="true" />
-                  Open on YouTube
-                </a>
-              ) : null}
-            </div>
-          </form>
-
-          <form
-            className="fest-card fest-card-pad stack-sm"
-            onSubmit={async (e) => {
-              e.preventDefault();
+              if (savingDriveUrl) return;
+              setSavingDriveUrl(true);
               try {
                 await adminSaveDriveUrl(accessToken, driveUrlInput);
                 showToast('Drive gallery URL saved.', 'success');
                 await refreshRemoteData();
               } catch (err) {
                 handleErr(err);
+              } finally {
+                setSavingDriveUrl(false);
               }
             }}
           >
@@ -1424,8 +1370,8 @@ export function AdminPage() {
               value={driveUrlInput}
               onChange={(e) => setDriveUrlInput(e.target.value)}
             />
-            <button type="submit" className="btn btn-primary btn-sm">
-              Save Drive URL
+            <button type="submit" className="btn btn-primary btn-sm" disabled={savingDriveUrl}>
+              {savingDriveUrl ? 'Saving…' : 'Save Drive URL'}
             </button>
           </form>
 
@@ -1433,6 +1379,8 @@ export function AdminPage() {
             className="fest-card fest-card-pad stack-sm"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (savingContact) return;
+              setSavingContact(true);
               try {
                 await adminSaveContact(
                   accessToken,
@@ -1452,6 +1400,8 @@ export function AdminPage() {
                 await refreshRemoteData();
               } catch (err) {
                 handleErr(err);
+              } finally {
+                setSavingContact(false);
               }
             }}
           >
@@ -1478,8 +1428,8 @@ export function AdminPage() {
                 onChange={(e) => setContactPos(Number(e.target.value))}
               />
             </div>
-            <button type="submit" className="btn btn-primary btn-sm">
-              Save Contact
+            <button type="submit" className="btn btn-primary btn-sm" disabled={savingContact}>
+              {savingContact ? 'Saving…' : 'Save Contact'}
             </button>
           </form>
 
@@ -1553,8 +1503,8 @@ export function AdminPage() {
                 ))}
               </select>
             </div>
-            <button type="submit" className="btn btn-primary btn-sm">
-              Create Staff
+            <button type="submit" className="btn btn-primary btn-sm" disabled={creatingStaff}>
+              {creatingStaff ? 'Creating…' : 'Create Staff'}
             </button>
           </form>
 
@@ -1572,8 +1522,8 @@ export function AdminPage() {
                 required
               />
               <div className="row-wrap">
-                <button type="submit" className="btn btn-primary btn-sm">
-                  Confirm Reset
+                <button type="submit" className="btn btn-primary btn-sm" disabled={resettingPw}>
+                  {resettingPw ? 'Resetting…' : 'Confirm Reset'}
                 </button>
                 <button
                   type="button"
@@ -1609,27 +1559,6 @@ export function AdminPage() {
                     <td>{row.disabled ? 'Disabled' : 'Active'}</td>
                     <td>
                       <div className="row-wrap">
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          disabled={row.id === staff.id}
-                          onClick={async () => {
-                            try {
-                              await adminUpdateStaffAccount(accessToken, row.id, {
-                                disabled: !row.disabled,
-                              });
-                              showToast(
-                                row.disabled ? 'Account enabled.' : 'Account disabled.',
-                                'success',
-                              );
-                              await loadTabData('staff');
-                            } catch (err) {
-                              handleErr(err);
-                            }
-                          }}
-                        >
-                          {row.disabled ? 'Enable' : 'Disable'}
-                        </button>
                         <button
                           type="button"
                           className="btn btn-outline btn-sm"

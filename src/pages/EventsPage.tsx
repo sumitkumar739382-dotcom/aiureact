@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Bookmark, BookmarkCheck, Calendar, Clock, MapPin, Phone, Search, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
@@ -11,6 +12,33 @@ import {
   safeTelHref,
 } from '../utils/helpers';
 import { CategoryBadge, CategoryIcon, InfoLine, PageBanner, SectionHeader } from '../components/ui';
+
+const SHORT_DAY_LABELS_EN: Record<number, string> = {
+  1: '6 Jan',
+  2: '7 Jan',
+  3: '8 Jan',
+  4: '9 Jan',
+  5: '10 Jan',
+};
+
+const SHORT_DAY_LABELS_HI: Record<number, string> = {
+  1: '6 जन',
+  2: '7 जन',
+  3: '8 जन',
+  4: '9 जन',
+  5: '10 जन',
+};
+
+function scrollActiveChipHorizontally(row: HTMLDivElement | null, chip?: HTMLButtonElement | null) {
+  if (!row || row.scrollWidth <= row.clientWidth) return;
+  const target = chip ?? row.querySelector<HTMLButtonElement>('.chip.active');
+  if (!target) return;
+  const rowRect = row.getBoundingClientRect();
+  const chipRect = target.getBoundingClientRect();
+  const desiredLeft =
+    row.scrollLeft + (chipRect.left - rowRect.left) - (rowRect.width - chipRect.width) / 2;
+  row.scrollTo({ left: Math.max(0, desiredLeft), behavior: 'smooth' });
+}
 
 function splitEventTime(startTime: string | null | undefined, tba: string): { main: string; period: string } {
   const raw = String(startTime || '').trim();
@@ -33,6 +61,16 @@ export function EventsPage() {
     ),
   );
   const categories = ['All', ...EVENT_CATEGORIES, ...extraCategories];
+  const dayRowRef = useRef<HTMLDivElement | null>(null);
+  const catRowRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    scrollActiveChipHorizontally(dayRowRef.current);
+  }, [filters.eventDay]);
+
+  useEffect(() => {
+    scrollActiveChipHorizontally(catRowRef.current);
+  }, [filters.eventCategory, filters.eventSavedOnly]);
 
   const q = filters.eventSearch.trim().toLowerCase();
   const filtered = events.filter((ev) => {
@@ -81,67 +119,107 @@ export function EventsPage() {
           />
         </div>
 
-        <div className="chip-row" role="group" aria-label={s.all_days}>
-          <button
-            type="button"
-            className={filters.eventDay === 0 ? 'chip active' : 'chip'}
-            aria-pressed={filters.eventDay === 0}
-            onClick={() => setFilters((f) => ({ ...f, eventDay: 0 }))}
-          >
-            {s.all_days}
-          </button>
-          {[1, 2, 3, 4, 5].map((day) => {
-            const active = filters.eventDay === day;
-            const dateLabel = formatEventDate(day, prefs.lang);
-            const chipLabel = `${formatDay(prefs.lang, day)}${dateLabel ? ` · ${dateLabel}` : ''}`;
-            return (
-              <button
-                key={day}
-                type="button"
-                className={active ? 'chip active' : 'chip'}
-                aria-pressed={active}
-                onClick={() => setFilters((f) => ({ ...f, eventDay: day }))}
-              >
-                {chipLabel}
-              </button>
-            );
-          })}
+        <div className="events-filter-group">
+          <span className="events-filter-label" aria-hidden="true">
+            {prefs.lang === 'hi' ? 'दिन' : 'Day'}
+          </span>
+          <div ref={dayRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_days}>
+            <button
+              type="button"
+              className={filters.eventDay === 0 ? 'chip active' : 'chip'}
+              aria-pressed={filters.eventDay === 0}
+              onClick={(e) => {
+                setFilters((f) => ({ ...f, eventDay: 0 }));
+                scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
+              }}
+            >
+              {s.all_days}
+            </button>
+            {[1, 2, 3, 4, 5].map((day) => {
+              const active = filters.eventDay === day;
+              const shortDate =
+                prefs.lang === 'hi' ? SHORT_DAY_LABELS_HI[day] : SHORT_DAY_LABELS_EN[day];
+              const desktopLabel = `${formatDay(prefs.lang, day)}${shortDate ? ` · ${shortDate}` : ''}`;
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  className={active ? 'chip active' : 'chip'}
+                  aria-pressed={active}
+                  onClick={(e) => {
+                    setFilters((f) => ({ ...f, eventDay: day }));
+                    scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
+                  }}
+                >
+                  <span className="chip-label-desktop">{desktopLabel}</span>
+                  <span className="chip-label-mobile">{shortDate}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="chip-row" role="group" aria-label={s.all_categories}>
-          {categories.map((cat) => {
-            const active = !filters.eventSavedOnly && filters.eventCategory === cat;
-            const toneSlug = cat === 'All' ? 'all' : categorySlug(cat) || 'miscellaneous';
-            const label =
-              cat === 'All'
-                ? prefs.lang === 'hi'
-                  ? 'सभी'
-                  : 'All'
-                : formatCategory(prefs.lang, cat);
-            return (
-              <button
-                key={cat}
-                type="button"
-                className={`chip chip-cat cat-tone-${toneSlug}${active ? ' active' : ''}`}
-                aria-pressed={active}
-                onClick={() =>
-                  setFilters((f) => ({ ...f, eventCategory: cat, eventSavedOnly: false }))
-                }
-              >
-                <CategoryIcon category={cat} size={15} />
-                {label}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            className={`chip chip-cat cat-tone-saved${filters.eventSavedOnly ? ' active' : ''}`}
-            aria-pressed={filters.eventSavedOnly}
-            onClick={() => setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }))}
-          >
-            <CategoryIcon category="saved" size={15} />
-            {scheduleLabel}
-          </button>
+        <div className="events-filter-divider" aria-hidden="true" />
+
+        <div className="events-filter-group">
+          <span className="events-filter-label" aria-hidden="true">
+            {prefs.lang === 'hi' ? 'श्रेणी' : 'Category'}
+          </span>
+          <div ref={catRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_categories}>
+            {(() => {
+              const allActive = !filters.eventSavedOnly && filters.eventCategory === 'All';
+              const allLabel = prefs.lang === 'hi' ? 'सभी' : 'All';
+              return (
+                <button
+                  key="All"
+                  type="button"
+                  className={`chip chip-cat cat-tone-all${allActive ? ' active' : ''}`}
+                  aria-pressed={allActive}
+                  onClick={(e) => {
+                    setFilters((f) => ({ ...f, eventCategory: 'All', eventSavedOnly: false }));
+                    scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+                  }}
+                >
+                  <CategoryIcon category="All" size={15} />
+                  {allLabel}
+                </button>
+              );
+            })()}
+            <button
+              type="button"
+              className={`chip chip-cat cat-tone-saved${filters.eventSavedOnly ? ' active' : ''}`}
+              aria-pressed={filters.eventSavedOnly}
+              onClick={(e) => {
+                setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }));
+                scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+              }}
+            >
+              <CategoryIcon category="saved" size={15} />
+              {scheduleLabel}
+            </button>
+            {categories
+              .filter((cat) => cat !== 'All')
+              .map((cat) => {
+                const active = !filters.eventSavedOnly && filters.eventCategory === cat;
+                const toneSlug = categorySlug(cat) || 'miscellaneous';
+                const label = formatCategory(prefs.lang, cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`chip chip-cat cat-tone-${toneSlug}${active ? ' active' : ''}`}
+                    aria-pressed={active}
+                    onClick={(e) => {
+                      setFilters((f) => ({ ...f, eventCategory: cat, eventSavedOnly: false }));
+                      scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+                    }}
+                  >
+                    <CategoryIcon category={cat} size={15} />
+                    {label}
+                  </button>
+                );
+              })}
+          </div>
         </div>
       </section>
 

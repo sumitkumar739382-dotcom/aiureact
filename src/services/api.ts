@@ -87,6 +87,8 @@ const SESSION_INACTIVITY_MS = 12 * 60 * 60 * 1000; // 12 hours
 const DRIVE_CACHE_PREFIX = 'kym_2027_drive_cache_';
 const MAX_DIMENSION_PX = 1600;
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
+const REQUEST_TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 // In-memory primary token cache so active requests avoid unnecessary storage reads
 let memorySession: StoredSession | null = null;
@@ -186,11 +188,16 @@ export function translateSupabaseError(
   lang: Language = 'en',
   includeDetailsForStaff = false,
 ): string {
-  const e = (err || {}) as { code?: string; status?: number; message?: string };
+  const e = (err || {}) as { name?: string; code?: string; status?: number; message?: string };
   const code = String(e.code || '').trim();
   const status = Number(e.status || 0);
   const msg = String(e.message || '').toLowerCase();
 
+  if (code === 'TIMEOUT' || e.name === 'AbortError') {
+    return lang === 'hi'
+      ? 'अनुरोध में बहुत समय लगा। कृपया अपना कनेक्शन जाँचें और पुनः प्रयास करें।'
+      : 'The request took too long. Please check your connection and try again.';
+  }
   if (code === '401' || status === 401 || msg.includes('jwt expired') || msg.includes('invalid jwt')) {
     return lang === 'hi'
       ? 'आपका सत्र समाप्त हो गया है। कृपया पुनः साइन इन करें।'
@@ -262,6 +269,27 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
   return new ApiError(message, { code, status: res.status });
 }
 
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if ((err as { name?: string } | null)?.name === 'AbortError') {
+      throw new ApiError('The request took too long. Please check your connection and try again.', {
+        code: 'TIMEOUT',
+      });
+    }
+    throw err;
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
 async function supabaseFetch<T>(
   path: string,
   options?: {
@@ -280,7 +308,7 @@ async function supabaseFetch<T>(
     ...(options?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...(options?.headers || {}),
   });
-  const res = await fetch(`${SUPABASE_URL}${path}`, {
+  const res = await fetchWithTimeout(`${SUPABASE_URL}${path}`, {
     method: options?.method || 'GET',
     headers,
     body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -560,7 +588,7 @@ export async function fetchDriveImages(
   const safe = getEffectiveDriveUrl(scriptUrl);
   if (!safe) return [];
   const url = `${safe}${safe.includes('?') ? '&' : '?'}action=list&folder=${encodeURIComponent(folder)}`;
-  const res = await fetch(url, { method: 'GET' });
+  const res = await fetchWithTimeout(url, { method: 'GET' });
   if (!res.ok) throw new Error(`Drive gallery HTTP ${res.status}`);
   const data = (await res.json()) as { ok?: boolean; images?: Record<string, unknown>[] };
   const rows = Array.isArray(data.images) ? data.images : [];
@@ -589,7 +617,7 @@ export async function fetchDriveImages(
 export async function fetchPublicLostItems(): Promise<LostFoundItem[]> {
   const endpoint = getLostFoundEndpoint();
   if (!endpoint) return [];
-  const res = await fetch(endpoint, { method: 'GET' });
+  const res = await fetchWithTimeout(endpoint, { method: 'GET' });
   if (!res.ok) throw await parseErrorResponse(res);
   const data = (await res.json()) as { items?: Record<string, unknown>[] };
   const rows = Array.isArray(data.items) ? data.items : [];
@@ -636,13 +664,17 @@ export async function submitLostFoundReport(
     const { blob, ext } = await compressImageToBlob(file);
     fd.append('photo', blob, `photo.${ext}`);
   }
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
+  const res = await fetchWithTimeout(
+    endpoint,
+    {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+      },
+      body: fd,
     },
-    body: fd,
-  });
+    UPLOAD_TIMEOUT_MS,
+  );
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
@@ -657,7 +689,7 @@ export async function signInStaff(userIdInput: string, password: string): Promis
 }> {
   const trimmed = userIdInput.trim();
   const email = trimmed.includes('@') ? trimmed : `${trimmed}@${INTERNAL_EMAIL_DOMAIN}`;
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -697,7 +729,7 @@ export async function refreshStaffToken(refreshToken: string): Promise<StoredSes
     throw new Error('No refresh token available.');
   }
   const cur = readStoredSession();
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -757,7 +789,7 @@ export async function signOutStaff(accessToken?: string): Promise<void> {
   const token = accessToken || (await getValidAccessToken().catch(() => ''));
   if (token && isSupabaseConfigured()) {
     try {
-      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/logout`, {
         method: 'POST',
         headers: buildHeaders(token),
       });
@@ -818,7 +850,7 @@ export async function deleteStorageObject(
   if (!clean) return;
   const encoded = clean.split('/').map(encodeURIComponent).join('/');
   try {
-    await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${encoded}`, {
+    await fetchWithTimeout(`${SUPABASE_URL}/storage/v1/object/${bucket}/${encoded}`, {
       method: 'DELETE',
       headers: buildHeaders(accessToken),
     });
@@ -893,16 +925,20 @@ export async function uploadGalleryImage(
   const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${ext}`;
   const storagePath = `day-${safeDay}/${safeName}`;
 
-  const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/gallery/${storagePath}`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token}`,
-      'Content-Type': mimeType,
-      'x-upsert': 'false',
+  const uploadRes = await fetchWithTimeout(
+    `${SUPABASE_URL}/storage/v1/object/gallery/${storagePath}`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': mimeType,
+        'x-upsert': 'false',
+      },
+      body: blob,
     },
-    body: blob,
-  });
+    UPLOAD_TIMEOUT_MS,
+  );
   if (!uploadRes.ok) {
     throw await parseErrorResponse(uploadRes);
   }
@@ -937,18 +973,22 @@ export async function uploadGalleryToDrive(
   const token = await getValidAccessToken();
   if (!token) throw new ApiError('Unauthorized', { status: 401 });
   const base64 = await prepareImageForUpload(file);
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      action: 'upload_gallery',
-      token,
-      base64,
-      day: Math.min(5, Math.max(1, Number(opts.day || 1))),
-      caption: String(opts.caption || '').trim().slice(0, 120),
-      featured: Boolean(opts.featured),
-    }),
-  });
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'upload_gallery',
+        token,
+        base64,
+        day: Math.min(5, Math.max(1, Number(opts.day || 1))),
+        caption: String(opts.caption || '').trim().slice(0, 120),
+        featured: Boolean(opts.featured),
+      }),
+    },
+    UPLOAD_TIMEOUT_MS,
+  );
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok || json.ok === false) {
     throw new Error(String(json.error || 'Upload failed.'));
@@ -964,7 +1004,7 @@ export async function listAdminDrive(
   if (!url) throw new Error('Google Drive URL is not configured.');
   const token = await getValidAccessToken();
   if (!token) throw new ApiError('Unauthorized', { status: 401 });
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: 'list_admin', token, category }),
@@ -992,7 +1032,7 @@ export async function approveDriveItem(webAppUrl: string, fileId: string): Promi
   const url = safeAppsScriptUrl(webAppUrl);
   const token = await getValidAccessToken();
   if (!url || !token) throw new ApiError('Unauthorized', { status: 401 });
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: 'approve', token, fileId }),
@@ -1007,7 +1047,7 @@ export async function deleteDriveItem(webAppUrl: string, fileId: string): Promis
   const url = safeAppsScriptUrl(webAppUrl);
   const token = await getValidAccessToken();
   if (!url || !token) throw new ApiError('Unauthorized', { status: 401 });
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: 'delete', token, fileId }),
