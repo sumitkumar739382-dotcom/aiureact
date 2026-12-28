@@ -513,9 +513,17 @@ img {
   align-items: center;
   gap: 2px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
-  background: var(--surface);
-  border-top: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-dock);
+  background: rgba(255, 253, 246, 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(222, 200, 154, 0.65);
+  box-shadow: 0 -4px 16px rgba(36, 20, 21, 0.08);
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .bottom-dock {
+    background: var(--surface);
+  }
 }
 
 .bottom-dock-item {
@@ -1163,6 +1171,52 @@ img {
   display: flex;
   flex-direction: column;
   gap: 0;
+}
+
+/* Slim countdown strip below the main banner */
+.home-countdown-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--bhu-maroon);
+  border-radius: var(--radius-md);
+}
+
+.home-countdown-date {
+  font-size: var(--fs-support);
+  font-weight: 700;
+  color: var(--bhu-maroon);
+}
+
+.home-countdown-values {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-countdown-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.home-countdown-num {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.home-countdown-unit {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 /* Shared festival page banner (all sub-pages, zero inline styles) */
@@ -2211,7 +2265,8 @@ img {
 }
 
 .quick-tile:active {
-  transform: translateY(0);
+  transform: scale(0.975);
+  box-shadow: inset 0 1px 3px rgba(36, 20, 21, 0.08);
 }
 
 .quick-tile-emergency {

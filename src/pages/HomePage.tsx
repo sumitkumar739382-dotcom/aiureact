@@ -30,6 +30,34 @@ import {
 import { InstallCard, ResilientImg } from '../components/ui';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
+const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
+
+interface CountdownParts {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  started: boolean;
+}
+
+function getCountdownParts(nowMs: number): CountdownParts {
+  const diff = FEST_START_MS - nowMs;
+  if (diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, started: true };
+  }
+  const totalSec = Math.floor(diff / 1000);
+  return {
+    days: Math.floor(totalSec / 86400),
+    hours: Math.floor((totalSec % 86400) / 3600),
+    minutes: Math.floor((totalSec % 3600) / 60),
+    seconds: totalSec % 60,
+    started: false,
+  };
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
 
 export function HomePage() {
   const {
@@ -58,6 +86,14 @@ export function HomePage() {
   const liveWatchUrl = youtubeWatchUrl(youtubeLiveUrl);
 
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
+  const [countdown, setCountdown] = useState<CountdownParts>(() => getCountdownParts(Date.now()));
+
+  useEffect(() => {
+    const tick = () => setCountdown(getCountdownParts(Date.now()));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const loadLiveNow = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -205,9 +241,88 @@ export function HomePage() {
     },
   ];
 
+  const isHi = prefs.lang === 'hi';
+  const countdownUnits = [
+    { value: String(countdown.days), label: isHi ? 'दिन' : 'd' },
+    { value: pad2(countdown.hours), label: isHi ? 'घंटे' : 'h' },
+    { value: pad2(countdown.minutes), label: isHi ? 'मि' : 'm' },
+    { value: pad2(countdown.seconds), label: isHi ? 'से' : 's' },
+  ];
+
+  const performingNowSection = (showQuietState: boolean) =>
+    livePerformances.length > 0 ? (
+      <section className="home-section perf-live-section stack-sm" aria-label={s.live_now_heading}>
+        <div className="row-between-wrap">
+          <h2 className="section-title row-center">
+            <span className="perf-badge perf-badge-live">
+              <span className="perf-live-dot" aria-hidden="true" />
+              {s.live_now_heading}
+            </span>
+          </h2>
+          <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+        </div>
+        <div className="perf-live-grid">
+          {livePerformances.map((item) => {
+            const ev = eventMap.get(item.eventId);
+            const eventTitle = ev
+              ? prefs.lang === 'hi' && ev.hindiName
+                ? ev.hindiName
+                : ev.title
+              : item.eventId;
+            const resolvedVenueId = item.venueId || ev?.venueId || '';
+            const venueName = (resolvedVenueId && venueMap.get(resolvedVenueId)?.name) || s.live_venue_tba;
+            const href = `/events/${encodeURIComponent(item.eventId)}`;
+            return (
+              <a
+                key={item.id}
+                href={href}
+                className="perf-live-card"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(href);
+                }}
+              >
+                <div className="perf-live-event">{eventTitle}</div>
+                <div className="perf-live-team">{item.universityName}</div>
+                <div className="perf-live-venue">
+                  <MapPin size={14} aria-hidden="true" />
+                  <span>{venueName}</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    ) : showQuietState ? (
+      <section className="home-countdown-strip" aria-label={s.live_now_heading}>
+        <span className="perf-badge perf-badge-live">
+          <span className="perf-live-dot" aria-hidden="true" />
+          {s.live_now_heading}
+        </span>
+        <span className="home-countdown-date">{s.fest_countdown_live}</span>
+      </section>
+    ) : null;
+
   return (
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
+
+      {/* Slim countdown to 6 January 2027, replaced by "Performing now" during the festival */}
+      {countdown.started ? (
+        performingNowSection(true)
+      ) : (
+        <section className="home-countdown-strip" aria-label={s.date_pill} role="timer" aria-live="off">
+          <span className="home-countdown-date">{s.date_pill}</span>
+          <div className="home-countdown-values">
+            {countdownUnits.map((u) => (
+              <span key={u.label} className="home-countdown-item">
+                <strong className="home-countdown-num">{u.value}</strong>
+                <span className="home-countdown-unit">{u.label}</span>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
       {liveEmbedUrl ? (
@@ -246,51 +361,8 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 0b. Live "Performing now" section — hidden when nothing is live */}
-      {livePerformances.length > 0 ? (
-        <section className="home-section perf-live-section stack-sm" aria-label={s.live_now_heading}>
-          <div className="row-between-wrap">
-            <h2 className="section-title row-center">
-              <span className="perf-badge perf-badge-live">
-                <span className="perf-live-dot" aria-hidden="true" />
-                {s.live_now_heading}
-              </span>
-            </h2>
-            <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
-          </div>
-          <div className="perf-live-grid">
-            {livePerformances.map((item) => {
-              const ev = eventMap.get(item.eventId);
-              const eventTitle = ev
-                ? prefs.lang === 'hi' && ev.hindiName
-                  ? ev.hindiName
-                  : ev.title
-                : item.eventId;
-              const resolvedVenueId = item.venueId || ev?.venueId || '';
-              const venueName = (resolvedVenueId && venueMap.get(resolvedVenueId)?.name) || s.live_venue_tba;
-              const href = `/events/${encodeURIComponent(item.eventId)}`;
-              return (
-                <a
-                  key={item.id}
-                  href={href}
-                  className="perf-live-card"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(href);
-                  }}
-                >
-                  <div className="perf-live-event">{eventTitle}</div>
-                  <div className="perf-live-team">{item.universityName}</div>
-                  <div className="perf-live-venue">
-                    <MapPin size={14} aria-hidden="true" />
-                    <span>{venueName}</span>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+      {/* 0b. Live "Performing now" section — shown before Jan 6 only when active */}
+      {!countdown.started ? performingNowSection(false) : null}
 
       {/* 1. Quick Access grid — 12 festival-coloured tiles */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>
