@@ -20,6 +20,7 @@ export function SettingsPage() {
     refreshRemoteData,
     clearOptionalCaches,
     showToast,
+    handleStaffPortalTap,
   } = useApp();
 
   const [refreshingCache, setRefreshingCache] = useState(false);
@@ -30,13 +31,15 @@ export function SettingsPage() {
 
   return (
     <div className="stack-md">
-      <PageBanner
-        title={s.settings_title}
-        subtitle={s.settings_banner_sub}
-        kicker={s.date_pill}
-        image="/images/img_cultural_music_dance.webp"
-        tone="ganga"
-      />
+      <div onClick={handleStaffPortalTap}>
+        <PageBanner
+          title={s.settings_title}
+          subtitle={s.settings_banner_sub}
+          kicker={s.date_pill}
+          image="/images/img_cultural_music_dance.webp"
+          tone="ganga"
+        />
+      </div>
 
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title={s.my_schedule_title} count={String(savedEvents.length)} />

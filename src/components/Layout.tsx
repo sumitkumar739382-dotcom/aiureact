@@ -45,6 +45,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     swUpdateReady,
     applySwUpdate,
     setConsentModalOpen,
+    handleStaffPortalTap,
   } = useApp();
 
   const [navHidden, setNavHidden] = useState(false);
@@ -286,7 +287,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
                 </button>
               </nav>
-              <p className="footer-credit">
+              <p className="footer-credit" onClick={handleStaffPortalTap}>
                 © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
               </p>
             </div>

@@ -145,4 +145,14 @@ describe('hidden admin and staff login entry points', () => {
     assert.match(admin, /if \(!staff \|\| !accessToken\)/);
     assert.match(admin, /Authorised Staff Sign-In/);
   });
+
+  it('provides a hidden 5-tap handleStaffPortalTap gesture on footer and Settings banner', () => {
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    const layout = fs.readFileSync('src/components/Layout.tsx', 'utf8');
+    const settings = fs.readFileSync('src/pages/SettingsPage.tsx', 'utf8');
+    assert.match(ctx, /staffTapCountRef\.current >= 5/);
+    assert.match(ctx, /navigate\('\/staff-login'\)/);
+    assert.match(layout, /footer-credit" onClick=\{handleStaffPortalTap\}/);
+    assert.match(settings, /onClick=\{handleStaffPortalTap\}/);
+  });
 });

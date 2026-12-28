@@ -225,6 +225,7 @@ export interface AppContextValue {
   swUpdateReady: boolean;
   applySwUpdate: () => void;
   pushPromptNonce: number;
+  handleStaffPortalTap: () => void;
   // Cookie & offline caching consent
   consent: StorageConsent | null;
   consentModalOpen: boolean;
@@ -304,6 +305,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [pushPromptNonce, setPushPromptNonce] = useState(0);
   const swWaitingRef = useRef<ServiceWorker | null>(null);
+  const staffTapCountRef = useRef(0);
+  const staffTapTimerRef = useRef<number | null>(null);
 
   const [consent, setConsent] = useState<StorageConsent | null>(() => readStoredConsent());
   const [consentModalOpen, setConsentModalOpen] = useState(false);
@@ -376,6 +379,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRoute(parseRoute(split.path, split.search));
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  const handleStaffPortalTap = useCallback(() => {
+    staffTapCountRef.current += 1;
+    if (staffTapTimerRef.current) {
+      window.clearTimeout(staffTapTimerRef.current);
+    }
+    if (staffTapCountRef.current >= 5) {
+      staffTapCountRef.current = 0;
+      staffTapTimerRef.current = null;
+      navigate('/staff-login');
+      return;
+    }
+    staffTapTimerRef.current = window.setTimeout(() => {
+      staffTapCountRef.current = 0;
+      staffTapTimerRef.current = null;
+    }, 2500);
+  }, [navigate]);
 
   const goBack = useCallback(
     (fallback = '/') => {
@@ -818,6 +838,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       swUpdateReady,
       applySwUpdate,
       pushPromptNonce,
+      handleStaffPortalTap,
       consent,
       consentModalOpen,
       setConsentModalOpen,
@@ -869,6 +890,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       swUpdateReady,
       applySwUpdate,
       pushPromptNonce,
+      handleStaffPortalTap,
       consent,
       consentModalOpen,
       acceptAllConsent,
