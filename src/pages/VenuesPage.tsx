@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { ChevronRight, Compass, MapPin, Navigation } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { formatDay } from '../i18n/strings';
 import { getVenuePhotoUrl } from '../data/staticContent';
 import {
   formatCoords,
+  formatEventDate,
   hasValidCoordinates,
   safeHttpsUrl,
+  sortEvents,
   venueDirectionsHref,
   venueEmbedSrc,
 } from '../utils/helpers';
@@ -209,7 +212,7 @@ export function VenuesPage() {
 }
 
 export function VenueDetailPage({ venueId }: { venueId: string }) {
-  const { s, venues, events, officialContent, navigate } = useApp();
+  const { s, venues, events, officialContent, prefs, navigate } = useApp();
   const venue = venues.find((v) => v.id === venueId);
 
   if (!venue) {
@@ -229,7 +232,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
   }
 
   const photo = getVenuePhotoUrl(venue.id);
-  const hostedEvents = events.filter((e) => e.venueId === venue.id);
+  const hostedEvents = sortEvents(events.filter((e) => e.venueId === venue.id));
   const directionsUrl = venueDirectionsHref(venue);
   const howToReachText =
     venue.howToReach ||
@@ -310,17 +313,27 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
           <p className="m-0 text-sm muted-text">{s.empty_results}</p>
         ) : (
           <div className="stack-sm">
-            {hostedEvents.map((ev) => (
-              <button
-                key={ev.id}
-                type="button"
-                className="fest-card fest-card-clickable fest-card-pad stack-xs text-left w-full"
-                onClick={() => navigate(`/events/${encodeURIComponent(ev.id)}`)}
-              >
-                <div className="font-bold">{ev.title}</div>
-                <div className="text-xs muted-text">{ev.startTime || s.to_be_announced}</div>
-              </button>
-            ))}
+            {hostedEvents.map((ev) => {
+              const dateLabel = ev.day > 0 ? formatEventDate(ev.day, prefs.lang) : '';
+              const dayPart =
+                ev.day > 0
+                  ? `${formatDay(prefs.lang, ev.day)}${dateLabel ? ` (${dateLabel})` : ''}`
+                  : '';
+              const scheduleText = [dayPart, ev.startTime || s.to_be_announced]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <button
+                  key={ev.id}
+                  type="button"
+                  className="fest-card fest-card-clickable fest-card-pad stack-xs text-left w-full"
+                  onClick={() => navigate(`/events/${encodeURIComponent(ev.id)}`)}
+                >
+                  <div className="font-bold">{ev.title}</div>
+                  <div className="text-xs muted-text">{scheduleText}</div>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>

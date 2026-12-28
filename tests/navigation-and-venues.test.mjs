@@ -172,5 +172,6 @@ describe('hidden admin and staff login entry points', () => {
     const reachIdx = venues.indexOf('s.how_to_reach_heading');
     assert.ok(schedIdx > 0 && reachIdx > schedIdx);
     assert.match(venues, /<details className="accordion-item">\s*<summary className="accordion-summary">\s*<span>\{s\.how_to_reach_heading\}<\/span>/);
+    assert.match(venues, /formatEventDate\(ev\.day/);
   });
 });
