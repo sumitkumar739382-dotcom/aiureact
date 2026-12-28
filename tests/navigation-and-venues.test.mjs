@@ -111,3 +111,38 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.equal(formatVenueCount('hi', 5), '5 स्थल');
   });
 });
+
+describe('hidden admin and staff login entry points', () => {
+  it('removes all visible /admin and /staff-login links from public UI files', () => {
+    const publicFiles = [
+      'src/components/Layout.tsx',
+      'src/pages/HomePage.tsx',
+      'src/pages/SettingsPage.tsx',
+      'src/pages/HelpPage.tsx',
+      'src/pages/LostFoundPage.tsx',
+      'src/pages/EventsPage.tsx',
+      'src/pages/VenuesPage.tsx',
+      'src/pages/NoticesPage.tsx',
+      'src/pages/GalleryPage.tsx',
+      'src/pages/InfoPages.tsx',
+    ];
+    for (const file of publicFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.doesNotMatch(
+        content,
+        /\/admin|\/staff-login|staff_login_link/,
+        `${file} must not link to /admin or /staff-login`,
+      );
+    }
+  });
+
+  it('keeps /admin and /staff-login routed to AdminPage with a login screen when logged out', () => {
+    const app = fs.readFileSync('src/App.tsx', 'utf8');
+    assert.match(app, /seg0 === 'admin' \|\| seg0 === 'staff-login'/);
+    assert.match(app, /<AdminPage \/>/);
+
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+    assert.match(admin, /if \(!staff \|\| !accessToken\)/);
+    assert.match(admin, /Authorised Staff Sign-In/);
+  });
+});

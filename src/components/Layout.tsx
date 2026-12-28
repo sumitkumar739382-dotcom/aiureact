@@ -43,7 +43,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     toast,
     swUpdateReady,
     applySwUpdate,
-    staff,
     setConsentModalOpen,
   } = useApp();
 
@@ -285,9 +284,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 >
                   {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
                 </button>
-                <a href="/admin" className="text-link">
-                  {staff ? s.tile_admin : s.staff_login_link}
-                </a>
               </nav>
               <p className="footer-credit">
                 © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027

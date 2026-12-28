@@ -13,7 +13,6 @@ export function SettingsPage() {
     prefs,
     toggleSavedEvent,
     navigate,
-    staff,
     consent,
     setConsentModalOpen,
     cacheStats,
@@ -172,9 +171,6 @@ export function SettingsPage() {
         </a>
         <a href="/about" className="btn btn-outline btn-sm">
           {s.about_festival_title}
-        </a>
-        <a href="/admin" className="btn btn-secondary btn-sm">
-          {staff ? s.tile_admin : s.staff_login_link}
         </a>
       </div>
     </div>

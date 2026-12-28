@@ -14,7 +14,6 @@ import {
   Settings,
   Shield,
   ShieldAlert,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -40,7 +39,6 @@ export function HomePage() {
     notices,
     prefs,
     navigate,
-    staff,
     isStandalone,
     youtubeLiveUrl,
   } = useApp();
@@ -178,17 +176,6 @@ export function HomePage() {
       title: s.tile_settings,
       sub: s.tile_settings_sub,
     },
-    ...(staff
-      ? [
-          {
-            path: '/admin',
-            Icon: ShieldCheck,
-            tone: 'indigo',
-            title: s.tile_admin,
-            sub: staff.role,
-          },
-        ]
-      : []),
   ];
 
   const showcaseItems = [

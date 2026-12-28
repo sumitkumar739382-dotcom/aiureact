@@ -26,7 +26,7 @@ function getInitials(name: string): string {
 }
 
 export function HelpPage() {
-  const { s, officialContent, emergencyContacts, prefs, staff, navigate } = useApp();
+  const { s, officialContent, emergencyContacts, prefs, navigate } = useApp();
   const contacts = officialContent?.contacts || [];
   const faqs = FAQ_ITEMS[prefs.lang] || FAQ_ITEMS.en;
 
@@ -185,16 +185,6 @@ export function HelpPage() {
           ))}
         </div>
       </section>
-
-      <div className="editorial-section">
-        <button
-          type="button"
-          className="btn-link-inline text-link text-sm"
-          onClick={() => navigate('/admin')}
-        >
-          {staff ? `${s.tile_admin} (${staff.role})` : s.staff_login_link}
-        </button>
-      </div>
     </div>
   );
 }

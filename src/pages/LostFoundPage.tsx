@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Shield, Upload } from 'lucide-react';
+import { RefreshCw, Upload } from 'lucide-react';
 import { TURNSTILE_SITE_KEY } from '../config';
 import { useApp } from '../context/AppContext';
 import {
@@ -85,7 +85,7 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export function LostFoundPage() {
-  const { s, staff, navigate, showToast } = useApp();
+  const { s, staff, showToast } = useApp();
   const endpoint = getLostFoundEndpoint();
   const canViewStaffLf = Boolean(
     staff && RoleGuard.canViewLostFound(staff.role, staff.disabled),
@@ -324,12 +324,6 @@ export function LostFoundPage() {
             <button type="button" className="btn btn-primary btn-sm" onClick={openModal}>
               <Upload size={15} aria-hidden="true" />
               {s.lf_report_btn}
-            </button>
-          ) : null}
-          {canViewStaffLf ? (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/admin')}>
-              <Shield size={15} aria-hidden="true" />
-              {s.lf_moderate_btn}
             </button>
           ) : null}
         </div>
