@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookmarkCheck,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ImageOff,
   LayoutGrid,
@@ -310,28 +312,159 @@ export function Modal({
   );
 }
 
+export interface LightboxItem {
+  badge?: string;
+  imgSrc: string;
+  title: string;
+  caption?: string;
+}
+
 export function LightboxModal({
   item,
+  items,
+  activeIndex = 0,
+  onIndexChange,
   onClose,
 }: {
-  item: { badge?: string; imgSrc: string; title: string; caption?: string } | null;
+  item?: LightboxItem | null;
+  items?: LightboxItem[];
+  activeIndex?: number;
+  onIndexChange?: (nextIndex: number) => void;
   onClose: () => void;
 }) {
-  if (!item) return null;
+  const list = items && items.length > 0 ? items : item ? [item] : [];
+  const total = list.length;
+  const isOpen = total > 0;
+  const safeIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
+  const current = isOpen ? list[safeIndex] : null;
+  const canNavigate = total > 1 && Boolean(onIndexChange);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const goPrev = () => {
+    if (!canNavigate || !onIndexChange) return;
+    onIndexChange((safeIndex - 1 + total) % total);
+  };
+
+  const goNext = () => {
+    if (!canNavigate || !onIndexChange) return;
+    onIndexChange((safeIndex + 1) % total);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowLeft' && canNavigate && onIndexChange) {
+        onIndexChange((safeIndex - 1 + total) % total);
+      } else if (e.key === 'ArrowRight' && canNavigate && onIndexChange) {
+        onIndexChange((safeIndex + 1) % total);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, canNavigate, onIndexChange, onClose, safeIndex, total]);
+
+  if (!current) return null;
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!canNavigate || e.touches.length !== 1) return;
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!canNavigate || !touchStartRef.current || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+  };
+
   return (
-    <Modal open={Boolean(item)} title={item.title} onClose={onClose} wide>
-      {item.imgSrc ? (
-        <img
-          src={item.imgSrc}
-          alt={item.title}
-          className="lightbox-img"
-          loading="lazy"
-          decoding="async"
-        />
-      ) : null}
-      {item.badge ? <span className="pill pill-saffron-solid">{item.badge}</span> : null}
-      {item.caption ? <p className="m-0 text-sm muted-text prose-measure">{item.caption}</p> : null}
-    </Modal>
+    <div
+      className="lightbox-fullscreen"
+      role="dialog"
+      aria-modal="true"
+      aria-label={current.title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="lightbox-topbar">
+        <span className="lightbox-counter">
+          {total > 1 ? `${safeIndex + 1} / ${total}` : current.badge || ''}
+        </span>
+        <button
+          type="button"
+          className="lightbox-icon-btn"
+          aria-label="Close"
+          onClick={onClose}
+        >
+          <X size={22} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        className="lightbox-stage"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        {canNavigate ? (
+          <button
+            type="button"
+            className="lightbox-nav-btn lightbox-nav-prev"
+            aria-label="Previous photo"
+            onClick={goPrev}
+          >
+            <ChevronLeft size={26} aria-hidden="true" />
+          </button>
+        ) : null}
+
+        {current.imgSrc ? (
+          <img
+            key={`${safeIndex}-${current.imgSrc}`}
+            src={current.imgSrc}
+            alt={current.title}
+            className="lightbox-fullscreen-img"
+            decoding="async"
+            draggable={false}
+          />
+        ) : null}
+
+        {canNavigate ? (
+          <button
+            type="button"
+            className="lightbox-nav-btn lightbox-nav-next"
+            aria-label="Next photo"
+            onClick={goNext}
+          >
+            <ChevronRight size={26} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      <div className="lightbox-footer">
+        <div className="lightbox-meta">
+          {total > 1 && current.badge ? (
+            <span className="pill pill-saffron-solid">{current.badge}</span>
+          ) : null}
+          <h2 className="lightbox-title">{current.title}</h2>
+          {current.caption ? <p className="lightbox-caption">{current.caption}</p> : null}
+        </div>
+      </div>
+    </div>
   );
 }
 

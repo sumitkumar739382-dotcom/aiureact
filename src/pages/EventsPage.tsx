@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bookmark, BookmarkCheck, Clock, MapPin, Phone, Search, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
-import { fetchPerformancesByEvent, isSupabaseConfigured } from '../services/api';
+import { fetchLivePerformances, fetchPerformancesByEvent, isSupabaseConfigured } from '../services/api';
 import type { PerformanceItem, PerformanceStatus } from '../types';
 import {
   EVENT_CATEGORIES,
@@ -54,6 +54,38 @@ export function EventsPage() {
   const { s, route, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate } = useApp();
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedSet = new Set(prefs.savedEventIds);
+  const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
+
+  const loadLiveEvents = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const rows = await fetchLivePerformances();
+      setLivePerformances(rows);
+    } catch {
+      // Keep last known live events on transient failures
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLiveEvents();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadLiveEvents();
+      }
+    }, 20_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadLiveEvents();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [loadLiveEvents]);
+
+  const liveEventIds = new Set(livePerformances.map((p) => p.eventId));
 
   const eventVenueIds = new Set<string>();
   for (const ev of events) {
@@ -209,24 +241,24 @@ export function EventsPage() {
         categoryTone={activeBannerCategory}
       />
 
-      <section className="events-filters stack-sm" aria-label={s.nav_events}>
-        <div className="search-box">
-          <label htmlFor="events-search" className="sr-only">
-            {s.search_events}
-          </label>
-          <span className="search-box-icon" aria-hidden="true">
-            <Search size={17} />
-          </span>
-          <input
-            id="events-search"
-            type="search"
-            className="input-field"
-            placeholder={s.search_events}
-            value={filters.eventSearch}
-            onChange={(e) => setFilters((f) => ({ ...f, eventSearch: e.target.value }))}
-          />
-        </div>
+      <div className="search-box">
+        <label htmlFor="events-search" className="sr-only">
+          {s.search_events}
+        </label>
+        <span className="search-box-icon" aria-hidden="true">
+          <Search size={17} />
+        </span>
+        <input
+          id="events-search"
+          type="search"
+          className="input-field"
+          placeholder={s.search_events}
+          value={filters.eventSearch}
+          onChange={(e) => setFilters((f) => ({ ...f, eventSearch: e.target.value }))}
+        />
+      </div>
 
+      <section className="events-filters events-filters-sticky" aria-label={s.nav_events}>
         <div className="events-filter-group">
           <span className="events-filter-label" aria-hidden="true">
             {prefs.lang === 'hi' ? 'दिन' : 'Day'}
@@ -404,6 +436,8 @@ export function EventsPage() {
               const eventHref = `/events/${encodeURIComponent(ev.id)}`;
               const primaryTitle = prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title;
               const secondaryTitle = prefs.lang === 'hi' ? ev.title : ev.hindiName;
+              const isLiveNow = liveEventIds.has(ev.id);
+              const liveNowLabel = prefs.lang === 'hi' ? 'अभी लाइव' : 'Live now';
 
               return (
                 <article key={ev.slotKey} className={`event-card cat-tone-${catSlug}`}>
@@ -420,6 +454,12 @@ export function EventsPage() {
                         <CategoryIcon category={ev.category} size={14} />
                         {catLabel}
                       </span>
+                      {isLiveNow ? (
+                        <span className="event-live-badge">
+                          <span className="event-live-dot" aria-hidden="true" />
+                          {liveNowLabel}
+                        </span>
+                      ) : null}
                       <button
                         type="button"
                         className={isSaved ? 'icon-btn event-save-btn saved' : 'icon-btn event-save-btn'}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookmarkCheck,
   Building2,
@@ -18,46 +18,24 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { formatDay } from '../i18n/strings';
 import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
 import { fetchLivePerformances, isSupabaseConfigured } from '../services/api';
 import type { PerformanceItem } from '../types';
 import {
+  categorySlug,
+  formatEventDate,
+  getEventStartTimestampMs,
   safeMailtoHref,
   safeTelHref,
+  startTimeToMinutes,
   youtubeLiveEmbedUrl,
   youtubeWatchUrl,
 } from '../utils/helpers';
-import { InstallCard, ResilientImg } from '../components/ui';
+import { CategoryIcon, InstallCard, ResilientImg } from '../components/ui';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
-
-interface CountdownParts {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-  started: boolean;
-}
-
-function getCountdownParts(nowMs: number): CountdownParts {
-  const diff = FEST_START_MS - nowMs;
-  if (diff <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, started: true };
-  }
-  const totalSec = Math.floor(diff / 1000);
-  return {
-    days: Math.floor(totalSec / 86400),
-    hours: Math.floor((totalSec % 86400) / 3600),
-    minutes: Math.floor((totalSec % 3600) / 60),
-    seconds: totalSec % 60,
-    started: false,
-  };
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
 
 export function HomePage() {
   const {
@@ -86,14 +64,6 @@ export function HomePage() {
   const liveWatchUrl = youtubeWatchUrl(youtubeLiveUrl);
 
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
-  const [countdown, setCountdown] = useState<CountdownParts>(() => getCountdownParts(Date.now()));
-
-  useEffect(() => {
-    const tick = () => setCountdown(getCountdownParts(Date.now()));
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const loadLiveNow = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -126,6 +96,53 @@ export function HomePage() {
 
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
+  const liveEventIds = new Set(livePerformances.map((p) => p.eventId));
+  const nowMinuteKey = Math.floor(Date.now() / 60_000);
+
+  const upNextEvents = useMemo(() => {
+    const expanded = events.flatMap((ev) => {
+      const slots = [
+        {
+          day: ev.day,
+          startTime: ev.startTime,
+          venueId: ev.venueId,
+          label: ev.additionalSlots?.length ? 'First 9 plays' : '',
+        },
+        ...(ev.additionalSlots || []).map((slot) => ({
+          day: slot.day,
+          startTime: slot.startTime || ev.startTime,
+          venueId: slot.venueId || ev.venueId,
+          label: slot.label || '',
+        })),
+      ];
+      return slots.map((slot) => ({
+        ...ev,
+        slotKey: `${ev.id}-${slot.day}-${slot.startTime}`,
+        day: slot.day,
+        startTime: slot.startTime,
+        venueId: slot.venueId,
+        slotLabel: slot.label,
+        startMs: getEventStartTimestampMs({ day: slot.day, startTime: slot.startTime }),
+      }));
+    });
+
+    const nowMs = nowMinuteKey * 60_000;
+    if (nowMs < FEST_START_MS) {
+      return expanded
+        .filter((ev) => ev.day === 1)
+        .sort(
+          (a, b) =>
+            startTimeToMinutes(a.startTime) - startTimeToMinutes(b.startTime) ||
+            a.title.localeCompare(b.title),
+        )
+        .slice(0, 3);
+    }
+
+    return expanded
+      .filter((ev) => ev.startMs != null && ev.startMs > nowMs)
+      .sort((a, b) => (a.startMs || 0) - (b.startMs || 0) || a.title.localeCompare(b.title))
+      .slice(0, 3);
+  }, [events, nowMinuteKey]);
 
   // 12-colour Quick Access grid (Official Messages tile intentionally excluded per user preference; Messages section & /messages route remain)
   const quickAccessItems = [
@@ -242,87 +259,10 @@ export function HomePage() {
   ];
 
   const isHi = prefs.lang === 'hi';
-  const countdownUnits = [
-    { value: String(countdown.days), label: isHi ? 'दिन' : 'd' },
-    { value: pad2(countdown.hours), label: isHi ? 'घंटे' : 'h' },
-    { value: pad2(countdown.minutes), label: isHi ? 'मि' : 'm' },
-    { value: pad2(countdown.seconds), label: isHi ? 'से' : 's' },
-  ];
-
-  const performingNowSection = (showQuietState: boolean) =>
-    livePerformances.length > 0 ? (
-      <section className="home-section perf-live-section stack-sm" aria-label={s.live_now_heading}>
-        <div className="row-between-wrap">
-          <h2 className="section-title row-center">
-            <span className="perf-badge perf-badge-live">
-              <span className="perf-live-dot" aria-hidden="true" />
-              {s.live_now_heading}
-            </span>
-          </h2>
-          <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
-        </div>
-        <div className="perf-live-grid">
-          {livePerformances.map((item) => {
-            const ev = eventMap.get(item.eventId);
-            const eventTitle = ev
-              ? prefs.lang === 'hi' && ev.hindiName
-                ? ev.hindiName
-                : ev.title
-              : item.eventId;
-            const resolvedVenueId = item.venueId || ev?.venueId || '';
-            const venueName = (resolvedVenueId && venueMap.get(resolvedVenueId)?.name) || s.live_venue_tba;
-            const href = `/events/${encodeURIComponent(item.eventId)}`;
-            return (
-              <a
-                key={item.id}
-                href={href}
-                className="perf-live-card"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(href);
-                }}
-              >
-                <div className="perf-live-event">{eventTitle}</div>
-                <div className="perf-live-team">{item.universityName}</div>
-                <div className="perf-live-venue">
-                  <MapPin size={14} aria-hidden="true" />
-                  <span>{venueName}</span>
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      </section>
-    ) : showQuietState ? (
-      <section className="home-countdown-strip" aria-label={s.live_now_heading}>
-        <span className="perf-badge perf-badge-live">
-          <span className="perf-live-dot" aria-hidden="true" />
-          {s.live_now_heading}
-        </span>
-        <span className="home-countdown-date">{s.fest_countdown_live}</span>
-      </section>
-    ) : null;
 
   return (
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
-
-      {/* Slim countdown to 6 January 2027, replaced by "Performing now" during the festival */}
-      {countdown.started ? (
-        performingNowSection(true)
-      ) : (
-        <section className="home-countdown-strip" aria-label={s.date_pill} role="timer" aria-live="off">
-          <span className="home-countdown-date">{s.date_pill}</span>
-          <div className="home-countdown-values">
-            {countdownUnits.map((u) => (
-              <span key={u.label} className="home-countdown-item">
-                <strong className="home-countdown-num">{u.value}</strong>
-                <span className="home-countdown-unit">{u.label}</span>
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
       {liveEmbedUrl ? (
@@ -361,8 +301,116 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 0b. Live "Performing now" section — shown before Jan 6 only when active */}
-      {!countdown.started ? performingNowSection(false) : null}
+      {/* 0b. Live "Performing now" section — shown only when active */}
+      {livePerformances.length > 0 ? (
+        <section className="home-section perf-live-section stack-sm" aria-label={s.live_now_heading}>
+          <div className="row-between-wrap">
+            <h2 className="section-title row-center">
+              <span className="perf-badge perf-badge-live">
+                <span className="perf-live-dot" aria-hidden="true" />
+                {s.live_now_heading}
+              </span>
+            </h2>
+            <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+          </div>
+          <div className="perf-live-grid">
+            {livePerformances.map((item) => {
+              const ev = eventMap.get(item.eventId);
+              const eventTitle = ev
+                ? prefs.lang === 'hi' && ev.hindiName
+                  ? ev.hindiName
+                  : ev.title
+                : item.eventId;
+              const resolvedVenueId = item.venueId || ev?.venueId || '';
+              const venueName = (resolvedVenueId && venueMap.get(resolvedVenueId)?.name) || s.live_venue_tba;
+              const href = `/events/${encodeURIComponent(item.eventId)}`;
+              return (
+                <a
+                  key={item.id}
+                  href={href}
+                  className="perf-live-card"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(href);
+                  }}
+                >
+                  <div className="perf-live-event">{eventTitle}</div>
+                  <div className="perf-live-team">{item.universityName}</div>
+                  <div className="perf-live-venue">
+                    <MapPin size={14} aria-hidden="true" />
+                    <span>{venueName}</span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 0c. Up next — swipeable row of the next 3 events (first 3 of Day 1 before the festival) */}
+      {upNextEvents.length > 0 ? (
+        <section className="home-section stack-sm" aria-label={isHi ? 'अगला कार्यक्रम' : 'Up next'}>
+          <div className="section-header">
+            <h2 className="section-title">{isHi ? 'अगला कार्यक्रम' : 'Up next'}</h2>
+            <a
+              href="/events"
+              className="text-link text-sm"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/events');
+              }}
+            >
+              {s.nav_events}
+            </a>
+          </div>
+          <div className="up-next-row">
+            {upNextEvents.map((ev) => {
+              const catSlug = categorySlug(ev.category) || 'miscellaneous';
+              const primaryTitle = isHi && ev.hindiName ? ev.hindiName : ev.title;
+              const venueName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
+              const dayText = formatDay(prefs.lang, ev.day);
+              const dateLabel = formatEventDate(ev.day, prefs.lang);
+              const href = `/events/${encodeURIComponent(ev.id)}`;
+              const isLiveNow = liveEventIds.has(ev.id);
+              return (
+                <a
+                  key={ev.slotKey}
+                  href={href}
+                  className={`up-next-card cat-tone-${catSlug}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(href);
+                  }}
+                >
+                  <div className="up-next-top">
+                    <span className="up-next-time">
+                      {ev.startTime || 'TBA'}
+                    </span>
+                    {isLiveNow ? (
+                      <span className="event-live-badge">
+                        <span className="event-live-dot" aria-hidden="true" />
+                        {isHi ? 'अभी लाइव' : 'Live now'}
+                      </span>
+                    ) : (
+                      <span className="up-next-cat">
+                        <CategoryIcon category={ev.category} size={13} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="up-next-title">{primaryTitle}</div>
+                  <div className="up-next-meta">
+                    <span>{[dayText, dateLabel].filter(Boolean).join(' · ')}</span>
+                    <span className="event-meta-venue">
+                      <MapPin size={13} aria-hidden="true" />
+                      {venueName}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* 1. Quick Access grid — 12 festival-coloured tiles */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>

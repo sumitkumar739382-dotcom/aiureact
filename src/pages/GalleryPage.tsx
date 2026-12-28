@@ -22,12 +22,7 @@ export function GalleryPage() {
   );
   const [driveLoading, setDriveLoading] = useState(false);
   const [driveError, setDriveError] = useState('');
-  const [lightboxItem, setLightboxItem] = useState<{
-    badge?: string;
-    imgSrc: string;
-    title: string;
-    caption?: string;
-  } | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const loadDrive = useCallback(
     (quiet = false) => {
@@ -138,6 +133,22 @@ export function GalleryPage() {
     [dayPhotos, effectiveEventId],
   );
 
+  const lightboxItems = useMemo(
+    () =>
+      filtered.map((item) => {
+        const fullSrc = resolveGalleryImage(item.imageKey);
+        const dayLabel = formatDay(prefs.lang, item.day);
+        const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
+        return {
+          badge: eventName ? `${dayLabel} · ${eventName}` : dayLabel,
+          imgSrc: fullSrc,
+          title: item.title,
+          caption: item.caption,
+        };
+      }),
+    [filtered, eventMap, prefs.lang],
+  );
+
   return (
     <div className="stack-md">
       <PageBanner
@@ -213,19 +224,12 @@ export function GalleryPage() {
         </div>
       ) : (
         <div className="gallery-grid">
-          {filtered.map((item) => {
+          {filtered.map((item, idx) => {
             const fullSrc = resolveGalleryImage(item.imageKey);
             const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
             const dayLabel = formatDay(prefs.lang, item.day);
             const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
-            const lightboxBadge = eventName ? `${dayLabel} · ${eventName}` : dayLabel;
-            const show = () =>
-              setLightboxItem({
-                badge: lightboxBadge,
-                imgSrc: fullSrc,
-                title: item.title,
-                caption: item.caption,
-              });
+            const show = () => setLightboxIndex(idx);
             return (
               <article
                 key={item.id}
@@ -257,7 +261,14 @@ export function GalleryPage() {
         </div>
       )}
 
-      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
+      {lightboxIndex !== null ? (
+        <LightboxModal
+          items={lightboxItems}
+          activeIndex={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
+      ) : null}
     </div>
   );
 }
