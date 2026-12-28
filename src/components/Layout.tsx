@@ -16,6 +16,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getActiveNavId } from '../utils/helpers';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
+import { NotificationPrompt } from './NotificationPrompt';
 import { InstallGuideModal } from './ui';
 
 function shouldShowFallbackBanner(path: string): boolean {
@@ -348,6 +349,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       <InstallGuideModal />
       <ConsentBanner />
+      <NotificationPrompt />
       <ConsentPreferencesModal />
     </>
   );
