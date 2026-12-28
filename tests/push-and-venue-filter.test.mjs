@@ -66,13 +66,16 @@ describe('Web Push notifications for new notices', () => {
     assert.match(pushSvc, /navigator\.serviceWorker\.register\('\/sw\.js'\)/);
   });
 
-  it('renders an in-app NotificationPrompt popup that triggers subscribeToNoticePush on click', () => {
+  it('renders an in-app NotificationPrompt popup that triggers subscribeToNoticePush on click and re-prompts on schedule save', () => {
     const prompt = fs.readFileSync('src/components/NotificationPrompt.tsx', 'utf8');
     const layout = fs.readFileSync('src/components/Layout.tsx', 'utf8');
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
     assert.match(layout, /<NotificationPrompt \/>/);
     assert.match(prompt, /subscribeToNoticePush/);
     assert.doesNotMatch(prompt, /Notification\.requestPermission/);
     assert.match(prompt, /Allow Notifications/);
+    assert.match(prompt, /pushPromptNonce/);
+    assert.match(ctx, /if \(!exists\) \{\s*setPushPromptNonce\(\(n\) => n \+ 1\);/);
   });
 
   it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v35', () => {

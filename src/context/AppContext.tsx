@@ -224,6 +224,7 @@ export interface AppContextValue {
   triggerInstallPrompt: () => Promise<void>;
   swUpdateReady: boolean;
   applySwUpdate: () => void;
+  pushPromptNonce: number;
   // Cookie & offline caching consent
   consent: StorageConsent | null;
   consentModalOpen: boolean;
@@ -301,6 +302,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [swUpdateReady, setSwUpdateReady] = useState(false);
+  const [pushPromptNonce, setPushPromptNonce] = useState(0);
   const swWaitingRef = useRef<ServiceWorker | null>(null);
 
   const [consent, setConsent] = useState<StorageConsent | null>(() => readStoredConsent());
@@ -752,6 +754,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : [...prefs.savedEventIds, eventId];
       persistPrefs({ ...prefs, savedEventIds: nextIds });
       showToast(exists ? s.removed_from_schedule : s.saved_in_schedule, 'success');
+      if (!exists) {
+        setPushPromptNonce((n) => n + 1);
+      }
     },
     [prefs, persistPrefs, showToast, s],
   );
@@ -812,6 +817,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       triggerInstallPrompt,
       swUpdateReady,
       applySwUpdate,
+      pushPromptNonce,
       consent,
       consentModalOpen,
       setConsentModalOpen,
@@ -862,6 +868,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       triggerInstallPrompt,
       swUpdateReady,
       applySwUpdate,
+      pushPromptNonce,
       consent,
       consentModalOpen,
       acceptAllConsent,
