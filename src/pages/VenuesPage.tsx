@@ -160,15 +160,9 @@ export function VenuesPage() {
                       <LiveStatusBadge status={v.liveStatus || 'Open'} />
                     </div>
                     <h3 className="venue-overlay-title">{v.name}</h3>
-                    {v.capacity ? (
-                      <span className="venue-overlay-cap">
-                        {s.capacity_prefix} {v.capacity}
-                      </span>
-                    ) : null}
                   </div>
                 </div>
                 <div className="venue-card-body stack-sm">
-                  {v.description ? <p className="m-0 text-sm muted-text">{v.description}</p> : null}
                   <div className="row-wrap" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
