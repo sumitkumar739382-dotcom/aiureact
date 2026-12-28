@@ -61,11 +61,14 @@ function jsonResponse(body: unknown, status: number, cors: Record<string, string
 }
 
 function serviceHeaders(serviceKey: string, extra: Record<string, string> = {}): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
     ...extra,
   };
+  if (!serviceKey.startsWith('sb_secret_')) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
 }
 
 function safeNoticeUrl(rawUrl: unknown, noticeId: string): string {
@@ -123,15 +126,22 @@ async function authorizeStaff(
   }
 
   // Verify active role in public.staff (only super_admin and organiser allowed)
-  const staffRes = await fetch(
-    `${supabaseUrl}/rest/v1/staff?id=eq.${encodeURIComponent(userId)}&select=role,disabled&limit=1`,
-    {
+  const staffUrl = `${supabaseUrl}/rest/v1/staff?id=eq.${encodeURIComponent(userId)}&select=role,disabled&limit=1`;
+  let staffRes = await fetch(staffUrl, {
+    method: 'GET',
+    headers: serviceHeaders(serviceKey),
+  });
+  if (!staffRes.ok && anonKey) {
+    staffRes = await fetch(staffUrl, {
       method: 'GET',
-      headers: serviceHeaders(serviceKey),
-    },
-  );
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
   if (!staffRes.ok) {
-    return { ok: false, status: 500, error: 'Could not verify staff permissions.' };
+    return { ok: false, status: 500, error: `Could not verify staff permissions (${staffRes.status}).` };
   }
   const rows = (await staffRes.json().catch(() => [])) as Array<{ role?: string; disabled?: boolean }>;
   const staffRow = rows[0];

@@ -77,11 +77,14 @@ function jsonResponse(body: unknown, status: number): Response {
 }
 
 function serviceHeaders(serviceKey: string, extra: Record<string, string> = {}): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
     ...extra,
   };
+  if (!serviceKey.startsWith('sb_secret_')) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
 }
 
 function startTimeToMinutes(time: string | null | undefined): number {
