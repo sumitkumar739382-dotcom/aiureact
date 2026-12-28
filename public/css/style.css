@@ -42,8 +42,8 @@
   --fest-saffron-tile-bg: #ffe8d6;
   --fest-plum: #6a1b9a;
   --fest-plum-container: #f3e5f5;
-  --fest-card-scrim: linear-gradient(180deg, rgba(24, 9, 34, 0.04) 24%, rgba(24, 9, 34, 0.72) 72%, rgba(24, 9, 34, 0.9) 100%);
-  --fest-venue-scrim: linear-gradient(180deg, rgba(16, 12, 24, 0.06) 20%, rgba(16, 12, 24, 0.68) 68%, rgba(16, 12, 24, 0.92) 100%);
+  --fest-card-scrim: linear-gradient(180deg, rgba(24, 9, 34, 0.02) 18%, rgba(24, 9, 34, 0.16) 40%, rgba(24, 9, 34, 0.46) 60%, rgba(24, 9, 34, 0.76) 78%, rgba(24, 9, 34, 0.9) 100%);
+  --fest-venue-scrim: linear-gradient(180deg, rgba(16, 12, 24, 0.03) 16%, rgba(16, 12, 24, 0.18) 38%, rgba(16, 12, 24, 0.46) 58%, rgba(16, 12, 24, 0.74) 76%, rgba(16, 12, 24, 0.92) 100%);
   --fest-banner-scrim-violet: linear-gradient(120deg, rgba(74, 29, 122, 0.92) 0%, rgba(125, 26, 105, 0.84) 55%, rgba(194, 24, 91, 0.72) 100%);
   --fest-banner-scrim-rani: linear-gradient(120deg, rgba(156, 18, 72, 0.92) 0%, rgba(194, 24, 91, 0.82) 55%, rgba(74, 29, 122, 0.74) 100%);
   --fest-banner-scrim-teal: linear-gradient(120deg, rgba(0, 91, 80, 0.92) 0%, rgba(0, 121, 107, 0.82) 56%, rgba(35, 58, 126, 0.74) 100%);
@@ -59,7 +59,7 @@
   --fest-hero-kicker: #ffd66b;
   --fest-radius-hero: 12px;
   --fest-ribbon: linear-gradient(90deg, var(--fest-violet) 0%, var(--fest-rani) 24%, var(--fest-marigold) 48%, var(--bhu-gold) 64%, var(--fest-teal) 82%, var(--bhu-maroon) 100%);
-  --fest-glow: radial-gradient(ellipse 80% 42% at 50% 0%, rgba(194, 24, 91, 0.08) 0%, rgba(255, 176, 0, 0.07) 48%, transparent 100%);
+  --fest-glow: radial-gradient(ellipse 80% 42% at 50% 0%, rgba(194, 24, 91, 0.08) 0%, rgba(255, 176, 0, 0.07) 36%, rgba(255, 176, 0, 0.035) 62%, rgba(255, 176, 0, 0.01) 82%, transparent 100%);
   --fest-gold-container: #f9efd2;
   --fest-gold-ink: #634604;
 
@@ -141,8 +141,8 @@
   --shadow-dock: none;
   --shadow-sm: 0 2px 6px rgba(36, 20, 21, 0.08);
   --shadow-md: 0 6px 18px rgba(36, 20, 21, 0.12);
-  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.28);
-  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --shadow-toast: 0 8px 24px rgba(36, 20, 21, 0.28);
+  --shadow-modal: 0 16px 40px rgba(36, 20, 21, 0.42);
 }
 
 *,
@@ -169,6 +169,19 @@ h1,
 h2,
 h3 {
   line-height: var(--lh-heading);
+}
+
+code,
+pre,
+kbd,
+.info-line-value {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+blockquote,
+.prose-measure p,
+.dignitary-message p {
+  hanging-punctuation: first last;
 }
 
 button,
@@ -1155,6 +1168,7 @@ img {
 /* Shared festival page banner (all sub-pages, zero inline styles) */
 .page-banner {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   border-radius: var(--fest-radius-hero);
   border: 1.5px solid var(--bhu-gold);
@@ -1345,6 +1359,7 @@ img {
   line-height: 1.12;
   color: var(--bhu-ivory);
   text-wrap: balance;
+  text-shadow: 0 1px 3px rgba(36, 20, 21, 0.35);
 }
 
 .page-banner-sub {
@@ -1353,6 +1368,7 @@ img {
   line-height: 1.45;
   color: var(--bhu-ivory);
   max-width: 60ch;
+  text-shadow: 0 1px 2px rgba(36, 20, 21, 0.35);
 }
 
 .page-banner-actions {
@@ -1984,6 +2000,8 @@ img {
   font-weight: 700;
   border: 1.5px solid transparent;
   cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
   text-decoration: none;
 }
@@ -3917,7 +3935,7 @@ img {
 
 .admin-photo-thumb {
   width: 100%;
-  max-height: 180px;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);

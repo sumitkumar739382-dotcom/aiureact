@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
+import { getVenuePhotoUrl } from './data/staticContent';
 import { AccommodationPage } from './pages/AccommodationPage';
 import { EventDetailPage, EventsPage } from './pages/EventsPage';
 import { GalleryPage } from './pages/GalleryPage';
@@ -75,18 +76,29 @@ function RouteView() {
     let title = `${base} — BHU Varanasi`;
     let desc =
       "Official guide for Kashi Yuva Mahotsav 2027 — AIU's 40th Inter-University North Central Zone Youth Festival (UNIFEST) hosted by Banaras Hindu University, Varanasi, 6–10 January 2027.";
+    let previewImage = `${SITE_ORIGIN}/images/banner-desktop.webp`;
+    let previewImageAlt = 'Kashi Yuva Mahotsav 2027 banner — Banaras Hindu University, Varanasi';
 
     if (seg0 === 'events' && seg1) {
       const ev = events.find((e) => e.id === seg1);
       title = ev ? `${ev.title} — ${base}` : `${s.nav_events} — ${base}`;
       if (ev?.description) desc = ev.description.slice(0, 155);
+      previewImage = `${SITE_ORIGIN}/images/img_cultural_music_dance.webp`;
+      previewImageAlt = ev ? `${ev.title} — Kashi Yuva Mahotsav 2027` : previewImageAlt;
     } else if (seg0 === 'events') {
       title = `${s.nav_events} — ${base}`;
       desc = 'Full schedule, rules, judging criteria, and venue coordinators for all Kashi Yuva Mahotsav 2027 events.';
+      previewImage = `${SITE_ORIGIN}/images/img_cultural_music_dance.webp`;
     } else if (seg0 === 'venues' && seg1) {
       const v = venues.find((item) => item.id === seg1);
       title = v ? `${v.name} — ${base}` : `${s.nav_venues} — ${base}`;
       if (v?.description) desc = v.description.slice(0, 155);
+      if (v) {
+        const venueImg = getVenuePhotoUrl(v.id);
+        if (venueImg.startsWith('/')) previewImage = `${SITE_ORIGIN}${venueImg}`;
+        else if (venueImg.startsWith('https://')) previewImage = venueImg;
+        previewImageAlt = `${v.name} — Banaras Hindu University`;
+      }
     } else if (seg0 === 'venues') {
       title = `${s.nav_venues} — ${base}`;
       desc = 'Interactive campus map, live status, directions, and facilities for BHU festival venues.';
@@ -123,7 +135,7 @@ function RouteView() {
       desc = 'About the Association of Indian Universities (AIU), Banaras Hindu University (BHU), and Kashi Yuva Mahotsav 2027.';
     } else if (seg0 === 'settings') {
       title = `${s.settings_title} — ${base}`;
-      desc = 'Manage your saved schedule, language preference, contingent selection, and offline app installation.';
+      desc = 'Manage your saved schedule and offline app installation.';
     } else if (seg0 === 'privacy') {
       title = `${s.privacy_policy_title} — ${base}`;
       desc =
@@ -144,8 +156,12 @@ function RouteView() {
     setMetaTag('property', 'og:title', title);
     setMetaTag('property', 'og:description', desc);
     setMetaTag('property', 'og:url', canonicalUrl);
+    setMetaTag('property', 'og:image', previewImage);
+    setMetaTag('property', 'og:image:alt', previewImageAlt);
     setMetaTag('name', 'twitter:title', title);
     setMetaTag('name', 'twitter:description', desc);
+    setMetaTag('name', 'twitter:image', previewImage);
+    setMetaTag('name', 'twitter:image:alt', previewImageAlt);
     setMetaTag('name', 'robots', seg0 === 'admin' || seg0 === 'staff-login' || !isKnownRoute ? 'noindex' : 'index, follow');
   }, [route.path, seg0, seg1, s, events, venues, notices, isKnownRoute]);
 
