@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, KeyRound, LogOut, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
 import {
   getLockoutState,
@@ -17,6 +17,7 @@ import {
   adminFetchAuditLog,
   adminFetchGalleryRows,
   adminFetchLostFound,
+  adminFetchPerformanceLabels,
   adminFetchStaff,
   adminResetStaffPassword,
   adminSaveContact,
@@ -39,6 +40,7 @@ import {
   uploadGalleryImage,
   uploadGalleryToDrive,
   type AuditLogRow,
+  type AuditPerformanceLabel,
   type DriveImageItem,
   type StaffAccountRow,
   type StaffLostFoundItem,
@@ -73,6 +75,53 @@ const TAB_LABELS: Record<string, string> = {
 const ROLE_OPTIONS: StaffRole[] = ['super_admin', 'organiser', 'tech_volunteer', 'volunteer'];
 const VENUE_STATUSES = ['Open', 'In Progress', 'Crowded', 'Closed'];
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+const ROLE_LABELS: Record<string, string> = {
+  super_admin: 'Super Admin',
+  organiser: 'Organiser',
+  tech_volunteer: 'Tech Volunteer',
+  volunteer: 'Volunteer',
+  developer: 'Developer',
+  official: 'Official',
+};
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  set_team_status: 'Changed team status',
+  start_next_team: 'Started next team',
+  reorder_performances: 'Reordered teams',
+  reorder_slots: 'Reordered schedule slots',
+  create_staff_account: 'Created staff account',
+  reset_staff_password: 'Reset staff password',
+  delete_staff_account: 'Deleted staff account',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  upcoming: 'Upcoming',
+  live: 'Live',
+  done: 'Done',
+};
+
+function formatRoleLabel(role: string | null | undefined): string {
+  if (!role) return '';
+  return ROLE_LABELS[role] || role.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
+function formatAuditAction(action: string): string {
+  const mapped = AUDIT_ACTION_LABELS[action];
+  if (mapped) return mapped;
+  const cleaned = action.replace(/_/g, ' ').trim();
+  return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Unknown action';
+}
+
+function formatStatusLabel(status: unknown): string {
+  const key = String(status || '').trim().toLowerCase();
+  if (!key) return '';
+  return STATUS_LABELS[key] || key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+function shortAuditId(id: string): string {
+  return id.slice(0, 8);
+}
 
 export function AdminPage() {
   const {
@@ -122,6 +171,7 @@ export function AdminPage() {
   const [galleryRows, setGalleryRows] = useState<Array<GalleryItem & { storagePath: string }>>([]);
   const [staffRows, setStaffRows] = useState<StaffAccountRow[]>([]);
   const [auditRows, setAuditRows] = useState<AuditLogRow[]>([]);
+  const [auditPerformances, setAuditPerformances] = useState<AuditPerformanceLabel[]>([]);
   const [loadingTab, setLoadingTab] = useState(false);
 
   // Notices form
@@ -239,8 +289,14 @@ export function AdminPage() {
           const rows = await adminFetchStaff(accessToken);
           setStaffRows(rows);
         } else if (tab === 'audit' && RoleGuard.canManageAll(staff.role, staff.disabled)) {
-          const rows = await adminFetchAuditLog(accessToken);
+          const [rows, staffList, perfList] = await Promise.all([
+            adminFetchAuditLog(accessToken),
+            adminFetchStaff(accessToken),
+            adminFetchPerformanceLabels(accessToken).catch(() => []),
+          ]);
           setAuditRows(rows);
+          setStaffRows(staffList);
+          setAuditPerformances(perfList);
         }
       } catch (err) {
         handleErr(err);
@@ -1766,26 +1822,14 @@ export function AdminPage() {
 
       {/* AUDIT LOG TAB (super_admin only) */}
       {activeTab === 'audit' && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Action</th>
-                <th>Target</th>
-              </tr>
-            </thead>
-            <tbody>
-              {auditRows.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDisplayDate(row.createdAt)}</td>
-                  <td>{row.action}</td>
-                  <td>{row.target || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AuditLogTable
+          rows={auditRows}
+          staffRows={staffRows}
+          performances={auditPerformances}
+          events={events}
+          venues={venues}
+          loading={loadingTab}
+        />
       ) : null}
       <ConfirmDialog
         open={Boolean(pendingConfirm)}
@@ -1797,6 +1841,258 @@ export function AdminPage() {
           if (!confirmBusy) setPendingConfirm(null);
         }}
       />
+    </div>
+  );
+}
+
+interface AuditLogTableProps {
+  rows: AuditLogRow[];
+  staffRows: StaffAccountRow[];
+  performances: AuditPerformanceLabel[];
+  events: Array<{ id: string; title: string }>;
+  venues: Array<{ id: string; name: string }>;
+  loading: boolean;
+}
+
+function AuditLogTable({
+  rows,
+  staffRows,
+  performances,
+  events,
+  venues,
+  loading,
+}: AuditLogTableProps) {
+  const staffById = useMemo(
+    () => new Map(staffRows.map((member) => [member.id, member])),
+    [staffRows],
+  );
+  const perfById = useMemo(
+    () => new Map(performances.map((perf) => [perf.id, perf])),
+    [performances],
+  );
+  const eventById = useMemo(
+    () => new Map(events.map((ev) => [ev.id, ev])),
+    [events],
+  );
+  const venueById = useMemo(
+    () => new Map(venues.map((v) => [v.id, v])),
+    [venues],
+  );
+  const sortedRows = useMemo(
+    () =>
+      [...rows].sort(
+        (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
+      ),
+    [rows],
+  );
+
+  const renderDeleted = (id: string) => (
+    <span className="audit-deleted">
+      Deleted item (<span className="info-line-value">{shortAuditId(id)}</span>)
+    </span>
+  );
+
+  const renderActor = (actorId: string | null) => {
+    if (!actorId) return <span className="audit-deleted">System</span>;
+    const actor = staffById.get(actorId);
+    if (!actor) return renderDeleted(actorId);
+    return (
+      <>
+        <span className="audit-primary">{actor.displayName || actor.userId}</span>
+        <span className="audit-meta">{formatRoleLabel(actor.role)}</span>
+      </>
+    );
+  };
+
+  const renderTarget = (row: AuditLogRow) => {
+    const target = row.target ? String(row.target) : '';
+    const details = row.details || {};
+
+    if (row.action === 'set_team_status') {
+      const perf = target ? perfById.get(target) : undefined;
+      const eventId =
+        typeof details.event_id === 'string' && details.event_id
+          ? details.event_id
+          : perf?.eventId || '';
+      const event = eventId ? eventById.get(eventId) : undefined;
+      const statusLabel = formatStatusLabel(details.status);
+      const metaParts = [
+        event ? event.title : '',
+        statusLabel ? `New status: ${statusLabel}` : '',
+      ].filter(Boolean);
+
+      return (
+        <>
+          {perf ? (
+            <span className="audit-primary">{perf.universityName}</span>
+          ) : target ? (
+            renderDeleted(target)
+          ) : (
+            <span className="audit-deleted">—</span>
+          )}
+          {metaParts.length > 0 ? (
+            <span className="audit-meta">{metaParts.join(' · ')}</span>
+          ) : null}
+        </>
+      );
+    }
+
+    if (row.action === 'start_next_team') {
+      const event = target ? eventById.get(target) : undefined;
+      const nextId =
+        typeof details.next_performance_id === 'string' ? details.next_performance_id : '';
+      const nextPerf = nextId ? perfById.get(nextId) : undefined;
+
+      return (
+        <>
+          {event ? (
+            <span className="audit-primary">{event.title}</span>
+          ) : target ? (
+            renderDeleted(target)
+          ) : (
+            <span className="audit-deleted">—</span>
+          )}
+          {nextPerf ? (
+            <span className="audit-meta">Next: {nextPerf.universityName}</span>
+          ) : nextId ? (
+            <span className="audit-meta">Next: {renderDeleted(nextId)}</span>
+          ) : null}
+        </>
+      );
+    }
+
+    if (row.action === 'reorder_performances') {
+      const event = target ? eventById.get(target) : undefined;
+      const count = typeof details.count === 'number' ? details.count : null;
+      return (
+        <>
+          {event ? (
+            <span className="audit-primary">{event.title}</span>
+          ) : target ? (
+            renderDeleted(target)
+          ) : (
+            <span className="audit-deleted">—</span>
+          )}
+          {count != null ? (
+            <span className="audit-meta">
+              {count} {count === 1 ? 'team' : 'teams'}
+            </span>
+          ) : null}
+        </>
+      );
+    }
+
+    if (row.action === 'reorder_slots') {
+      const venue = target ? venueById.get(target) : undefined;
+      const day = typeof details.day === 'number' ? details.day : null;
+      const count = typeof details.count === 'number' ? details.count : null;
+      const metaParts = [
+        day != null ? `Day ${day}` : '',
+        count != null ? `${count} ${count === 1 ? 'slot' : 'slots'}` : '',
+      ].filter(Boolean);
+      return (
+        <>
+          {venue ? (
+            <span className="audit-primary">{venue.name}</span>
+          ) : target ? (
+            renderDeleted(target)
+          ) : (
+            <span className="audit-deleted">—</span>
+          )}
+          {metaParts.length > 0 ? (
+            <span className="audit-meta">{metaParts.join(' · ')}</span>
+          ) : null}
+        </>
+      );
+    }
+
+    if (
+      row.action === 'create_staff_account' ||
+      row.action === 'reset_staff_password' ||
+      row.action === 'delete_staff_account'
+    ) {
+      const member = target ? staffById.get(target) : undefined;
+      const detailUserId = typeof details.user_id === 'string' ? details.user_id : '';
+      const detailRole = typeof details.role === 'string' ? formatRoleLabel(details.role) : '';
+      const metaParts = member
+        ? [formatRoleLabel(member.role) || detailRole].filter(Boolean)
+        : [detailUserId ? `ID: ${detailUserId}` : '', detailRole].filter(Boolean);
+
+      return (
+        <>
+          {member ? (
+            <span className="audit-primary">{member.displayName || member.userId}</span>
+          ) : target ? (
+            renderDeleted(target)
+          ) : (
+            <span className="audit-deleted">—</span>
+          )}
+          {metaParts.length > 0 ? (
+            <span className="audit-meta">{metaParts.join(' · ')}</span>
+          ) : null}
+        </>
+      );
+    }
+
+    if (!target) return <span className="audit-deleted">—</span>;
+
+    const member = staffById.get(target);
+    if (member) {
+      return (
+        <>
+          <span className="audit-primary">{member.displayName || member.userId}</span>
+          <span className="audit-meta">{formatRoleLabel(member.role)}</span>
+        </>
+      );
+    }
+    const perf = perfById.get(target);
+    if (perf) {
+      const event = eventById.get(perf.eventId);
+      return (
+        <>
+          <span className="audit-primary">{perf.universityName}</span>
+          {event ? <span className="audit-meta">{event.title}</span> : null}
+        </>
+      );
+    }
+    const event = eventById.get(target);
+    if (event) return <span className="audit-primary">{event.title}</span>;
+    const venue = venueById.get(target);
+    if (venue) return <span className="audit-primary">{venue.name}</span>;
+
+    return renderDeleted(target);
+  };
+
+  return (
+    <div className="table-scroll audit-log-box">
+      <table className="data-table audit-log-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Done by</th>
+            <th>Action</th>
+            <th>Target</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sortedRows.length === 0 ? (
+            <tr>
+              <td colSpan={4} className="audit-deleted">
+                {loading ? 'Loading audit log…' : 'No audit entries yet.'}
+              </td>
+            </tr>
+          ) : (
+            sortedRows.map((row) => (
+              <tr key={row.id}>
+                <td className="audit-time">{formatDisplayDate(row.createdAt)}</td>
+                <td>{renderActor(row.actorId)}</td>
+                <td>{formatAuditAction(row.action)}</td>
+                <td>{renderTarget(row)}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -1440,6 +1440,26 @@ export async function adminFetchAuditLog(accessToken: string): Promise<AuditLogR
   }));
 }
 
+export interface AuditPerformanceLabel {
+  id: string;
+  eventId: string;
+  universityName: string;
+}
+
+export async function adminFetchPerformanceLabels(
+  accessToken: string,
+): Promise<AuditPerformanceLabel[]> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/performances?select=id,event_id,university_name',
+    { accessToken },
+  );
+  return (rows || []).map((r) => ({
+    id: String(r.id || ''),
+    eventId: String(r.event_id || ''),
+    universityName: String(r.university_name || ''),
+  }));
+}
+
 // =========================================================================
 // Live Performance Status (public.performances & RPCs)
 // =========================================================================
