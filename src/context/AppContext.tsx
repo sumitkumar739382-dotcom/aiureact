@@ -448,11 +448,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
 
-    if ('serviceWorker' in navigator && import.meta.env.PROD && consent?.offlineCache === true) {
+    if ('serviceWorker' in navigator) {
+      const cacheAllowed = consent?.offlineCache === true;
       navigator.serviceWorker
         .register('/sw.js')
         .then((reg) => {
-          notifyServiceWorkerCacheMode(true);
+          notifyServiceWorkerCacheMode(cacheAllowed);
+          reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
           if (reg.waiting) {
             swWaitingRef.current = reg.waiting;
             setSwUpdateReady(true);
@@ -471,8 +473,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .catch(() => {
           // ignore SW registration failures in unsupported contexts
         });
-    } else if ('serviceWorker' in navigator && consent?.offlineCache === false) {
-      notifyServiceWorkerCacheMode(false);
     }
 
     return () => {

@@ -86,6 +86,22 @@ async function deleteSubscriptionFromSupabase(endpoint: string): Promise<void> {
   });
 }
 
+async function ensureServiceWorkerReady(timeoutMs = 10000): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration();
+  if (!existing) {
+    await navigator.serviceWorker.register('/sw.js');
+  }
+  return await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      window.setTimeout(
+        () => reject(new Error('Notification service worker did not become ready in time.')),
+        timeoutMs,
+      ),
+    ),
+  ]);
+}
+
 export async function subscribeToNoticePush(): Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!isPushSupported()) {
     return { ok: false, reason: 'Push notifications are not supported in this browser.' };
@@ -110,7 +126,7 @@ export async function subscribeToNoticePush(): Promise<{ ok: true } | { ok: fals
   }
 
   try {
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await ensureServiceWorkerReady();
     const existing = await registration.pushManager.getSubscription();
     const subscription =
       existing ||

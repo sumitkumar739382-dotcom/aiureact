@@ -520,6 +520,7 @@ export function AdminPage() {
     );
   }
 
+  const canPostNotices = RoleGuard.canPostNotices(staff.role, staff.disabled);
   const canManageNotices = RoleGuard.canManageNotices(staff.role, staff.disabled);
   const canManageLf = RoleGuard.canManageLostFound(staff.role, staff.disabled);
   const canEditGallery = RoleGuard.canManageAll(staff.role, staff.disabled);
@@ -551,7 +552,7 @@ export function AdminPage() {
           pinned: noticePinned,
           eventId: noticeEventId || null,
         });
-        if (canManageNotices) {
+        if (canPostNotices) {
           try {
             const pushResult = await sendNoticePushNotification(accessToken, {
               noticeId: created?.id,

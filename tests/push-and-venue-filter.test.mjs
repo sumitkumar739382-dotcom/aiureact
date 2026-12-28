@@ -52,10 +52,18 @@ describe('Web Push notifications for new notices', () => {
 
     assert.match(api, /Prefer:\s*'return=representation'/);
     assert.equal((admin.match(/sendNoticePushNotification\(/g) || []).length, 1);
+    assert.match(admin, /if\s*\(canPostNotices\)\s*\{[\s\S]*?sendNoticePushNotification\(/);
     const editIdx = admin.indexOf('await adminUpdateNotice(');
     const createIdx = admin.indexOf('await adminCreateNotice(');
     const pushIdx = admin.indexOf('sendNoticePushNotification(');
     assert.ok(editIdx > 0 && createIdx > editIdx && pushIdx > createIdx);
+  });
+
+  it('registers /sw.js for push notifications even before offlineCache consent', () => {
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    const pushSvc = fs.readFileSync('src/services/pushNotifications.ts', 'utf8');
+    assert.match(ctx, /if\s*\('serviceWorker' in navigator\)/);
+    assert.match(pushSvc, /navigator\.serviceWorker\.register\('\/sw\.js'\)/);
   });
 
   it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v35', () => {
