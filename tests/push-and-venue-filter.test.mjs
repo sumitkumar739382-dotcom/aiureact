@@ -78,6 +78,17 @@ describe('Web Push notifications for new notices', () => {
     assert.match(ctx, /if \(!exists\) \{\s*setPushPromptNonce\(\(n\) => n \+ 1\);/);
   });
 
+  it('checks saved events for 30-minute reminders via getEventStartTimestampMs and showSavedEventReminder', () => {
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    const pushSvc = fs.readFileSync('src/services/pushNotifications.ts', 'utf8');
+    const helpers = fs.readFileSync('src/utils/helpers.ts', 'utf8');
+    assert.match(helpers, /export function getEventStartTimestampMs\(/);
+    assert.match(helpers, /\+05:30/);
+    assert.match(pushSvc, /export async function showSavedEventReminder\(/);
+    assert.match(ctx, /REMIND_WINDOW_MS = 30 \* 60 \* 1000/);
+    assert.match(ctx, /showSavedEventReminder\(/);
+  });
+
   it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v35', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
     assert.match(sw, /const SHELL_CACHE = 'kym-2027-v35';/);

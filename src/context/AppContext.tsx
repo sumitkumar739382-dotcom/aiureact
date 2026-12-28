@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getStrings, type AppStrings } from '../i18n/strings';
+import { showSavedEventReminder } from '../services/pushNotifications';
+import { getEventStartTimestampMs } from '../utils/helpers';
 import {
   clearStoredSession,
   fetchAllPublicData,
@@ -502,6 +504,75 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, [consent?.offlineCache]);
+
+  useEffect(() => {
+    if (!events.length || !prefs.savedEventIds.length) return;
+    const REMINDED_KEY = 'kym_2027_reminded_events';
+    const REMIND_WINDOW_MS = 30 * 60 * 1000;
+
+    const readReminded = (): Set<string> => {
+      try {
+        const raw = window.localStorage.getItem(REMINDED_KEY);
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+      } catch {
+        return new Set();
+      }
+    };
+
+    const writeReminded = (set: Set<string>) => {
+      try {
+        window.localStorage.setItem(REMINDED_KEY, JSON.stringify(Array.from(set).slice(-100)));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    const checkReminders = () => {
+      const now = Date.now();
+      const savedSet = new Set(prefs.savedEventIds);
+      const venueMap = new Map(venues.map((v) => [v.id, v.name]));
+      const reminded = readReminded();
+      let changed = false;
+
+      for (const ev of events) {
+        if (!savedSet.has(ev.id)) continue;
+        const startMs = getEventStartTimestampMs(ev);
+        if (startMs == null) continue;
+        const diffMs = startMs - now;
+        if (diffMs <= 0 || diffMs > REMIND_WINDOW_MS) continue;
+
+        const key = `${ev.id}@${startMs}`;
+        if (reminded.has(key)) continue;
+
+        reminded.add(key);
+        changed = true;
+        const minsLeft = Math.max(1, Math.round(diffMs / 60000));
+        const venueName = venueMap.get(ev.venueId) || '';
+        showToast(
+          `${ev.title} starts in ${minsLeft} min${venueName ? ` at ${venueName}` : ''}.`,
+          'info',
+        );
+        void showSavedEventReminder(ev, venueName, minsLeft);
+      }
+
+      if (changed) {
+        writeReminded(reminded);
+      }
+    };
+
+    checkReminders();
+    const timer = window.setInterval(checkReminders, 30 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') checkReminders();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [events, venues, prefs.savedEventIds, showToast]);
 
   const triggerInstallPrompt = useCallback(async () => {
     if (deferredInstallPrompt) {

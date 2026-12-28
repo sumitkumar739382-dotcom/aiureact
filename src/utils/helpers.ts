@@ -124,6 +124,22 @@ export function startTimeToMinutes(time: string | null | undefined): number {
   return h * 60 + min;
 }
 
+export function getEventStartTimestampMs(
+  ev: Pick<FestivalEvent, 'day' | 'startTime'> | null | undefined,
+): number | null {
+  if (!ev || !ev.day) return null;
+  const dateStr = DAY_DATES[ev.day];
+  if (!dateStr) return null;
+  const mins = startTimeToMinutes(ev.startTime);
+  if (mins >= Number.MAX_SAFE_INTEGER) return null;
+  const m = dateStr.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!m) return null;
+  const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+  const mm = String(mins % 60).padStart(2, '0');
+  const ts = Date.parse(`${m[3]}-${m[2]}-${m[1]}T${hh}:${mm}:00+05:30`);
+  return Number.isFinite(ts) ? ts : null;
+}
+
 export function formatDisplayDate(val: number | string | Date | null | undefined, fallback = 'Just now'): string {
   if (!val) return fallback;
   const d = val instanceof Date ? val : new Date(val);

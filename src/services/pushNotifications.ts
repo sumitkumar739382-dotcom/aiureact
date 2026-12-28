@@ -194,3 +194,40 @@ export async function sendNoticePushNotification(
     failed: Number(data?.failed || 0),
   };
 }
+
+export async function showSavedEventReminder(
+  event: { id: string; title: string; startTime: string },
+  venueName: string,
+  minutesUntilStart: number,
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+
+  const mins = Math.max(1, Math.round(minutesUntilStart));
+  const title = `Starting in ${mins} min: ${event.title}`;
+  const body = venueName
+    ? `${venueName} · Starts at ${event.startTime}`
+    : `Starts at ${event.startTime}`;
+  const tag = `event-reminder-${event.id}`;
+  const url = `/events/${encodeURIComponent(event.id)}`;
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg?.showNotification) {
+        await reg.showNotification(title, {
+          body,
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
+          tag,
+          data: { url },
+        });
+        return true;
+      }
+    }
+    new Notification(title, { body, icon: '/icons/icon-192.png', tag });
+    return true;
+  } catch {
+    return false;
+  }
+}
