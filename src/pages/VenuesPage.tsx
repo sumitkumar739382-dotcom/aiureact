@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Compass, MapPin, Navigation } from 'lucide-react';
+import { ChevronRight, Compass, MapPin, Navigation } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getVenuePhotoUrl } from '../data/staticContent';
 import {
@@ -236,14 +236,16 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
     (venue.directions?.[0]?.steps?.length ? venue.directions[0].steps.join(' • ') : '');
   const travel = officialContent?.howToReach;
 
+  const showCapacity = venue.id !== 'faculty_lounge_faculty_of_law' && Boolean(venue.capacity && venue.capacity > 0);
+
   return (
     <div className="stack-md">
       <PageBanner
         title={venue.name}
         subtitle={
-          venue.capacity && venue.capacity > 0
+          showCapacity
             ? `${s.capacity_prefix} ${venue.capacity}`
-            : s.to_be_announced
+            : s.nav_venues
         }
         kicker={venue.qrOnBrochure ? s.brochure_qr_badge : s.nav_venues}
         image={photo || '/images/img_bhu_hero_banner.webp'}
@@ -264,7 +266,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
           <LiveStatusBadge status={venue.liveStatus || 'Open'} />
         </div>
         {venue.description ? <p className="m-0 text-sm leading-relaxed prose-measure">{venue.description}</p> : null}
-        {venue.capacity ? <InfoLine label="Capacity" value={venue.capacity} /> : null}
+        {showCapacity ? <InfoLine label="Capacity" value={venue.capacity} /> : null}
         {venue.coordinatorName ? <InfoLine label={s.coordinator_heading} value={venue.coordinatorName} /> : null}
         {hasValidCoordinates(venue.lat, venue.lng) ? (
           <InfoLine label="Coordinates" value={formatCoords(venue.lat, venue.lng)} />
@@ -303,32 +305,6 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
       ) : null}
 
       <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title={s.how_to_reach_heading} />
-        {howToReachText ? <p className="m-0 text-sm muted-text">{howToReachText}</p> : null}
-        {venue.directions?.length ? (
-          <div className="stack-sm">
-            {venue.directions.map((d) => (
-              <div key={d.from} className="fest-card fest-card-muted fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{d.from}</div>
-                <div className="text-sm muted-text">{d.steps.join(' → ')}</div>
-              </div>
-            ))}
-          </div>
-        ) : travel?.options?.length ? (
-          <div className="stack-sm">
-            {travel.options.map((opt) => (
-              <div key={opt.from} className="fest-card fest-card-muted fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{opt.from}</div>
-                <div className="text-sm muted-text">
-                  {opt.distanceKm} km · {opt.via.join(' → ')}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title={s.program_schedule_heading} count={String(hostedEvents.length)} />
         {hostedEvents.length === 0 ? (
           <p className="m-0 text-sm muted-text">{s.empty_results}</p>
@@ -348,6 +324,37 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
           </div>
         )}
       </section>
+
+      <details className="accordion-item">
+        <summary className="accordion-summary">
+          <span>{s.how_to_reach_heading}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </summary>
+        <div className="accordion-body stack-sm">
+          {howToReachText ? <p className="m-0 text-sm muted-text">{howToReachText}</p> : null}
+          {venue.directions?.length ? (
+            <div className="stack-sm">
+              {venue.directions.map((d) => (
+                <div key={d.from} className="fest-card fest-card-muted fest-card-pad stack-xs">
+                  <div className="font-bold text-sm">{d.from}</div>
+                  <div className="text-sm muted-text">{d.steps.join(' → ')}</div>
+                </div>
+              ))}
+            </div>
+          ) : travel?.options?.length ? (
+            <div className="stack-sm">
+              {travel.options.map((opt) => (
+                <div key={opt.from} className="fest-card fest-card-muted fest-card-pad stack-xs">
+                  <div className="font-bold text-sm">{opt.from}</div>
+                  <div className="text-sm muted-text">
+                    {opt.distanceKm} km · {opt.via.join(' → ')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </details>
     </div>
   );
 }

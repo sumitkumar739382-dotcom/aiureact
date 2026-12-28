@@ -164,4 +164,13 @@ describe('hidden admin and staff login entry points', () => {
     assert.match(home, /staff && !staff\.disabled/);
     assert.match(home, /onClick=\{openAdminPanel\}/);
   });
+
+  it('hides capacity on faculty_lounge_faculty_of_law and renders Program Schedule before collapsible How to Reach', () => {
+    const venues = fs.readFileSync('src/pages/VenuesPage.tsx', 'utf8');
+    assert.match(venues, /faculty_lounge_faculty_of_law/);
+    const schedIdx = venues.indexOf('s.program_schedule_heading');
+    const reachIdx = venues.indexOf('s.how_to_reach_heading');
+    assert.ok(schedIdx > 0 && reachIdx > schedIdx);
+    assert.match(venues, /<details className="accordion-item">\s*<summary className="accordion-summary">\s*<span>\{s\.how_to_reach_heading\}<\/span>/);
+  });
 });
