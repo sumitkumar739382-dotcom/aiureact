@@ -55,4 +55,43 @@ describe('event merge, category helpers, and sort', () => {
     assert.match(css, /\.page-banner-cat-fine-arts/);
     assert.match(css, /\.page-banner-cat-miscellaneous/);
   });
+
+  it('keeps official_fest_data.json and migration 0017 synced with the updated tentative schedule', () => {
+    const data = JSON.parse(fs.readFileSync('src/data/official_fest_data.json', 'utf8'));
+    const byId = new Map(data.events.map((e) => [e.id, e]));
+
+    const expected = [
+      ['cultural-procession', 1, '12:00 PM', 'swatantrata_bhawan'],
+      ['music-classical-non-percussion', 2, '02:30 PM', 'k_n_udupa_auditorium'],
+      ['music-light-vocal', 3, '09:30 AM', 'pt_onkar_nath_thakur_prekshagrih'],
+      ['music-western-instrumental', 3, '09:30 AM', 'k_n_udupa_auditorium'],
+      ['dance-folk-tribal', 3, '02:30 PM', 'pt_onkar_nath_thakur_prekshagrih'],
+      ['theatre-skit', 3, '02:30 PM', 'swatantrata_bhawan'],
+      ['theatre-mimicry', 3, '05:00 PM', 'swatantrata_bhawan'],
+      ['theatre-mime', 4, '09:30 AM', 'swatantrata_bhawan'],
+      ['dance-classical', 4, '11:30 AM', 'swatantrata_bhawan'],
+      ['fa-rangoli', 4, '02:30 PM', 'swatantrata_bhawan'],
+      ['lit-general-quiz', 4, '02:30 PM', 'faculty_lounge_faculty_of_law'],
+      ['dance-creative-choreography', 4, '04:30 PM', 'pt_onkar_nath_thakur_prekshagrih'],
+      ['valedictory-ceremony', 5, '10:00 AM', 'k_n_udupa_auditorium'],
+    ];
+
+    for (const [id, day, startTime, venueId] of expected) {
+      const ev = byId.get(id);
+      assert.ok(ev, `Missing event ${id}`);
+      assert.equal(ev.day, day, `${id} day`);
+      assert.equal(ev.startTime, startTime, `${id} startTime`);
+      assert.equal(ev.venueId, venueId, `${id} venueId`);
+    }
+
+    assert.match(byId.get('cultural-procession').description, /Agriculture Sports Ground/);
+    const processionNotice = data.notices.find((n) => n.id === 'sched-cultural-procession');
+    assert.match(processionNotice.title, /12:00 PM/);
+    assert.match(processionNotice.body, /Agriculture Sports Ground/);
+
+    const mig = fs.readFileSync('supabase/migrations/0017_update_schedule.sql', 'utf8');
+    assert.match(mig, /'cultural-procession',\s*1,\s*'12:00'::time/);
+    assert.match(mig, /'valedictory-ceremony',\s*5,\s*'10:00'::time,\s*'k_n_udupa_auditorium'/);
+    assert.match(mig, /'fa-rangoli',\s*4,\s*'14:30'::time,\s*'swatantrata_bhawan'/);
+  });
 });
