@@ -61,11 +61,55 @@ function jsonResponse(body: unknown, status: number, cors: Record<string, string
 }
 
 function serviceHeaders(serviceKey: string, extra: Record<string, string> = {}): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
     ...extra,
   };
+  if (!serviceKey.startsWith('sb_secret_')) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
+}
+
+function safeAppsScriptUrl(raw: string): string {
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol !== 'https:') return '';
+    if (u.hostname !== 'script.google.com' && u.hostname !== 'script.googleusercontent.com') return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+async function getDriveUploadUrl(supabaseUrl: string, serviceKey: string): Promise<string> {
+  const envUrl = safeAppsScriptUrl(Deno.env.get('DRIVE_UPLOAD_URL') || '');
+  if (envUrl) return envUrl;
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/app_config?key=eq.drive_upload_url&select=value&limit=1`,
+      { method: 'GET', headers: serviceHeaders(serviceKey) },
+    );
+    if (!res.ok) return '';
+    const rows = (await res.json().catch(() => [])) as Array<{ value?: unknown }>;
+    const val = rows[0]?.value;
+    if (typeof val === 'string') return safeAppsScriptUrl(val);
+    if (val && typeof val === 'object' && 'url' in (val as Record<string, unknown>)) {
+      return safeAppsScriptUrl(String((val as Record<string, unknown>).url || ''));
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+function bytesToBase64DataUrl(bytes: Uint8Array, mime: string): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return `data:${mime};base64,${btoa(binary)}`;
 }
 
 function detectImageType(bytes: Uint8Array): { mime: string; ext: string } | null {
@@ -304,20 +348,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const list = Array.isArray(rows) ? rows : [];
     const paths = list
       .map((r) => (r.photo_path ? String(r.photo_path) : ''))
-      .filter((p) => isSafeStoragePath(p));
+      .filter((p) => !/^https:\/\//i.test(p) && isSafeStoragePath(p));
     const signedMap = await createSignedUrls(supabaseUrl, serviceKey, paths);
 
-    const items = list.map((r) => ({
-      id: String(r.id || ''),
-      kind: 'lost',
-      item: String(r.item || ''),
-      description: String(r.description || ''),
-      place: String(r.place || ''),
-      itemDate: r.item_date ? String(r.item_date) : '',
-      photoUrl: r.photo_path && isSafeStoragePath(String(r.photo_path)) ? (signedMap.get(String(r.photo_path)) || '') : '',
-      status: 'open',
-      createdAt: r.created_at ? String(r.created_at) : '',
-    }));
+    const items = list.map((r) => {
+      const rawPath = r.photo_path ? String(r.photo_path) : '';
+      const photoUrl = /^https:\/\//i.test(rawPath)
+        ? rawPath
+        : rawPath && isSafeStoragePath(rawPath)
+          ? (signedMap.get(rawPath) || '')
+          : '';
+      return {
+        id: String(r.id || ''),
+        kind: 'lost',
+        item: String(r.item || ''),
+        description: String(r.description || ''),
+        place: String(r.place || ''),
+        itemDate: r.item_date ? String(r.item_date) : '',
+        photoUrl,
+        status: 'open',
+        createdAt: r.created_at ? String(r.created_at) : '',
+      };
+    });
     return jsonResponse({ ok: true, items }, 200, cors);
   }
 
@@ -436,17 +488,47 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonResponse({ ok: false, error: 'The uploaded file is not a valid JPEG, PNG, or WebP image.' }, 400, cors);
     }
 
-    photoPath = `${kind}/${crypto.randomUUID()}.${detected.ext}`;
-    const uploadRes = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${photoPath}`, {
-      method: 'POST',
-      headers: serviceHeaders(serviceKey, {
-        'Content-Type': detected.mime,
-        'x-upsert': 'false',
-      }),
-      body: bytes,
-    });
-    if (!uploadRes.ok) {
-      return jsonResponse({ ok: false, error: 'Could not store photo. Please try again.' }, 502, cors);
+    const driveUrl = await getDriveUploadUrl(supabaseUrl, serviceKey);
+    if (driveUrl) {
+      const driveRes = await fetch(driveUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submit_lost_found',
+          status: kind === 'found' ? 'Found' : 'Lost',
+          description: description || item || 'Lost & Found item',
+          contactName: reporterName || 'Visitor',
+          contactPhone: reporterPhone || '0000000000',
+          base64: bytesToBase64DataUrl(bytes, detected.mime),
+        }),
+      });
+      const driveJson = (await driveRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        fileId?: string;
+        imageUrl?: string;
+        error?: string;
+      };
+      const fileId = String(driveJson?.fileId || '').trim();
+      const imgUrl =
+        String(driveJson?.imageUrl || '').trim() ||
+        (fileId ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}` : '');
+      if (!driveRes.ok || driveJson?.ok === false || !imgUrl) {
+        return jsonResponse({ ok: false, error: 'Could not store photo in Google Drive. Please try again.' }, 502, cors);
+      }
+      photoPath = imgUrl;
+    } else {
+      photoPath = `${kind}/${crypto.randomUUID()}.${detected.ext}`;
+      const uploadRes = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${photoPath}`, {
+        method: 'POST',
+        headers: serviceHeaders(serviceKey, {
+          'Content-Type': detected.mime,
+          'x-upsert': 'false',
+        }),
+        body: bytes,
+      });
+      if (!uploadRes.ok) {
+        return jsonResponse({ ok: false, error: 'Could not store photo. Please try again.' }, 502, cors);
+      }
     }
   }
 

@@ -983,10 +983,42 @@ export async function uploadGalleryImage(
     eventId?: string | null;
     status: 'pending' | 'approved';
     createdBy?: string | null;
+    driveUrl?: string;
   },
 ): Promise<void> {
   const token = (await getValidAccessToken().catch(() => '')) || accessToken;
   const safeDay = Math.min(5, Math.max(1, Number(meta.day || 1)));
+  const safeDrive = safeAppsScriptUrl(meta.driveUrl || '');
+
+  if (safeDrive) {
+    const driveRes = await uploadGalleryToDrive(safeDrive, file, {
+      day: safeDay,
+      caption: meta.caption,
+      featured: false,
+    });
+    const fileId = String(driveRes.fileId || '').trim();
+    const imageUrl =
+      safeHttpsUrl(String(driveRes.imageUrl || '')) ||
+      (fileId ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}` : '');
+    if (!imageUrl) {
+      throw new Error('Google Drive did not return an image URL.');
+    }
+    await supabaseFetch('/rest/v1/gallery_images', {
+      method: 'POST',
+      accessToken: token,
+      body: {
+        storage_path: imageUrl,
+        image_url: imageUrl,
+        day: safeDay,
+        caption: meta.caption.trim().slice(0, 120) || null,
+        event_id: meta.eventId || null,
+        status: meta.status === 'approved' ? 'approved' : 'pending',
+        ...(meta.createdBy ? { created_by: meta.createdBy } : {}),
+      },
+    });
+    return;
+  }
+
   const { blob, mimeType, ext } = await compressImageToBlob(file);
   const randomPart =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -1357,6 +1389,11 @@ export async function adminFetchLostFound(accessToken: string): Promise<StaffLos
   await Promise.all(
     items.map(async (it) => {
       if (it.photoPath) {
+        const directUrl = safeHttpsUrl(it.photoPath);
+        if (directUrl) {
+          it.signedPhotoUrl = directUrl;
+          return;
+        }
         try {
           it.signedPhotoUrl = await createSignedLostFoundUrl(accessToken, it.photoPath);
         } catch {

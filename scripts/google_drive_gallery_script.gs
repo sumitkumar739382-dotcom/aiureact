@@ -22,6 +22,7 @@ var ALLOWED_STAFF_ROLES = {
   organiser: true,
   developer: true,
   super_admin: true,
+  tech_volunteer: true,
 };
 
 function getConfig_() {
@@ -326,6 +327,7 @@ function doPost(e) {
         ok: true,
         pending: true,
         fileId: file.getId(),
+        imageUrl: 'https://lh3.googleusercontent.com/d/' + file.getId(),
         status: status,
       });
     }

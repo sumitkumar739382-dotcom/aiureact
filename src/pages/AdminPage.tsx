@@ -646,28 +646,23 @@ export function AdminPage() {
     setGalUploading(true);
     try {
       const uploadStatus: 'pending' | 'approved' = canEditGallery ? 'approved' : 'pending';
-      const alsoDrive = canEditGallery && galUploadToDrive && Boolean(driveUrl);
+      const useDrive = Boolean(driveUrl);
       await uploadGalleryImage(accessToken, galFile, {
         day: galDay,
         caption: galCaption,
         eventId: galEventId || null,
         status: uploadStatus,
         createdBy: staff.id,
+        driveUrl: useDrive ? driveUrl : undefined,
       });
-      if (alsoDrive) {
-        await uploadGalleryToDrive(driveUrl, galFile, {
-          day: galDay,
-          caption: galCaption,
-        });
-      }
       setGalFile(null);
       setGalCaption('');
       setGalEventId('');
       showToast(
         uploadStatus === 'pending'
           ? 'Sent for approval'
-          : alsoDrive
-            ? 'Photo uploaded to gallery & Drive.'
+          : useDrive
+            ? 'Photo uploaded to Google Drive & gallery.'
             : 'Photo published to gallery.',
         'success',
       );
