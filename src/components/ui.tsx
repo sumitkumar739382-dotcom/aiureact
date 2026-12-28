@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Music,
   Palette,
+  Share2,
   Sparkles,
   Star,
   Theater,
@@ -539,5 +540,58 @@ export function InstallGuideModal() {
         </button>
       </div>
     </Modal>
+  );
+}
+
+export function ShareButton({
+  title,
+  text,
+  path,
+  label = 'Share',
+}: {
+  title: string;
+  text: string;
+  path?: string;
+  label?: string;
+}) {
+  const { showToast } = useApp();
+
+  const handleShare = async () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://youthfestbhu.vercel.app';
+    const shareUrl = path ? `${origin}${path.startsWith('/') ? path : `/${path}`}` : (typeof window !== 'undefined' ? window.location.href : origin);
+    const fullText = `${text}\n${shareUrl}`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, text, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(fullText);
+        showToast('Link copied to clipboard.', 'success');
+        return;
+      } catch {
+        // fallback below
+      }
+    }
+
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(fullText)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <button
+      type="button"
+      className="btn btn-outline btn-sm"
+      onClick={() => void handleShare()}
+    >
+      <Share2 size={14} aria-hidden="true" />
+      {label}
+    </button>
   );
 }

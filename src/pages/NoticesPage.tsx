@@ -8,7 +8,7 @@ import {
   type PushSubscriptionState,
 } from '../services/pushNotifications';
 import { formatDisplayDate } from '../utils/helpers';
-import { PageBanner } from '../components/ui';
+import { PageBanner, ShareButton } from '../components/ui';
 
 function noticeTypeLabel(type: 'general' | 'event' | 'alert', s: ReturnType<typeof useApp>['s']): string {
   if (type === 'alert') return s.notice_type_alert;
@@ -249,8 +249,8 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
         }
       >
         <p className="m-0 pre-wrap leading-relaxed prose-measure text-sm">{notice.body}</p>
-        {notice.eventId ? (
-          <div>
+        <div className="row-wrap">
+          {notice.eventId ? (
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -258,8 +258,13 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
             >
               {s.view_linked_event}
             </button>
-          </div>
-        ) : null}
+          ) : null}
+          <ShareButton
+            title={notice.title}
+            text={`${notice.title} — Kashi Yuva Mahotsav 2027 Notice`}
+            path={`/notices/${encodeURIComponent(notice.id)}`}
+          />
+        </div>
       </article>
     </div>
   );

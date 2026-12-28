@@ -13,7 +13,7 @@ import {
   safeTelHref,
   sortEvents,
 } from '../utils/helpers';
-import { CategoryBadge, CategoryIcon, InfoLine, PageBanner, SectionHeader } from '../components/ui';
+import { CategoryBadge, CategoryIcon, InfoLine, PageBanner, SectionHeader, ShareButton } from '../components/ui';
 
 const SHORT_DAY_LABELS_EN: Record<number, string> = {
   1: '6 Jan',
@@ -618,15 +618,20 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
           <p className="m-0 text-sm leading-relaxed prose-measure">{ev.description}</p>
         ) : null}
 
-        <div className="mt-xs">
+        <div className="mt-xs row-wrap">
           <button
             type="button"
-            className={isSaved ? 'btn btn-secondary btn-full' : 'btn btn-primary btn-full'}
+            className={isSaved ? 'btn btn-secondary' : 'btn btn-primary'}
             onClick={() => toggleSavedEvent(ev.id)}
           >
             {isSaved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
             {isSaved ? s.saved_in_schedule : s.save_to_schedule}
           </button>
+          <ShareButton
+            title={ev.title}
+            text={`${ev.title} — ${schedulePill} at ${venueName} (Kashi Yuva Mahotsav 2027)`}
+            path={`/events/${encodeURIComponent(ev.id)}`}
+          />
         </div>
       </section>
 

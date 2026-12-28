@@ -9,7 +9,7 @@ import {
   venueDirectionsHref,
   venueEmbedSrc,
 } from '../utils/helpers';
-import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader } from '../components/ui';
+import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader, ShareButton } from '../components/ui';
 
 export function VenuesPage() {
   const { s, venues, officialContent, prefs, navigate } = useApp();
@@ -269,8 +269,8 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
         {hasValidCoordinates(venue.lat, venue.lng) ? (
           <InfoLine label="Coordinates" value={formatCoords(venue.lat, venue.lng)} />
         ) : null}
-        {safeHttpsUrl(directionsUrl) ? (
-          <div>
+        <div className="row-wrap">
+          {safeHttpsUrl(directionsUrl) ? (
             <a
               href={directionsUrl}
               target="_blank"
@@ -280,8 +280,13 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
               <Navigation size={15} aria-hidden="true" />
               {s.get_directions_google_maps}
             </a>
-          </div>
-        ) : null}
+          ) : null}
+          <ShareButton
+            title={venue.name}
+            text={`${venue.name} — Venue Directions (Kashi Yuva Mahotsav 2027, BHU Varanasi)`}
+            path={`/venues/${encodeURIComponent(venue.id)}`}
+          />
+        </div>
       </section>
 
       {venue.facilities?.length ? (

@@ -8,10 +8,12 @@ import {
 import bundledUnifestRaw from '../data/aiu_unifest_content.json';
 import bundledOfficialRaw from '../data/official_fest_data.json';
 import type {
+  AdminOverviewCounts,
   Contingent,
   EmergencyContact,
   FestivalEvent,
   GalleryItem,
+  HelpQueryItem,
   Language,
   LostFoundItem,
   Notice,
@@ -1755,4 +1757,88 @@ export async function adminReorderPerformances(
       p_ids: orderedIds,
     },
   });
+}
+
+// =========================================================================
+// Helpdesk Queries & Admin Overview Counts
+// =========================================================================
+export async function submitHelpQuery(payload: {
+  category: HelpQueryItem['category'];
+  name: string;
+  phone?: string;
+  university?: string;
+  message: string;
+  turnstileToken: string;
+}): Promise<void> {
+  if (!isSupabaseConfigured()) throw new Error('Helpdesk service is not configured.');
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/submit-help-query`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+}
+
+export async function adminFetchHelpQueries(accessToken: string): Promise<HelpQueryItem[]> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/help_queries?select=*&order=status.asc,created_at.desc',
+    { accessToken, cache: 'no-store' },
+  );
+  return (rows || []).map((r) => ({
+    id: String(r.id || ''),
+    category: (['accommodation', 'schedule', 'transport', 'venue', 'other'].includes(String(r.category))
+      ? String(r.category)
+      : 'other') as HelpQueryItem['category'],
+    name: String(r.name || ''),
+    phone: String(r.phone || ''),
+    university: String(r.university || ''),
+    message: String(r.message || ''),
+    status: r.status === 'resolved' ? 'resolved' : 'open',
+    staffNote: String(r.staff_note || ''),
+    createdAt: String(r.created_at || ''),
+  }));
+}
+
+export async function adminUpdateHelpQueryStatus(
+  accessToken: string,
+  id: string,
+  status: 'open' | 'resolved',
+  staffNote?: string,
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/help_queries?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    accessToken,
+    body: {
+      status,
+      ...(staffNote !== undefined ? { staff_note: staffNote.trim().slice(0, 300) || null } : {}),
+      updated_at: new Date().toISOString(),
+    },
+  });
+}
+
+export async function adminDeleteHelpQuery(accessToken: string, id: string): Promise<void> {
+  await supabaseFetch(`/rest/v1/help_queries?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export async function adminFetchOverviewCounts(accessToken: string): Promise<AdminOverviewCounts> {
+  const res = await supabaseFetch<Record<string, unknown>>('/rest/v1/rpc/get_admin_overview_counts', {
+    method: 'POST',
+    accessToken,
+    body: {},
+  });
+  return {
+    pushSubscribers: Number(res?.push_subscribers || 0),
+    pendingGallery: Number(res?.pending_gallery || 0),
+    openLostFound: Number(res?.open_lost_found || 0),
+    livePerformances: Number(res?.live_performances || 0),
+    openQueries: Number(res?.open_queries || 0),
+  };
 }

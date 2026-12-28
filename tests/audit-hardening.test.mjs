@@ -252,4 +252,21 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(admin, /setGalleryImageFeatured/);
     assert.match(home, /featuredGallery/);
   });
+
+  it('implements ShareButton, PWA shortcuts, Helpdesk query desk, and Admin overview counts', () => {
+    const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'));
+    assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 4);
+    const ui = fs.readFileSync('src/components/ui.tsx', 'utf8');
+    assert.match(ui, /export function ShareButton/);
+    const help = fs.readFileSync('src/pages/HelpPage.tsx', 'utf8');
+    assert.match(help, /submitHelpQuery/);
+    const sql = fs.readFileSync('supabase/migrations/0019_help_queries_and_overview.sql', 'utf8');
+    assert.match(sql, /create table if not exists public\.help_queries/i);
+    assert.match(sql, /create or replace function public\.get_admin_overview_counts/i);
+    const fn = fs.readFileSync('supabase/functions/submit-help-query/index.ts', 'utf8');
+    assert.match(fn, /challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/);
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+    assert.match(admin, /overviewCounts/);
+    assert.match(admin, /activeTab === 'queries'/);
+  });
 });

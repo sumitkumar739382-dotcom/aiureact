@@ -1,17 +1,21 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Building2,
   ChevronRight,
   Gavel,
   Info,
   Mail,
+  MessageSquarePlus,
   Phone,
   Settings,
   Shield,
   Users,
 } from 'lucide-react';
+import { TURNSTILE_SITE_KEY } from '../config';
 import { useApp } from '../context/AppContext';
 import { BHU_EMERGENCY_GROUPS, FAQ_ITEMS } from '../data/staticContent';
+import { isSupabaseConfigured, isTurnstileConfigured, submitHelpQuery } from '../services/api';
+import type { HelpQueryItem } from '../types';
 import { safeMailtoHref, safeTelHref } from '../utils/helpers';
 import { PageBanner } from '../components/ui';
 
@@ -65,9 +69,114 @@ function ContactAvatar({ name }: { name: string }) {
 }
 
 export function HelpPage() {
-  const { s, officialContent, emergencyContacts, prefs, navigate } = useApp();
+  const { s, officialContent, emergencyContacts, prefs, navigate, showToast } = useApp();
   const contacts = officialContent?.contacts || [];
   const faqs = FAQ_ITEMS[prefs.lang] || FAQ_ITEMS.en;
+  const isHi = prefs.lang === 'hi';
+
+  const [qCategory, setQCategory] = useState<HelpQueryItem['category']>('other');
+  const [qName, setQName] = useState('');
+  const [qPhone, setQPhone] = useState('');
+  const [qUniversity, setQUniversity] = useState('');
+  const [qMessage, setQMessage] = useState('');
+  const [qSubmitting, setQSubmitting] = useState(false);
+  const [qError, setQError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
+
+  const mountTurnstile = useCallback(() => {
+    if (!isTurnstileConfigured() || !isSupabaseConfigured()) return;
+    if (window.turnstile && turnstileRef.current && !widgetIdRef.current) {
+      widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: (token: string) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken(''),
+      });
+      return;
+    }
+    if (!document.querySelector('script[data-turnstile="1"]')) {
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      script.dataset.turnstile = '1';
+      script.onload = () => {
+        if (window.turnstile && turnstileRef.current && !widgetIdRef.current) {
+          widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback: (token: string) => setTurnstileToken(token),
+            'expired-callback': () => setTurnstileToken(''),
+            'error-callback': () => setTurnstileToken(''),
+          });
+        }
+      };
+      document.head.appendChild(script);
+    }
+  }, []);
+
+  useEffect(() => {
+    mountTurnstile();
+    return () => {
+      if (widgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        widgetIdRef.current = null;
+      }
+    };
+  }, [mountTurnstile]);
+
+  const handleSubmitQuery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setQError('');
+    if (!qName.trim()) {
+      setQError(isHi ? 'कृपया अपना नाम दर्ज करें।' : 'Please enter your name.');
+      return;
+    }
+    if (qMessage.trim().length < 5) {
+      setQError(isHi ? 'कृपया कम से कम 5 अक्षरों में अपना प्रश्न लिखें।' : 'Please write your question (at least 5 characters).');
+      return;
+    }
+    if (!turnstileToken) {
+      setQError(isHi ? 'कृपया सुरक्षा सत्यापन पूरा करें।' : 'Please complete the security check.');
+      return;
+    }
+    setQSubmitting(true);
+    try {
+      await submitHelpQuery({
+        category: qCategory,
+        name: qName.trim(),
+        phone: qPhone.trim(),
+        university: qUniversity.trim(),
+        message: qMessage.trim(),
+        turnstileToken,
+      });
+      setQName('');
+      setQPhone('');
+      setQUniversity('');
+      setQMessage('');
+      setTurnstileToken('');
+      if (widgetIdRef.current && window.turnstile?.reset) {
+        window.turnstile.reset(widgetIdRef.current);
+      }
+      showToast(
+        isHi ? 'आपका प्रश्न आयोजकों को भेज दिया गया है।' : 'Your question has been sent to the organisers.',
+        'success',
+      );
+    } catch (err) {
+      setQError(err instanceof Error ? err.message : 'Could not submit your question.');
+      setTurnstileToken('');
+      if (widgetIdRef.current && window.turnstile?.reset) {
+        window.turnstile.reset(widgetIdRef.current);
+      }
+    } finally {
+      setQSubmitting(false);
+    }
+  };
 
   const quickLinks = [
     { path: '/settings', label: s.settings_title, Icon: Settings },
@@ -222,6 +331,107 @@ export function HelpPage() {
           ))}
         </div>
       </section>
+
+      {isSupabaseConfigured() && isTurnstileConfigured() ? (
+        <section className="stack-sm">
+          <div className="section-header">
+            <h2 className="section-title row-center">
+              <MessageSquarePlus size={18} aria-hidden="true" />
+              {isHi ? 'हेल्पडेस्क / प्रश्न पूछें' : 'Participant Helpdesk / Ask a Question'}
+            </h2>
+          </div>
+          <form className="fest-card fest-card-pad stack-sm" onSubmit={handleSubmitQuery} noValidate>
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="hq-category" className="field-label">
+                  {isHi ? 'विषय' : 'Topic'}
+                </label>
+                <select
+                  id="hq-category"
+                  className="input-field"
+                  value={qCategory}
+                  onChange={(e) => setQCategory(e.target.value as HelpQueryItem['category'])}
+                >
+                  <option value="accommodation">{isHi ? 'आवास (Hostel)' : 'Accommodation'}</option>
+                  <option value="schedule">{isHi ? 'कार्यक्रम समय-सारणी' : 'Schedule / Events'}</option>
+                  <option value="venue">{isHi ? 'स्थल / दिशा-निर्देश' : 'Venue / Directions'}</option>
+                  <option value="transport">{isHi ? 'परिवहन' : 'Transport'}</option>
+                  <option value="other">{isHi ? 'अन्य' : 'Other'}</option>
+                </select>
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="hq-name" className="field-label">
+                  {isHi ? 'आपका नाम *' : 'Your Name *'}
+                </label>
+                <input
+                  id="hq-name"
+                  type="text"
+                  className="input-field"
+                  value={qName}
+                  onChange={(e) => setQName(e.target.value)}
+                  maxLength={80}
+                  required
+                />
+              </div>
+            </div>
+            <div className="row-wrap">
+              <div className="field-group flex-1">
+                <label htmlFor="hq-univ" className="field-label">
+                  {isHi ? 'विश्वविद्यालय (वैकल्पिक)' : 'University / Contingent (optional)'}
+                </label>
+                <input
+                  id="hq-univ"
+                  type="text"
+                  className="input-field"
+                  value={qUniversity}
+                  onChange={(e) => setQUniversity(e.target.value)}
+                  maxLength={120}
+                />
+              </div>
+              <div className="field-group flex-1">
+                <label htmlFor="hq-phone" className="field-label">
+                  {isHi ? 'फ़ोन नंबर (वैकल्पिक)' : 'Phone (optional)'}
+                </label>
+                <input
+                  id="hq-phone"
+                  type="tel"
+                  className="input-field"
+                  value={qPhone}
+                  onChange={(e) => setQPhone(e.target.value)}
+                  maxLength={20}
+                />
+              </div>
+            </div>
+            <div className="field-group">
+              <label htmlFor="hq-message" className="field-label">
+                {isHi ? 'आपका प्रश्न / समस्या *' : 'Question / Query *'}
+              </label>
+              <textarea
+                id="hq-message"
+                className="input-field"
+                rows={3}
+                value={qMessage}
+                onChange={(e) => setQMessage(e.target.value)}
+                maxLength={600}
+                required
+              />
+            </div>
+            <div ref={turnstileRef} />
+            {qError ? (
+              <div className="field-error" role="alert">
+                {qError}
+              </div>
+            ) : null}
+            <div>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={qSubmitting}>
+                {qSubmitting
+                  ? isHi ? 'भेजा जा रहा है…' : 'Sending…'
+                  : isHi ? 'प्रश्न भेजें' : 'Submit Question'}
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -272,9 +272,9 @@ export const RoleGuard = {
   allowedAdminTabs(role: string, disabled: boolean): string[] {
     if (disabled || !STAFF_ROLES.includes(role as StaffRole)) return [];
     if (role === 'super_admin') {
-      return ['live_status', 'notices', 'events', 'venues', 'gallery', 'lost_found', 'contacts', 'staff', 'audit'];
+      return ['live_status', 'notices', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
     }
-    if (role === 'organiser') return ['notices', 'lost_found'];
+    if (role === 'organiser') return ['notices', 'lost_found', 'queries'];
     if (role === 'tech_volunteer') return ['live_status', 'gallery'];
     if (role === 'volunteer') return ['lost_found'];
     return [];

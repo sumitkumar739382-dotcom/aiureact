@@ -280,3 +280,23 @@ export interface ToastState {
   variant: ToastVariant;
   id: number;
 }
+
+export interface HelpQueryItem {
+  id: string;
+  category: 'accommodation' | 'schedule' | 'transport' | 'venue' | 'other';
+  name: string;
+  phone: string;
+  university: string;
+  message: string;
+  status: 'open' | 'resolved';
+  staffNote: string;
+  createdAt: string;
+}
+
+export interface AdminOverviewCounts {
+  pushSubscribers: number;
+  pendingGallery: number;
+  openLostFound: number;
+  livePerformances: number;
+  openQueries: number;
+}

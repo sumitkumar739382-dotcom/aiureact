@@ -11,12 +11,15 @@ import {
   adminCreateStaffAccount,
   adminDeleteContact,
   adminDeleteEvent,
+  adminDeleteHelpQuery,
   adminDeleteLostFound,
   adminDeleteNotice,
   adminDeleteStaffAccount,
   adminFetchAuditLog,
   adminFetchGalleryRows,
+  adminFetchHelpQueries,
   adminFetchLostFound,
+  adminFetchOverviewCounts,
   adminFetchPerformanceLabels,
   adminFetchStaff,
   adminResetStaffPassword,
@@ -24,6 +27,7 @@ import {
   adminSaveDriveUrl,
   adminSaveEvent,
   adminSaveYouTubeLiveUrl,
+  adminUpdateHelpQueryStatus,
   adminUpdateLostFoundStatus,
   adminUpdateNotice,
   adminUpdateStaffAccount,
@@ -49,7 +53,7 @@ import {
   type StaffLostFoundItem,
 } from '../services/api';
 import { sendNoticePushNotification } from '../services/pushNotifications';
-import type { GalleryItem, Notice, StaffRole } from '../types';
+import type { AdminOverviewCounts, GalleryItem, HelpQueryItem, Notice, StaffRole } from '../types';
 import {
   EVENT_CATEGORIES,
   RoleGuard,
@@ -71,6 +75,7 @@ const TAB_LABELS: Record<string, string> = {
   venues: 'Venues',
   gallery: 'Gallery',
   lost_found: 'Lost & Found',
+  queries: 'Queries',
   contacts: 'Contacts',
   staff: 'Staff',
   audit: 'Audit Log',
@@ -172,6 +177,8 @@ export function AdminPage() {
 
   // Tab data
   const [lfItems, setLfItems] = useState<StaffLostFoundItem[]>([]);
+  const [helpQueries, setHelpQueries] = useState<HelpQueryItem[]>([]);
+  const [overviewCounts, setOverviewCounts] = useState<AdminOverviewCounts | null>(null);
   const [galleryRows, setGalleryRows] = useState<Array<GalleryItem & { storagePath: string }>>([]);
   const [staffRows, setStaffRows] = useState<StaffAccountRow[]>([]);
   const [auditRows, setAuditRows] = useState<AuditLogRow[]>([]);
@@ -279,6 +286,9 @@ export function AdminPage() {
         if (tab === 'lost_found' && RoleGuard.canViewLostFound(staff.role, staff.disabled)) {
           const rows = await adminFetchLostFound(accessToken);
           setLfItems(rows);
+        } else if (tab === 'queries' && RoleGuard.canPostNotices(staff.role, staff.disabled)) {
+          const rows = await adminFetchHelpQueries(accessToken);
+          setHelpQueries(rows);
         } else if (tab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled)) {
           const isSuperAdmin = RoleGuard.canManageAll(staff.role, staff.disabled);
           const [rows, staffList] = await Promise.all([
@@ -327,6 +337,19 @@ export function AdminPage() {
       loadTabData(activeTab);
     }
   }, [staff, activeTab, loadTabData]);
+
+  useEffect(() => {
+    if (!staff || !accessToken || staff.disabled || staff.role === 'volunteer') return;
+    let active = true;
+    void adminFetchOverviewCounts(accessToken)
+      .then((counts) => {
+        if (active) setOverviewCounts(counts);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [staff, accessToken, activeTab]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -863,6 +886,31 @@ export function AdminPage() {
             </button>
           </div>
         </form>
+      ) : null}
+
+      {overviewCounts ? (
+        <section className="quick-access-grid" aria-label="Admin overview">
+          <div className="fest-card fest-card-pad stack-xs">
+            <span className="text-xs muted-text font-semibold uppercase">Push Subscribers</span>
+            <span className="font-display text-xl text-primary">{overviewCounts.pushSubscribers}</span>
+          </div>
+          <div className="fest-card fest-card-pad stack-xs">
+            <span className="text-xs muted-text font-semibold uppercase">Pending Gallery</span>
+            <span className="font-display text-xl text-primary">{overviewCounts.pendingGallery}</span>
+          </div>
+          <div className="fest-card fest-card-pad stack-xs">
+            <span className="text-xs muted-text font-semibold uppercase">Open Lost &amp; Found</span>
+            <span className="font-display text-xl text-primary">{overviewCounts.openLostFound}</span>
+          </div>
+          <div className="fest-card fest-card-pad stack-xs">
+            <span className="text-xs muted-text font-semibold uppercase">Live Stages</span>
+            <span className="font-display text-xl text-primary">{overviewCounts.livePerformances}</span>
+          </div>
+          <div className="fest-card fest-card-pad stack-xs">
+            <span className="text-xs muted-text font-semibold uppercase">Open Queries</span>
+            <span className="font-display text-xl text-primary">{overviewCounts.openQueries}</span>
+          </div>
+        </section>
       ) : null}
 
       <div className="chip-row" role="tablist" aria-label="Admin sections">
@@ -1729,6 +1777,87 @@ export function AdminPage() {
                       </button>
                     </div>
                   ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* QUERIES TAB (super_admin and organiser) */}
+      {activeTab === 'queries' && RoleGuard.canPostNotices(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <SectionHeader title="Participant Helpdesk Queries" count={String(helpQueries.length)} />
+          {helpQueries.length === 0 ? (
+            <div className="fest-card fest-card-muted empty-state">No helpdesk queries submitted yet.</div>
+          ) : (
+            <div className="stack-sm">
+              {helpQueries.map((q) => (
+                <div key={q.id} className="fest-card fest-card-pad stack-xs">
+                  <div className="row-between-wrap">
+                    <div className="row-wrap">
+                      <span className={q.status === 'resolved' ? 'pill pill-secondary' : 'pill pill-saffron-solid'}>
+                        {q.status.toUpperCase()}
+                      </span>
+                      <span className="pill pill-primary">{q.category}</span>
+                    </div>
+                    <span className="text-xs muted-text">{formatDisplayDate(q.createdAt)}</span>
+                  </div>
+                  <div className="font-bold text-sm">
+                    {q.name}
+                    {q.university ? ` · ${q.university}` : ''}
+                  </div>
+                  <p className="m-0 text-sm pre-wrap">{q.message}</p>
+                  {q.phone ? (
+                    <div>
+                      <a href={safeTelHref(q.phone)} className="text-link text-xs">
+                        {q.phone}
+                      </a>
+                    </div>
+                  ) : null}
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={async () => {
+                        try {
+                          const nextStatus = q.status === 'resolved' ? 'open' : 'resolved';
+                          await adminUpdateHelpQueryStatus(accessToken, q.id, nextStatus);
+                          showToast(`Query marked ${nextStatus}.`, 'success');
+                          await loadTabData('queries');
+                        } catch (err) {
+                          handleErr(err);
+                        }
+                      }}
+                    >
+                      <Check size={14} aria-hidden="true" />
+                      {q.status === 'resolved' ? 'Re-open' : 'Mark Resolved'}
+                    </button>
+                    {canManageNotices ? (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() =>
+                          setPendingConfirm({
+                            message: `Delete query from "${q.name}"?`,
+                            confirmLabel: 'Delete',
+                            action: async () => {
+                              try {
+                                await adminDeleteHelpQuery(accessToken, q.id);
+                                showToast('Query deleted.', 'success');
+                                await loadTabData('queries');
+                              } catch (err) {
+                                handleErr(err);
+                              }
+                            },
+                          })
+                        }
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                        Delete
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>

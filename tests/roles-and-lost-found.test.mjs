@@ -24,6 +24,7 @@ describe('RoleGuard permissions', () => {
       'venues',
       'gallery',
       'lost_found',
+      'queries',
       'contacts',
       'staff',
       'audit',
@@ -42,7 +43,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageStaff('organiser', false), false);
     assert.equal(RoleGuard.canManageAll('organiser', false), false);
     assert.equal(RoleGuard.canChangeOwnPassword('organiser', false), true);
-    assert.deepEqual(RoleGuard.allowedAdminTabs('organiser', false), ['notices', 'lost_found']);
+    assert.deepEqual(RoleGuard.allowedAdminTabs('organiser', false), ['notices', 'lost_found', 'queries']);
   });
 
   it('allows tech_volunteer to manage live_status and upload gallery photos only', () => {
