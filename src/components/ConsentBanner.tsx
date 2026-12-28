@@ -35,11 +35,11 @@ export function ConsentBanner() {
         <p className="m-0 text-xs muted-text leading-relaxed">
           {isHi ? (
             <>
-              यह वेबसाइट कोई विज्ञापन कुकी या ट्रैकर उपयोग नहीं करती। केवल आवश्यक स्टोरेज (आपके सहेजे गए कार्यक्रम सहित) हमेशा सक्रिय रहता है। आपकी अनुमति से हम कार्यक्रम, स्थल, सूचनाएँ और चित्र तेज़ लोडिंग व ऑफ़लाइन उपयोग के लिए ब्राउज़र कैश में सहेजते हैं।{' '}
+              कोई विज्ञापन कुकी नहीं। ऑफ़लाइन कैशिंग के लिए अनुमति दें या केवल आवश्यक चुनें।{' '}
             </>
           ) : (
             <>
-              We do not use advertising cookies or third-party trackers. Only essential storage (including your saved events) is always active. With your consent, we cache schedules, venues, notices, and images locally for faster loading and offline access.{' '}
+              No ad trackers. Allow offline caching or keep essential storage only.{' '}
             </>
           )}
           <a
@@ -56,24 +56,24 @@ export function ConsentBanner() {
         <div className="consent-actions">
           <button
             type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => void acceptAllConsent()}
+            className="btn btn-outline btn-sm"
+            onClick={() => void acceptEssentialConsent()}
           >
-            {isHi ? 'सभी स्वीकार करें' : 'Accept All'}
+            {isHi ? 'अस्वीकार (आवश्यक)' : 'Reject (Essential)'}
           </button>
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => void acceptEssentialConsent()}
-          >
-            {isHi ? 'केवल आवश्यक' : 'Essential Only'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
             onClick={() => setConsentModalOpen(true)}
           >
             {isHi ? 'प्रबंधित करें' : 'Manage'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => void acceptAllConsent()}
+          >
+            {isHi ? 'स्वीकार करें' : 'Accept All'}
           </button>
         </div>
       </div>

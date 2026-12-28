@@ -3,6 +3,7 @@ import {
   BookmarkCheck,
   Building2,
   Calendar,
+  ChevronRight,
   Compass,
   Gavel,
   Images,
@@ -95,13 +96,17 @@ export function HomePage() {
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
-    const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
-
-  return () => {
+    return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [loadLiveNow]);
+
+  const [nowSec, setNowSec] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowSec(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
@@ -268,12 +273,48 @@ export function HomePage() {
   ];
 
   const isHi = prefs.lang === 'hi';
-
   const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
+  const diffSec = Math.max(0, Math.floor((FEST_START_MS - nowSec) / 1000));
+  const cdDays = Math.floor(diffSec / 86400);
+  const cdHours = Math.floor((diffSec % 86400) / 3600);
+  const cdMins = Math.floor((diffSec % 3600) / 60);
+  const cdSecs = diffSec % 60;
+  const festStarted = nowSec >= FEST_START_MS;
+
+  const secondaryQuickList = quickAccessItems.filter(
+    (item) => !['/events', '/venues', '/notices', '/help'].includes(item.path),
+  );
 
   return (
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
+
+      {/* Compact Countdown + 1 CTA Focal Strip */}
+      <section className="home-countdown-hero" aria-label={s.welcome_title}>
+        <div className="stack-xs">
+          <div className="text-xs font-bold uppercase text-primary">
+            {festStarted
+              ? isHi ? 'उत्सव शुरू हो चुका है' : 'Festival Live Now'
+              : isHi ? 'काशी युवा महोत्सव 2027' : 'Kashi Yuva Mahotsav 2027 · 6–10 Jan'}
+          </div>
+          {!festStarted ? (
+            <div className="home-countdown-units">
+              <span className="home-countdown-unit">{cdDays}{isHi ? ' दिन' : 'd'}</span>
+              <span className="home-countdown-unit">{String(cdHours).padStart(2, '0')}{isHi ? ' घं' : 'h'}</span>
+              <span className="home-countdown-unit">{String(cdMins).padStart(2, '0')}{isHi ? ' मि' : 'm'}</span>
+              <span className="home-countdown-unit">{String(cdSecs).padStart(2, '0')}{isHi ? ' से' : 's'}</span>
+            </div>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => navigate('/events')}
+        >
+          <Calendar size={15} aria-hidden="true" />
+          {s.tile_events}
+        </button>
+      </section>
 
       {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
       {liveEmbedUrl ? (
@@ -429,41 +470,30 @@ export function HomePage() {
           <h2 className="section-title">{s.quick_access}</h2>
         </div>
         <div className="quick-access-grid">
-          {quickAccessItems.map((item) => {
-            const Icon = item.Icon;
-            const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
-
-  return (
-              <a
-                key={`${item.path}-${item.title}`}
-                href={item.path}
-                className={
-                  item.emergency
-                    ? 'quick-tile quick-tile-emergency'
-                    : `quick-tile quick-tone-${item.tone}`
-                }
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.path);
-                }}
-              >
-                <div className="quick-tile-top">
-                  <span className="quick-tile-icon" aria-hidden="true">
-                    <Icon size={28} />
-                  </span>
-                  {item.badge ? <span className="quick-tile-badge">{item.badge}</span> : null}
-                </div>
-                <div className="quick-tile-body">
-                  <span className="quick-tile-title">{item.title}</span>
-                  <span className="quick-tile-sub">{item.sub}</span>
-                </div>
-              </a>
-            );
-          })}
+          <a
+            href="/events"
+            className="quick-tile quick-tile-lead quick-tone-rani"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/events');
+            }}
+          >
+            <div className="quick-tile-top">
+              <span className="quick-tile-icon" aria-hidden="true">
+                <Calendar size={28} />
+              </span>
+            </div>
+            <div className="quick-tile-body">
+              <span className="quick-tile-title">{s.tile_events}</span>
+              <span className="quick-tile-sub">
+                {eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub}
+              </span>
+            </div>
+          </a>
           {staff && !staff.disabled ? (
             <button
               type="button"
-              className="quick-tile quick-tone-indigo"
+              className="quick-tile quick-tile-lead quick-tone-indigo"
               onClick={openAdminPanel}
             >
               <div className="quick-tile-top">
@@ -481,6 +511,31 @@ export function HomePage() {
               </div>
             </button>
           ) : null}
+        </div>
+        <div className="quick-list">
+          {secondaryQuickList.map((item) => {
+            const Icon = item.Icon;
+            return (
+              <a
+                key={`${item.path}-${item.title}`}
+                href={item.path}
+                className="quick-list-row"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.path);
+                }}
+              >
+                <span className="quick-list-icon" aria-hidden="true">
+                  <Icon size={18} />
+                </span>
+                <div className="flex-1 stack-xs">
+                  <span className="font-bold text-sm">{item.title}</span>
+                  <span className="text-xs muted-text">{item.sub}</span>
+                </div>
+                <ChevronRight size={16} className="muted-text" aria-hidden="true" />
+              </a>
+            );
+          })}
         </div>
       </section>
 
@@ -710,20 +765,50 @@ export function HomePage() {
           </a>
         </div>
         <div className="home-emergency-grid">
-          {BHU_EMERGENCY_GROUPS.map((g) => (
-            <div key={g.title} className="fest-card fest-card-pad stack-xs">
-              <div className="font-bold text-sm">{g.title}</div>
-              <div className="row-wrap">
-                {g.phones.map((num) => (
-                  <a key={num} href={safeTelHref(num)} className="btn btn-danger btn-sm">
-                    <Phone size={14} aria-hidden="true" />
-                    {num}
-                  </a>
-                ))}
-              </div>
+          <div className="fest-card fest-card-pad stack-xs">
+            <div className="font-bold text-sm">{isHi ? 'पुलिस (आपातकालीन)' : 'Police (Emergency)'}</div>
+            <div className="row-wrap">
+              <a href="tel:112" className="btn btn-danger btn-sm">
+                <Phone size={14} aria-hidden="true" />
+                112
+              </a>
             </div>
-          ))}
+          </div>
+          <div className="fest-card fest-card-pad stack-xs">
+            <div className="font-bold text-sm">{isHi ? 'एम्बुलेंस (आपातकालीन)' : 'Ambulance (Emergency)'}</div>
+            <div className="row-wrap">
+              <a href="tel:108" className="btn btn-danger btn-sm">
+                <Phone size={14} aria-hidden="true" />
+                108
+              </a>
+              <a href="tel:05422369088" className="btn btn-danger btn-sm">
+                <Phone size={14} aria-hidden="true" />
+                0542 2369 088
+              </a>
+            </div>
+          </div>
         </div>
+        <details className="accordion-item">
+          <summary className="accordion-summary">
+            <span>{isHi ? 'अन्य BHU आपातकालीन नंबर' : 'More BHU Emergency Helplines'}</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </summary>
+          <div className="accordion-body home-emergency-grid">
+            {BHU_EMERGENCY_GROUPS.map((g) => (
+              <div key={g.title} className="fest-card fest-card-pad stack-xs">
+                <div className="font-bold text-sm">{g.title}</div>
+                <div className="row-wrap">
+                  {g.phones.map((num) => (
+                    <a key={num} href={safeTelHref(num)} className="btn btn-danger btn-sm">
+                      <Phone size={14} aria-hidden="true" />
+                      {num}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
       </section>
       <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
