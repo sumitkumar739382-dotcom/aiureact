@@ -11,6 +11,7 @@ import {
   formatEventDate,
   isCompetitionEvent,
   safeTelHref,
+  sortEvents,
 } from '../utils/helpers';
 import { CategoryBadge, CategoryIcon, InfoLine, PageBanner, SectionHeader } from '../components/ui';
 
@@ -54,7 +55,13 @@ export function EventsPage() {
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedSet = new Set(prefs.savedEventIds);
 
-  const eventVenueIds = new Set(events.map((ev) => ev.venueId).filter(Boolean));
+  const eventVenueIds = new Set<string>();
+  for (const ev of events) {
+    if (ev.venueId) eventVenueIds.add(ev.venueId);
+    for (const slot of ev.additionalSlots || []) {
+      if (slot.venueId) eventVenueIds.add(slot.venueId);
+    }
+  }
   const venuesWithEvents = venues
     .filter((v) => eventVenueIds.has(v.id))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -129,14 +136,49 @@ export function EventsPage() {
   }, [setFilters, syncVenueUrl]);
 
   const q = filters.eventSearch.trim().toLowerCase();
-  const filtered = events.filter((ev) => {
+  const displayEntries = sortEvents(
+    events.flatMap((ev) => {
+      const slots = [
+        {
+          day: ev.day,
+          startTime: ev.startTime,
+          venueId: ev.venueId,
+          label: ev.additionalSlots?.length ? 'First 9 plays' : '',
+        },
+        ...(ev.additionalSlots || []).map((slot) => ({
+          day: slot.day,
+          startTime: slot.startTime || ev.startTime,
+          venueId: slot.venueId || ev.venueId,
+          label: slot.label || '',
+        })),
+      ];
+      return slots.map((slot) => ({
+        ...ev,
+        slotKey: `${ev.id}-${slot.day}-${slot.startTime}`,
+        slotLabel: slot.label || '',
+        day: slot.day,
+        startTime: slot.startTime,
+        venueId: slot.venueId,
+      }));
+    }),
+  );
+
+  const filtered = displayEntries.filter((ev) => {
     if (filters.eventSavedOnly && !savedSet.has(ev.id)) return false;
     if (filters.eventCategory !== 'All' && ev.category !== filters.eventCategory) return false;
     if (filters.eventDay !== 0 && ev.day !== filters.eventDay) return false;
     if (filters.eventVenue && ev.venueId !== filters.eventVenue) return false;
     if (q) {
       const vName = venueMap.get(ev.venueId)?.name || '';
-      const hay = [ev.title, ev.hindiName || '', ev.category, ev.description, ev.rules, vName]
+      const hay = [
+        ev.title,
+        ev.hindiName || '',
+        ev.category,
+        ev.description,
+        ev.rules,
+        ev.slotLabel,
+        vName,
+      ]
         .join(' ')
         .toLowerCase();
       if (!hay.includes(q)) return false;
@@ -364,7 +406,7 @@ export function EventsPage() {
               const secondaryTitle = prefs.lang === 'hi' ? ev.title : ev.hindiName;
 
               return (
-                <article key={ev.id} className={`event-card cat-tone-${catSlug}`}>
+                <article key={ev.slotKey} className={`event-card cat-tone-${catSlug}`}>
                   <div className="event-time-badge">
                     <span className="event-time-main">{timeMain}</span>
                     {timePeriod ? <span className="event-time-period">{timePeriod}</span> : null}
@@ -402,7 +444,9 @@ export function EventsPage() {
                       }}
                     >
                       <h3 className="event-card-title">{primaryTitle}</h3>
-                      {secondaryTitle && secondaryTitle !== primaryTitle ? (
+                      {ev.slotLabel ? (
+                        <div className="event-card-hindi">{ev.slotLabel}</div>
+                      ) : secondaryTitle && secondaryTitle !== primaryTitle ? (
                         <div className="event-card-hindi">{secondaryTitle}</div>
                       ) : null}
                       <div className="event-card-meta">
@@ -550,6 +594,18 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
         <SectionHeader title={s.venue_heading} icon={<MapPin size={18} aria-hidden="true" />} />
         <InfoLine label={s.all_days} value={schedulePill} />
         <InfoLine label="Time" value={ev.startTime || s.to_be_announced} />
+        {(ev.additionalSlots || []).map((slot, idx) => {
+          const extraDate = slot.day > 0 ? formatEventDate(slot.day, prefs.lang) : '';
+          const extraDay = slot.day > 0 ? formatDay(prefs.lang, slot.day) : '';
+          const extraText = [
+            `${extraDay}${extraDate ? ` (${extraDate})` : ''}`,
+            slot.startTime,
+            slot.label,
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return <InfoLine key={`${slot.day}-${idx}`} label="Also on" value={extraText} />;
+        })}
         <InfoLine label={s.venue_heading} value={venueName} />
         {venue ? (
           <div>

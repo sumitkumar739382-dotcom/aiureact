@@ -34,6 +34,13 @@ export interface Venue {
   directions?: VenueDirection[];
 }
 
+export interface EventScheduleSlot {
+  day: number;
+  startTime: string;
+  venueId: string;
+  label?: string;
+}
+
 export interface FestivalEvent {
   id: string;
   title: string;
@@ -45,6 +52,7 @@ export interface FestivalEvent {
   day: number;
   startTime: string;
   venueId: string;
+  additionalSlots?: EventScheduleSlot[];
   durationMin: number;
   maxParticipants: number;
   maxAccompanists: number;

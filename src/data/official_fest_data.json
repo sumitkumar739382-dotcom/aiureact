@@ -464,6 +464,14 @@
       "startTime": "09:30 AM",
       "durationMin": 0,
       "venueId": "swatantrata_bhawan",
+      "additionalSlots": [
+        {
+          "day": 3,
+          "startTime": "09:30 AM",
+          "venueId": "swatantrata_bhawan",
+          "label": "10th to last play"
+        }
+      ],
       "description": "Schedule: Day 2 (7 Jan 2027), 09:30 AM - first 9 plays. Day 3 (8 Jan 2027), 09:30 AM - 10th play to the last play. Venue: Swatantrata Bhawan.",
       "rules": "• Timing starts at the signal or when the team starts the introduction, whichever is earlier\n• Strict max 20 minutes for stage set-up and removal; clear the stage after performance\n• Accompanists speak from the background or play background music; they do not appear on stage\n• Teams bring own sets, props, makeup; general lighting and ordinary furniture on prior request\n• Hindi, English or any regional language; for a regional language submit a synopsis with Hindi/English translation to the competition in-charge on registration day",
       "judgingCriteria": "• Theme\n• Acting\n• Stagecraft\n• Design\n• Overall impression",

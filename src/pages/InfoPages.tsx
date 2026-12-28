@@ -126,14 +126,24 @@ export function CommitteePage() {
 
       {!q && bearers.length > 0 ? (
         <section className="stack-sm">
-          <SectionHeader title="Key Office Bearers" />
-          <div className="grid-2">
-            {bearers.map((b) => (
-              <div key={`${b.name}-${b.role}`} className="fest-card fest-card-primary fest-card-pad stack-xs">
-                <div className="font-bold">{b.name}</div>
-                <div className="text-xs muted-text">{b.role}</div>
-              </div>
-            ))}
+          <SectionHeader title="Key Office Bearers" count={String(bearers.length)} />
+          <div className="table-scroll committees-table-box">
+            <table className="data-table committees-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bearers.map((b) => (
+                  <tr key={`${b.name}-${b.role}`}>
+                    <td className="committees-name-cell">{b.name}</td>
+                    <td>{b.role}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       ) : null}
@@ -141,13 +151,23 @@ export function CommitteePage() {
       {members.length > 0 ? (
         <section className="stack-sm">
           <SectionHeader title="Organising Committee Members" count={String(members.length)} />
-          <div className="grid-2">
-            {members.map((m) => (
-              <div key={`${m.name}-${m.role}`} className="fest-card fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{m.name}</div>
-                <div className="text-xs muted-text">{m.role}</div>
-              </div>
-            ))}
+          <div className="table-scroll committees-table-box">
+            <table className="data-table committees-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((m) => (
+                  <tr key={`${m.name}-${m.role}`}>
+                    <td className="committees-name-cell">{m.name}</td>
+                    <td>{m.role}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       ) : null}
@@ -155,14 +175,25 @@ export function CommitteePage() {
       {core.length > 0 ? (
         <section className="stack-sm">
           <SectionHeader title="Core Committee" count={String(core.length)} />
-          <div className="grid-2">
-            {core.map((m) => (
-              <div key={`${m.name}-${m.department}`} className="fest-card fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{m.name}</div>
-                <div className="text-xs muted-text">{m.department}</div>
-                <div className="text-xs text-primary font-semibold">{m.responsibility}</div>
-              </div>
-            ))}
+          <div className="table-scroll committees-table-box">
+            <table className="data-table committees-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                {core.map((m) => (
+                  <tr key={`${m.name}-${m.department}`}>
+                    <td className="committees-name-cell">{m.name}</td>
+                    <td>{m.department}</td>
+                    <td className="text-primary font-semibold">{m.responsibility}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       ) : null}
@@ -170,13 +201,23 @@ export function CommitteePage() {
       {devs.length > 0 ? (
         <section className="stack-sm">
           <SectionHeader title="Developer Team" count={String(devs.length)} />
-          <div className="grid-2">
-            {devs.map((d) => (
-              <div key={d.name} className="fest-card fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{d.name}</div>
-                <div className="text-xs muted-text">{d.details}</div>
-              </div>
-            ))}
+          <div className="table-scroll committees-table-box">
+            <table className="data-table committees-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {devs.map((d) => (
+                  <tr key={d.name}>
+                    <td className="committees-name-cell">{d.name}</td>
+                    <td>{d.details}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       ) : null}
@@ -337,80 +378,96 @@ export function AboutPage() {
 
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Association of Indian Universities (AIU)" />
-        <img
-          src="/images/about/aiu.webp"
-          alt="Association of Indian Universities logo"
-          className="about-card-media about-card-logo"
-          width={88}
-          height={88}
-          loading="lazy"
-          decoding="async"
-        />
-        {shownAiu.map((blk, i) => (
-          <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
-            {blk}
-          </p>
-        ))}
-        {aiuBlocks.length > 1 ? (
-          <div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => setAiuExpanded((v) => !v)}
-            >
-              {aiuExpanded ? s.show_less : s.read_more}
-            </button>
+        <div className="about-card-split">
+          <div className="about-card-copy stack-sm">
+            {shownAiu.map((blk, i) => (
+              <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
+                {blk}
+              </p>
+            ))}
+            {aiuBlocks.length > 1 ? (
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setAiuExpanded((v) => !v)}
+                >
+                  {aiuExpanded ? s.show_less : s.read_more}
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+          <img
+            src="/images/about/aiu.webp"
+            alt="Association of Indian Universities logo"
+            className="about-card-media about-card-logo"
+            width={112}
+            height={112}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </section>
 
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Banaras Hindu University (BHU)" />
-        <img
-          src="/images/about/bhu.webp"
-          alt="Banaras Hindu University main gate (Lanka Gate), Varanasi"
-          className="about-card-media about-card-photo"
-          width={1200}
-          height={1553}
-          loading="lazy"
-          decoding="async"
-        />
-        {shownBhu.map((blk, i) => (
-          <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
-            {blk}
-          </p>
-        ))}
-        {bhuBlocks.length > 1 ? (
-          <div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => setBhuExpanded((v) => !v)}
-            >
-              {bhuExpanded ? s.show_less : s.read_more}
-            </button>
+        <div className="about-card-split">
+          <div className="about-card-copy stack-sm">
+            {shownBhu.map((blk, i) => (
+              <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
+                {blk}
+              </p>
+            ))}
+            {bhuBlocks.length > 1 ? (
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setBhuExpanded((v) => !v)}
+                >
+                  {bhuExpanded ? s.show_less : s.read_more}
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+          <img
+            src="/images/about/bhu.webp"
+            alt="Banaras Hindu University main gate (Lanka Gate), Varanasi"
+            className="about-card-media about-card-photo"
+            width={1200}
+            height={1553}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </section>
 
       {committees.length > 0 ? (
         <section className="stack-sm">
           <SectionHeader title="Festival Committees" count={String(committees.length)} />
-          <div className="grid-2">
-            {committees.map((c) => (
-              <div key={c.name} className="fest-card fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{c.name}</div>
-                {c.chairperson ? (
-                  <div className="text-xs muted-text">Chairperson: {c.chairperson}</div>
-                ) : null}
-                {c.coChairperson ? (
-                  <div className="text-xs muted-text">Co-Chairperson: {c.coChairperson}</div>
-                ) : null}
-                {c.members.length > 0 ? (
-                  <div className="text-xs muted-text">{c.members.join(', ')}</div>
-                ) : null}
-              </div>
-            ))}
+          <div className="table-scroll committees-table-box">
+            <table className="data-table committees-table">
+              <thead>
+                <tr>
+                  <th scope="col">Committee</th>
+                  <th scope="col">Chairperson / Co-Chairperson</th>
+                  <th scope="col">Members</th>
+                </tr>
+              </thead>
+              <tbody>
+                {committees.map((c) => (
+                  <tr key={c.name}>
+                    <td className="committees-name-cell">{c.name}</td>
+                    <td className="committees-lead-cell">
+                      {c.chairperson ? <div>Chairperson: {c.chairperson}</div> : null}
+                      {c.coChairperson ? <div>Co-Chairperson: {c.coChairperson}</div> : null}
+                      {!c.chairperson && !c.coChairperson ? '—' : null}
+                    </td>
+                    <td>{c.members.length > 0 ? c.members.join(', ') : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       ) : null}

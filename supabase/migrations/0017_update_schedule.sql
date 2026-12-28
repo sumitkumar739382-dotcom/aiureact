@@ -78,6 +78,18 @@ begin
       values (rec.event_id, rec.day, rec.start_time, rec.venue_id, 0);
     end if;
   end loop;
+
+  -- Ensure One Act Play has both Day 2 (First 9 plays) and Day 3 (10th to last play) slots
+  if exists (select 1 from public.events where id = 'theatre-one-act-play') then
+    if not exists (select 1 from public.event_slots where event_id = 'theatre-one-act-play' and day = 2) then
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values ('theatre-one-act-play', 2, '09:30'::time, 'swatantrata_bhawan', 'First 9 plays', 0);
+    end if;
+    if not exists (select 1 from public.event_slots where event_id = 'theatre-one-act-play' and day = 3) then
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values ('theatre-one-act-play', 3, '09:30'::time, 'swatantrata_bhawan', '10th to last play', 1);
+    end if;
+  end if;
 end $$;
 
 -- 3. Update pinned schedule notices for Cultural Procession and Valedictory Ceremony

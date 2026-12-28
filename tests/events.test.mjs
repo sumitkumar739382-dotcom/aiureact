@@ -93,5 +93,21 @@ describe('event merge, category helpers, and sort', () => {
     assert.match(mig, /'cultural-procession',\s*1,\s*'12:00'::time/);
     assert.match(mig, /'valedictory-ceremony',\s*5,\s*'10:00'::time,\s*'k_n_udupa_auditorium'/);
     assert.match(mig, /'fa-rangoli',\s*4,\s*'14:30'::time,\s*'swatantrata_bhawan'/);
+    assert.match(mig, /theatre-one-act-play.*and day = 2/s);
+    assert.match(mig, /theatre-one-act-play.*and day = 3/s);
+
+    const oneAct = byId.get('theatre-one-act-play');
+    assert.equal(oneAct.day, 2);
+    assert.ok(Array.isArray(oneAct.additionalSlots));
+    assert.ok(oneAct.additionalSlots.some((s) => s.day === 3 && s.startTime === '09:30 AM'));
+
+    const eventsPage = fs.readFileSync('src/pages/EventsPage.tsx', 'utf8');
+    assert.match(eventsPage, /additionalSlots/);
+    assert.match(eventsPage, /slotKey/);
+
+    const infoPages = fs.readFileSync('src/pages/InfoPages.tsx', 'utf8');
+    assert.match(infoPages, /about-card-split/);
+    assert.match(infoPages, /committees-table-box/);
+    assert.match(infoPages, /<table className="data-table committees-table">/);
   });
 });

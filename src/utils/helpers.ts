@@ -302,7 +302,7 @@ export function getDriveThumbnailUrl(url: string | null | undefined, size = 800)
   return safe;
 }
 
-export function sortEvents(list: FestivalEvent[]): FestivalEvent[] {
+export function sortEvents<T extends Pick<FestivalEvent, 'day' | 'startTime' | 'title'>>(list: T[]): T[] {
   return [...list].sort((a, b) => {
     const dA = a.day > 0 ? a.day : 99;
     const dB = b.day > 0 ? b.day : 99;

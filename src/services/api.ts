@@ -542,29 +542,48 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     return mapped;
   });
 
-  // Pick earliest slot per event
-  const firstSlotByEvent = new Map<string, Record<string, unknown>>();
+  // Group slots per event so multi-day events (e.g. One Act Play) show on every scheduled day
+  const slotsByEvent = new Map<string, Record<string, unknown>[]>();
   for (const s of slotsRes || []) {
     const evId = String(s.event_id || '');
-    if (evId && !firstSlotByEvent.has(evId)) {
-      firstSlotByEvent.set(evId, s);
-    }
+    if (!evId) continue;
+    const list = slotsByEvent.get(evId) || [];
+    list.push(s);
+    slotsByEvent.set(evId, list);
   }
   const bundledEventsById = new Map(bundled.events.map((e) => [e.id, e]));
   const events = sortEvents(
     (eventsRes || []).map((row) => {
-      const slot = firstSlotByEvent.get(String(row.id || ''));
-      const mapped = mapEventRow(row, slot);
+      const evId = String(row.id || '');
+      const eventSlots = slotsByEvent.get(evId) || [];
+      const firstSlot = eventSlots[0];
+      const mapped = mapEventRow(row, firstSlot);
       const local = bundledEventsById.get(mapped.id);
+      const remoteAdditional = eventSlots
+        .slice(1)
+        .map((s) => ({
+          day: s.day != null ? Number(s.day) : 0,
+          startTime: s.start_time ? formatTimeFromPg(s.start_time) : mapped.startTime,
+          venueId: s.venue_id ? String(s.venue_id) : mapped.venueId,
+          label: s.label ? String(s.label) : undefined,
+        }))
+        .filter((s) => s.day > 0);
+      const additionalSlots =
+        remoteAdditional.length > 0
+          ? remoteAdditional
+          : local?.additionalSlots && local.additionalSlots.length > 0
+            ? local.additionalSlots
+            : undefined;
       if (local) {
         return {
           ...mapped,
           day: mapped.day || local.day,
           startTime: mapped.startTime || local.startTime,
           venueId: mapped.venueId || local.venueId,
+          ...(additionalSlots ? { additionalSlots } : {}),
         };
       }
-      return mapped;
+      return additionalSlots ? { ...mapped, additionalSlots } : mapped;
     }),
   );
 

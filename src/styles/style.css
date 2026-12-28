@@ -3091,18 +3091,31 @@ img {
   display: block;
 }
 
+.about-card-split {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.about-card-copy {
+  flex: 1;
+  min-width: 0;
+}
+
 .about-card-media {
   display: block;
   border-radius: var(--radius-md);
+  flex-shrink: 0;
 }
 
 .about-card-logo {
-  width: 88px;
-  height: 88px;
+  width: 112px;
+  height: 112px;
   object-fit: contain;
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 6px;
+  padding: 8px;
 }
 
 .about-card-photo {
@@ -3113,6 +3126,56 @@ img {
   object-fit: cover;
   object-position: center 20%;
   border: 1px solid var(--border);
+}
+
+@media (min-width: 768px) {
+  .about-card-split {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 28px;
+  }
+
+  .about-card-photo {
+    width: 300px;
+    max-width: 36%;
+  }
+}
+
+.committees-table-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.committees-table {
+  min-width: 620px;
+}
+
+.committees-table th {
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.committees-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.committees-table tbody tr:nth-child(even) {
+  background: var(--surface-variant);
+}
+
+.committees-name-cell {
+  font-weight: 700;
+  color: var(--text);
+  min-width: 190px;
+}
+
+.committees-lead-cell {
+  color: var(--text);
+  min-width: 210px;
 }
 
 .contact-card-info {
