@@ -238,4 +238,18 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(admin, /handlePublishGallery/);
     assert.match(admin, /confirmLabel:\s*'Reject'/);
   });
+
+  it('supports super_admin featured homepage photos and Drive subfolder routing for Gallery & Lost/Found', () => {
+    const sql = fs.readFileSync('supabase/migrations/0018_gallery_featured.sql', 'utf8');
+    const gs = fs.readFileSync('scripts/google_drive_gallery_script.gs', 'utf8');
+    const home = fs.readFileSync('src/pages/HomePage.tsx', 'utf8');
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
+    assert.match(sql, /add column if not exists featured boolean/i);
+    assert.match(gs, /13lYBP9hicyPSsdckb7QEW3ozL2l3aqA7/);
+    assert.match(gs, /getTargetSubfolder_/);
+    assert.match(api, /export async function setGalleryImageFeatured/);
+    assert.match(admin, /setGalleryImageFeatured/);
+    assert.match(home, /featuredGallery/);
+  });
 });

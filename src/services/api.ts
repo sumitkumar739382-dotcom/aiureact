@@ -435,6 +435,7 @@ function mapGalleryRow(row: Record<string, unknown>): GalleryItem {
     eventId: row.event_id ? String(row.event_id) : null,
     status,
     createdBy: row.created_by ? String(row.created_by) : null,
+    featured: Boolean(row.featured),
     order: Number(row.position || 0),
   };
 }
@@ -1220,6 +1221,29 @@ export async function approveGalleryImage(accessToken: string, id: string): Prom
   if (!Array.isArray(updated) || updated.length === 0) {
     const err = new Error(
       'Photo was not published. It may have been removed or you may not have permission.',
+    ) as Error & { code?: string };
+    err.code = 'NO_ROW_UPDATED';
+    throw err;
+  }
+}
+
+export async function setGalleryImageFeatured(
+  accessToken: string,
+  id: string,
+  featured: boolean,
+): Promise<void> {
+  const updated = await supabaseFetch<Record<string, unknown>[]>(
+    `/rest/v1/gallery_images?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      accessToken,
+      headers: { Prefer: 'return=representation' },
+      body: { featured: Boolean(featured) },
+    },
+  );
+  if (!Array.isArray(updated) || updated.length === 0) {
+    const err = new Error(
+      'Could not update featured status. It may have been removed or you may not have permission.',
     ) as Error & { code?: string };
     err.code = 'NO_ROW_UPDATED';
     throw err;

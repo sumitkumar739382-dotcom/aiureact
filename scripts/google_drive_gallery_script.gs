@@ -14,6 +14,7 @@
  *    and configure it in Admin -> Gallery -> Google Drive Web App URL.
  */
 
+var DEFAULT_FOLDER_ID = '13lYBP9hicyPSsdckb7QEW3ozL2l3aqA7';
 var DEFAULT_FOLDER_NAME = 'Kashi_Yuva_Mahotsav_Gallery';
 var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 var RATE_LIMIT_MAX = 20;
@@ -39,14 +40,52 @@ function getConfig_() {
 
 function getGalleryFolder_() {
   var cfg = getConfig_();
-  if (cfg.folderId) {
-    return DriveApp.getFolderById(cfg.folderId);
+  var targetId = cfg.folderId || DEFAULT_FOLDER_ID;
+  if (targetId) {
+    try {
+      return DriveApp.getFolderById(targetId);
+    } catch (err) {
+      console.error('Could not open folder by ID:', targetId, err);
+    }
   }
   var existing = DriveApp.getFoldersByName(DEFAULT_FOLDER_NAME);
   if (existing.hasNext()) {
     return existing.next();
   }
   return DriveApp.createFolder(DEFAULT_FOLDER_NAME);
+}
+
+function getTargetSubfolder_(parentFolder, targetCategory) {
+  var wantLostFound = String(targetCategory || '').toLowerCase() === 'lost_and_found';
+  var subFolders = parentFolder.getFolders();
+  while (subFolders.hasNext()) {
+    var sub = subFolders.next();
+    var name = String(sub.getName() || '').toLowerCase();
+    if (wantLostFound && (name.indexOf('lost') !== -1 || name.indexOf('found') !== -1)) {
+      return sub;
+    }
+    if (!wantLostFound && (name.indexOf('gallery') !== -1 || name.indexOf('photo') !== -1)) {
+      return sub;
+    }
+  }
+  return parentFolder.createFolder(wantLostFound ? 'Lost & Found' : 'Gallery');
+}
+
+function collectFolderFiles_(parentFolder) {
+  var allFiles = [];
+  var rootFiles = parentFolder.getFiles();
+  while (rootFiles.hasNext()) {
+    allFiles.push(rootFiles.next());
+  }
+  var subFolders = parentFolder.getFolders();
+  while (subFolders.hasNext()) {
+    var sub = subFolders.next();
+    var subFiles = sub.getFiles();
+    while (subFiles.hasNext()) {
+      allFiles.push(subFiles.next());
+    }
+  }
+  return allFiles;
 }
 
 function jsonOut_(obj) {
@@ -227,10 +266,15 @@ function getFolderFileById_(folder, fileId) {
   var cleanId = String(fileId || '').trim();
   if (!cleanId) return null;
   var file = DriveApp.getFileById(cleanId);
+  var allowedIds = {};
+  allowedIds[folder.getId()] = true;
+  var subFolders = folder.getFolders();
+  while (subFolders.hasNext()) {
+    allowedIds[subFolders.next().getId()] = true;
+  }
   var parents = file.getParents();
-  var targetId = folder.getId();
   while (parents.hasNext()) {
-    if (parents.next().getId() === targetId) {
+    if (allowedIds[parents.next().getId()]) {
       return file;
     }
   }
@@ -243,10 +287,10 @@ function doGet(e) {
       ? String(e.parameter.category).trim().toLowerCase()
       : '';
     var folder = getGalleryFolder_();
-    var files = folder.getFiles();
+    var files = collectFolderFiles_(folder);
     var images = [];
-    while (files.hasNext()) {
-      var file = files.next();
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
       var mime = (file.getMimeType() || '').toLowerCase();
       if (mime.indexOf('image/') !== 0) continue;
 
@@ -312,7 +356,8 @@ function doPost(e) {
       var rand = Utilities.getUuid().slice(0, 8);
       var fileName = 'LostFound_' + status + '_' + stamp + '_' + rand + '.' + imgCheck.ext;
       var blob = Utilities.newBlob(imgCheck.bytes, imgCheck.mimeType, fileName);
-      var file = folder.createFile(blob);
+      var lfFolder = getTargetSubfolder_(folder, 'lost_and_found');
+      var file = lfFolder.createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       file.setDescription(JSON.stringify({
         category: 'lost_and_found',
@@ -350,7 +395,8 @@ function doPost(e) {
       var gRand = Utilities.getUuid().slice(0, 8);
       var gFileName = 'Day_' + day + '_' + gStamp + '_' + gRand + '.' + galleryImg.ext;
       var gBlob = Utilities.newBlob(galleryImg.bytes, galleryImg.mimeType, gFileName);
-      var gFile = folder.createFile(gBlob);
+      var galFolder = getTargetSubfolder_(folder, 'gallery');
+      var gFile = galFolder.createFile(gBlob);
       gFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       gFile.setDescription(JSON.stringify({
         category: 'gallery',
@@ -376,10 +422,10 @@ function doPost(e) {
 
     if (action === 'list_admin') {
       var reqCat = payload.category ? String(payload.category).trim().toLowerCase() : '';
-      var files = folder.getFiles();
+      var files = collectFolderFiles_(folder);
       var list = [];
-      while (files.hasNext()) {
-        var f = files.next();
+      for (var j = 0; j < files.length; j++) {
+        var f = files[j];
         var fMime = (f.getMimeType() || '').toLowerCase();
         if (fMime.indexOf('image/') !== 0) continue;
         var fMeta = parseMeta_(f);

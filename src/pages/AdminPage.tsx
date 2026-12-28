@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, ExternalLink, KeyRound, LogOut, Pencil, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
+import { Check, ExternalLink, KeyRound, LogOut, Pencil, Plus, RefreshCw, Shield, Star, Trash2, Upload } from 'lucide-react';
 import {
   getLockoutState,
   recordFailedLogin,
@@ -36,6 +36,7 @@ import {
   isSupabaseConfigured,
   listAdminDrive,
   readStoredSession,
+  setGalleryImageFeatured,
   signInStaff,
   translateSupabaseError,
   updateGalleryImage,
@@ -1474,6 +1475,7 @@ export function AdminPage() {
                         <div className="fest-card-pad stack-xs">
                           <div className="row-wrap">
                             <span className="pill pill-primary">Day {g.day}</span>
+                            {g.featured ? <span className="pill pill-saffron-solid">Featured</span> : null}
                             {g.eventId ? (
                               <span className="text-xs font-semibold text-primary">
                                 {events.find((ev) => ev.id === g.eventId)?.title || g.eventId}
@@ -1482,6 +1484,28 @@ export function AdminPage() {
                           </div>
                           <div className="text-sm font-semibold">{g.caption || g.title}</div>
                           <div className="row-wrap">
+                            <button
+                              type="button"
+                              className={g.featured ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
+                              onClick={async () => {
+                                try {
+                                  await setGalleryImageFeatured(accessToken, g.id, !g.featured);
+                                  showToast(
+                                    !g.featured
+                                      ? 'Photo featured on Home page.'
+                                      : 'Photo removed from Home page.',
+                                    'success',
+                                  );
+                                  await loadTabData('gallery');
+                                  await refreshRemoteData();
+                                } catch (err) {
+                                  handleErr(err);
+                                }
+                              }}
+                            >
+                              <Star size={14} aria-hidden="true" />
+                              {g.featured ? 'Featured' : 'Feature on Home'}
+                            </button>
                             <button
                               type="button"
                               className="btn btn-outline btn-sm"

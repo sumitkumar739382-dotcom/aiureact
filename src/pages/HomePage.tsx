@@ -32,7 +32,7 @@ import {
   youtubeLiveEmbedUrl,
   youtubeWatchUrl,
 } from '../utils/helpers';
-import { CategoryIcon, InstallCard, ResilientImg } from '../components/ui';
+import { CategoryIcon, InstallCard, LightboxModal, ResilientImg } from '../components/ui';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
@@ -44,6 +44,7 @@ export function HomePage() {
     events,
     venues,
     notices,
+    gallery,
     prefs,
     navigate,
     isStandalone,
@@ -64,6 +65,12 @@ export function HomePage() {
   const liveWatchUrl = youtubeWatchUrl(youtubeLiveUrl);
 
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
+  const [lightboxItem, setLightboxItem] = useState<{
+    badge?: string;
+    imgSrc: string;
+    title: string;
+    caption?: string;
+  } | null>(null);
 
   const loadLiveNow = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -88,7 +95,9 @@ export function HomePage() {
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => {
+    const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
+
+  return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
@@ -260,6 +269,8 @@ export function HomePage() {
 
   const isHi = prefs.lang === 'hi';
 
+  const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
+
   return (
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
@@ -420,7 +431,9 @@ export function HomePage() {
         <div className="quick-access-grid">
           {quickAccessItems.map((item) => {
             const Icon = item.Icon;
-            return (
+            const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
+
+  return (
               <a
                 key={`${item.path}-${item.title}`}
                 href={item.path}
@@ -470,6 +483,53 @@ export function HomePage() {
           ) : null}
         </div>
       </section>
+
+      {/* 2. Featured Gallery Highlights (selected by Super Admin) */}
+      {featuredGallery.length > 0 ? (
+        <section className="home-section stack-sm" aria-label={s.gallery_title}>
+          <div className="section-header">
+            <h2 className="section-title">
+              {prefs.lang === 'hi' ? 'प्रमुख झलकियाँ' : 'Featured Photos'}
+            </h2>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => navigate('/gallery')}
+            >
+              {s.nav_gallery}
+            </button>
+          </div>
+          <div className="gallery-grid">
+            {featuredGallery.map((item) => (
+              <article key={item.id} className="fest-card gallery-card">
+                <button
+                  type="button"
+                  className="gallery-thumb-btn"
+                  onClick={() =>
+                    setLightboxItem({
+                      badge: `Day ${item.day}`,
+                      imgSrc: item.imageKey,
+                      title: item.title,
+                      caption: item.caption || item.title,
+                    })
+                  }
+                >
+                  <ResilientImg
+                    src={item.imageKey}
+                    alt={item.caption || item.title}
+                    className="gallery-thumb"
+                    loading="lazy"
+                  />
+                </button>
+                <div className="fest-card-pad stack-xs">
+                  <span className="pill pill-primary">Day {item.day}</span>
+                  <div className="text-sm font-semibold">{item.caption || item.title}</div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* 2. Festival Spirit Showcase */}
       <section className="home-section stack-sm" aria-label={s.fest_showcase_heading}>
@@ -665,6 +725,7 @@ export function HomePage() {
           ))}
         </div>
       </section>
+      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 }
