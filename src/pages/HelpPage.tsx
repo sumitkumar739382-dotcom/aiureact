@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Building2,
   ChevronRight,
@@ -23,6 +24,44 @@ function getInitials(name: string): string {
   if (words.length === 0) return 'KY';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+}
+
+const CONTACT_PHOTO_KEYS = new Set(['balalakhendra', 'nityanandtiwari', 'ranjankumarsingh']);
+
+function getContactPhotoSrc(name: string): string | null {
+  const key = String(name || '')
+    .replace(/^(prof\.|dr\.|shri|smt\.|mr\.|ms\.|mrs\.)\s*/i, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return CONTACT_PHOTO_KEYS.has(key) ? `/images/contacts/${key}.webp` : null;
+}
+
+function ContactAvatar({ name }: { name: string }) {
+  const [failed, setFailed] = useState(false);
+  const photoSrc = getContactPhotoSrc(name);
+
+  if (photoSrc && !failed) {
+    return (
+      <div className="contact-avatar contact-avatar-photo">
+        <img
+          src={photoSrc}
+          alt={name}
+          className="contact-avatar-img"
+          width={44}
+          height={44}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="contact-avatar" aria-hidden="true">
+      {getInitials(name)}
+    </div>
+  );
 }
 
 export function HelpPage() {
@@ -79,9 +118,7 @@ export function HelpPage() {
                 const mailHref = c.email ? safeMailtoHref(c.email, s.welcome_title) : '';
                 return (
                   <article key={`${c.name}-${c.role}`} className="contact-card">
-                    <div className="contact-avatar" aria-hidden="true">
-                      {getInitials(c.name)}
-                    </div>
+                    <ContactAvatar name={c.name} />
                     <div className="contact-card-info">
                       <h3 className="contact-card-name">{c.name}</h3>
                       {c.role ? <div className="contact-card-role">{c.role}</div> : null}

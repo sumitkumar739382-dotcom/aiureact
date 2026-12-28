@@ -1,0 +1,92 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+describe('Web Push notifications for new notices', () => {
+  it('defines push_subscriptions migration with RLS, https check, no public SELECT, and narrow RPCs', () => {
+    const sql = fs.readFileSync('supabase/migrations/0015_push_subscriptions.sql', 'utf8');
+    assert.match(sql, /create table if not exists public\.push_subscriptions/i);
+    assert.match(sql, /endpoint text not null unique check \(endpoint ~ '\^https:\/\/'/i);
+    assert.match(sql, /alter table public\.push_subscriptions enable row level security/i);
+    assert.match(sql, /revoke all on table public\.push_subscriptions from public, anon, authenticated/i);
+    assert.match(sql, /grant all on table public\.push_subscriptions to service_role/i);
+    assert.match(sql, /create or replace function public\.save_push_subscription/i);
+    assert.match(sql, /create or replace function public\.delete_push_subscription/i);
+  });
+
+  it('send-notice-push Edge Function enforces super_admin/organiser auth, env-only VAPID private key, and cleans up 404/410', () => {
+    const fn = fs.readFileSync('supabase/functions/send-notice-push/index.ts', 'utf8');
+    assert.match(fn, /const ALLOWED_ROLES = new Set\(\['super_admin', 'organiser'\]\)/);
+    assert.match(fn, /Deno\.env\.get\('VAPID_PRIVATE_KEY'\)/);
+    assert.match(fn, /Deno\.env\.get\('VAPID_PUBLIC_KEY'\)/);
+    assert.match(fn, /\/auth\/v1\/user/);
+    assert.match(fn, /\/rest\/v1\/staff\?id=eq\./);
+    assert.match(fn, /statusCode === 404 \|\| statusCode === 410/);
+    assert.match(fn, /'X-Content-Type-Options':\s*'nosniff'/);
+    assert.match(fn, /'Cache-Control':\s*'no-store'/);
+    assert.doesNotMatch(fn, /Access-Control-Allow-Origin':\s*'\*'/);
+  });
+
+  it('client never exposes private VAPID key and never prompts for notification permission on load', () => {
+    const config = fs.readFileSync('src/config.ts', 'utf8');
+    const envExample = fs.readFileSync('.env.example', 'utf8');
+    const pushSvc = fs.readFileSync('src/services/pushNotifications.ts', 'utf8');
+    const notices = fs.readFileSync('src/pages/NoticesPage.tsx', 'utf8');
+
+    assert.match(config, /VITE_VAPID_PUBLIC_KEY/);
+    assert.doesNotMatch(config, /VITE_VAPID_PRIVATE_KEY/);
+    assert.match(envExample, /VITE_VAPID_PUBLIC_KEY=""/);
+    assert.doesNotMatch(envExample, /VITE_VAPID_PRIVATE_KEY/);
+
+    // Only subscribeToNoticePush (click handler) requests permission
+    assert.equal((pushSvc.match(/Notification\.requestPermission\(\)/g) || []).length, 1);
+    assert.doesNotMatch(notices, /Notification\.requestPermission/);
+    assert.match(notices, /Enable notifications/);
+    assert.match(notices, /getPushSubscriptionState/);
+    assert.match(notices, /handleTogglePush/);
+  });
+
+  it('AdminPage sends push notification only when creating a new notice (never on edit)', () => {
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
+
+    assert.match(api, /Prefer:\s*'return=representation'/);
+    assert.equal((admin.match(/sendNoticePushNotification\(/g) || []).length, 1);
+    const editIdx = admin.indexOf('await adminUpdateNotice(');
+    const createIdx = admin.indexOf('await adminCreateNotice(');
+    const pushIdx = admin.indexOf('sendNoticePushNotification(');
+    assert.ok(editIdx > 0 && createIdx > editIdx && pushIdx > createIdx);
+  });
+
+  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v35', () => {
+    const sw = fs.readFileSync('public/sw.js', 'utf8');
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v35';/);
+    assert.match(sw, /self\.addEventListener\('push'/);
+    assert.match(sw, /self\.addEventListener\('notificationclick'/);
+    assert.match(sw, /function safeNotificationPath/);
+    assert.match(sw, /showNotification\(/);
+  });
+});
+
+describe('Events page Venue filter', () => {
+  it('AppContext preserves query strings and initializes eventVenue filter', () => {
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    assert.match(ctx, /eventVenue:\s*string;/);
+    assert.match(ctx, /eventVenue:\s*'',/);
+    assert.match(ctx, /search:\s*string;/);
+    assert.match(ctx, /window\.location\.search/);
+    assert.match(ctx, /`\$\{url\.pathname\}\$\{url\.search\}`/);
+  });
+
+  it('EventsPage renders a Venue filter row with All Venues, ?venue= preselection, and Clear filters button', () => {
+    const page = fs.readFileSync('src/pages/EventsPage.tsx', 'utf8');
+    assert.match(page, /'All Venues'/);
+    assert.match(page, /'Venue'/);
+    assert.match(page, /'Clear filters'/);
+    assert.match(page, /venuesWithEvents/);
+    assert.match(page, /params\.get\('venue'\)/);
+    assert.match(page, /if \(filters\.eventVenue && ev\.venueId !== filters\.eventVenue\) return false;/);
+    assert.match(page, /count=\{String\(filtered\.length\)\}/);
+    assert.match(page, /className="chip-row events-filter-row" role="group" aria-label=\{venueFilterLabel\}/);
+  });
+});

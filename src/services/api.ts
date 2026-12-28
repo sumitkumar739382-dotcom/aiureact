@@ -1204,10 +1204,11 @@ export async function createSignedLostFoundUrl(
 export async function adminCreateNotice(
   accessToken: string,
   payload: { title: string; body: string; type: Notice['type']; pinned: boolean; eventId?: string | null },
-): Promise<void> {
-  await supabaseFetch('/rest/v1/notices', {
+): Promise<{ id?: string } | null> {
+  const rows = await supabaseFetch<Array<{ id?: string }>>('/rest/v1/notices', {
     method: 'POST',
     accessToken,
+    headers: { Prefer: 'return=representation' },
     body: {
       title: payload.title.trim(),
       body: payload.body.trim(),
@@ -1216,6 +1217,7 @@ export async function adminCreateNotice(
       event_id: payload.eventId || null,
     },
   });
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
 export async function adminUpdateNotice(

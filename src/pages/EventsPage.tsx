@@ -50,9 +50,14 @@ function splitEventTime(startTime: string | null | undefined, tba: string): { ma
 }
 
 export function EventsPage() {
-  const { s, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate } = useApp();
+  const { s, route, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate } = useApp();
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedSet = new Set(prefs.savedEventIds);
+
+  const eventVenueIds = new Set(events.map((ev) => ev.venueId).filter(Boolean));
+  const venuesWithEvents = venues
+    .filter((v) => eventVenueIds.has(v.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const extraCategories = Array.from(
     new Set(
@@ -64,6 +69,23 @@ export function EventsPage() {
   const categories = ['All', ...EVENT_CATEGORIES, ...extraCategories];
   const dayRowRef = useRef<HTMLDivElement | null>(null);
   const catRowRef = useRef<HTMLDivElement | null>(null);
+  const venueRowRef = useRef<HTMLDivElement | null>(null);
+  const lastVenueParamRef = useRef<string | null>(null);
+
+  // Preselect venue when opened via /events?venue=<venue id>
+  useEffect(() => {
+    const params = new URLSearchParams(route.search || '');
+    const rawVenue = params.get('venue')?.trim() || '';
+    if (!rawVenue) {
+      lastVenueParamRef.current = '';
+      return;
+    }
+    if (lastVenueParamRef.current === rawVenue) return;
+    if (venueMap.has(rawVenue) || eventVenueIds.has(rawVenue)) {
+      lastVenueParamRef.current = rawVenue;
+      setFilters((f) => (f.eventVenue === rawVenue ? f : { ...f, eventVenue: rawVenue }));
+    }
+  }, [route.search, venues, events, setFilters]);
 
   useEffect(() => {
     scrollActiveChipHorizontally(dayRowRef.current);
@@ -73,11 +95,45 @@ export function EventsPage() {
     scrollActiveChipHorizontally(catRowRef.current);
   }, [filters.eventCategory, filters.eventSavedOnly]);
 
+  useEffect(() => {
+    scrollActiveChipHorizontally(venueRowRef.current);
+  }, [filters.eventVenue]);
+
+  const syncVenueUrl = useCallback((nextVenueId: string) => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('venue') && !nextVenueId) return;
+    if (nextVenueId) {
+      if (params.has('venue')) {
+        params.set('venue', nextVenueId);
+        lastVenueParamRef.current = nextVenueId;
+        window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+      }
+    } else if (params.has('venue')) {
+      params.delete('venue');
+      lastVenueParamRef.current = '';
+      const qs = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    }
+  }, []);
+
+  const clearAllFilters = useCallback(() => {
+    setFilters((f) => ({
+      ...f,
+      eventSearch: '',
+      eventCategory: 'All',
+      eventDay: 0,
+      eventVenue: '',
+      eventSavedOnly: false,
+    }));
+    syncVenueUrl('');
+  }, [setFilters, syncVenueUrl]);
+
   const q = filters.eventSearch.trim().toLowerCase();
   const filtered = events.filter((ev) => {
     if (filters.eventSavedOnly && !savedSet.has(ev.id)) return false;
     if (filters.eventCategory !== 'All' && ev.category !== filters.eventCategory) return false;
     if (filters.eventDay !== 0 && ev.day !== filters.eventDay) return false;
+    if (filters.eventVenue && ev.venueId !== filters.eventVenue) return false;
     if (q) {
       const vName = venueMap.get(ev.venueId)?.name || '';
       const hay = [ev.title, ev.hindiName || '', ev.category, ev.description, ev.rules, vName]
@@ -91,6 +147,9 @@ export function EventsPage() {
   const scheduleLabel =
     prefs.lang === 'hi' ? `समय-सारणी (${savedSet.size})` : `Schedule (${savedSet.size})`;
   const viewDetailsLabel = prefs.lang === 'hi' ? `${s.view_details} →` : `${s.view_details} →`;
+  const venueFilterLabel = prefs.lang === 'hi' ? 'स्थल' : 'Venue';
+  const allVenuesLabel = prefs.lang === 'hi' ? 'सभी स्थल' : 'All Venues';
+  const clearFiltersLabel = prefs.lang === 'hi' ? 'फ़िल्टर हटाएं' : 'Clear filters';
 
   const activeBannerCategory =
     !filters.eventSavedOnly && filters.eventCategory !== 'All'
@@ -228,14 +287,62 @@ export function EventsPage() {
               })}
           </div>
         </div>
+        <div className="events-filter-divider" aria-hidden="true" />
+
+        <div className="events-filter-group">
+          <span className="events-filter-label" aria-hidden="true">
+            {venueFilterLabel}
+          </span>
+          <div ref={venueRowRef} className="chip-row events-filter-row" role="group" aria-label={venueFilterLabel}>
+            <button
+              type="button"
+              className={!filters.eventVenue ? 'chip active' : 'chip'}
+              aria-pressed={!filters.eventVenue}
+              onClick={(e) => {
+                setFilters((f) => ({ ...f, eventVenue: '' }));
+                syncVenueUrl('');
+                scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
+              }}
+            >
+              {allVenuesLabel}
+            </button>
+            {venuesWithEvents.map((venue) => {
+              const active = filters.eventVenue === venue.id;
+              return (
+                <button
+                  key={venue.id}
+                  type="button"
+                  className={active ? 'chip active' : 'chip'}
+                  aria-pressed={active}
+                  onClick={(e) => {
+                    setFilters((f) => ({ ...f, eventVenue: venue.id }));
+                    syncVenueUrl(venue.id);
+                    scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
+                  }}
+                >
+                  {venue.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       <section className="stack-sm">
         <SectionHeader title={s.nav_events} count={String(filtered.length)} />
 
         {filtered.length === 0 ? (
-          <div className="fest-card fest-card-muted empty-state">
+          <div className="fest-card fest-card-muted empty-state stack-sm">
             <p className="muted-text m-0">{s.empty_results}</p>
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={clearAllFilters}
+              >
+                {clearFiltersLabel}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="event-cards-grid">

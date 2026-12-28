@@ -18,3 +18,8 @@ export const INTERNAL_EMAIL_DOMAIN = 'aiuBHU.internal';
 export const TURNSTILE_SITE_KEY: string = (
   import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAHA9_fD24x5xtODT'
 ).trim();
+
+// Public Web Push VAPID key (safe for browser). NEVER put VAPID_PRIVATE_KEY here.
+export const VAPID_PUBLIC_KEY: string = (
+  import.meta.env.VITE_VAPID_PUBLIC_KEY ?? ''
+).trim();

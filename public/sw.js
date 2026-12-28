@@ -260,3 +260,71 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+function safeNotificationPath(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\') &&
+    !/[\x00-\x1f]/.test(value)
+  ) {
+    return value;
+  }
+  return '/notices';
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json() || {};
+    } catch {
+      payload = { body: event.data.text() };
+    }
+  }
+
+  const title =
+    typeof payload.title === 'string' && payload.title.trim()
+      ? payload.title.trim()
+      : 'New Notice — Kashi Yuva Mahotsav 2027';
+  const body = typeof payload.body === 'string' ? payload.body.trim() : '';
+  const url = safeNotificationPath(payload.url);
+  const tag =
+    typeof payload.tag === 'string' && payload.tag.trim() ? payload.tag.trim() : 'kym-notice';
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag,
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetPath = safeNotificationPath(event.notification.data?.url);
+  const targetUrl = new URL(targetPath, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+      for (const client of clients) {
+        try {
+          if (new URL(client.url).origin === self.location.origin) {
+            if ('navigate' in client) {
+              await client.navigate(targetUrl);
+            }
+            return client.focus();
+          }
+        } catch {
+          // ignore malformed client url
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    }),
+  );
+});
+

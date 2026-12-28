@@ -47,6 +47,7 @@ import {
   type StaffAccountRow,
   type StaffLostFoundItem,
 } from '../services/api';
+import { sendNoticePushNotification } from '../services/pushNotifications';
 import type { GalleryItem, Notice, StaffRole } from '../types';
 import {
   EVENT_CATEGORIES,
@@ -540,14 +541,36 @@ export function AdminPage() {
         });
         showToast('Notice updated.', 'success');
       } else {
-        await adminCreateNotice(accessToken, {
-          title: noticeTitle,
-          body: noticeBody,
-          type: noticeType,
+        const createdTitle = noticeTitle.trim();
+        const createdBody = noticeBody.trim();
+        const createdType = noticeType;
+        const created = await adminCreateNotice(accessToken, {
+          title: createdTitle,
+          body: createdBody,
+          type: createdType,
           pinned: noticePinned,
           eventId: noticeEventId || null,
         });
-        showToast('Notice published.', 'success');
+        if (canManageNotices) {
+          try {
+            const pushResult = await sendNoticePushNotification(accessToken, {
+              noticeId: created?.id,
+              title: createdTitle,
+              body: createdBody,
+              type: createdType,
+            });
+            showToast(
+              pushResult.sent > 0
+                ? `Notice published. Notification sent to ${pushResult.sent} subscriber${pushResult.sent === 1 ? '' : 's'}.`
+                : 'Notice published.',
+              'success',
+            );
+          } catch {
+            showToast('Notice published, but push notifications could not be sent right now.', 'info');
+          }
+        } else {
+          showToast('Notice published.', 'success');
+        }
       }
       setEditingNoticeId(null);
       setNoticeTitle('');

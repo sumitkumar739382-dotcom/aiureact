@@ -1,6 +1,12 @@
-import { useEffect } from 'react';
-import { Check, Megaphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bell, BellOff, Check, Megaphone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import {
+  getPushSubscriptionState,
+  subscribeToNoticePush,
+  unsubscribeFromNoticePush,
+  type PushSubscriptionState,
+} from '../services/pushNotifications';
 import { formatDisplayDate } from '../utils/helpers';
 import { PageBanner } from '../components/ui';
 
@@ -11,7 +17,50 @@ function noticeTypeLabel(type: 'general' | 'event' | 'alert', s: ReturnType<type
 }
 
 export function NoticesPage() {
-  const { s, notices, prefs, markAllNoticesRead, markNoticeRead, navigate, filters, setFilters } = useApp();
+  const { s, notices, prefs, markAllNoticesRead, markNoticeRead, navigate, filters, setFilters, showToast } =
+    useApp();
+  const [pushState, setPushState] = useState<PushSubscriptionState>('prompt');
+  const [pushBusy, setPushBusy] = useState(false);
+
+  // Read current state passively on mount — never request permission on page load
+  useEffect(() => {
+    let active = true;
+    void getPushSubscriptionState().then((state) => {
+      if (active) setPushState(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleTogglePush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (pushState === 'enabled') {
+        const res = await unsubscribeFromNoticePush();
+        if (res.ok) {
+          setPushState('prompt');
+          showToast('Notice notifications turned off.', 'info');
+        } else {
+          showToast(res.reason, 'error');
+        }
+      } else {
+        const res = await subscribeToNoticePush();
+        if (res.ok) {
+          setPushState('enabled');
+          showToast('Notifications enabled for new notices.', 'success');
+        } else {
+          const next = await getPushSubscriptionState();
+          setPushState(next);
+          showToast(res.reason, 'error');
+        }
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
   const readSet = new Set(prefs.readNoticeIds);
   const unreadCount = notices.filter((n) => !readSet.has(n.id)).length;
 
@@ -32,6 +81,11 @@ export function NoticesPage() {
     'alert',
   ];
 
+  const pushButtonLabel =
+    pushState === 'enabled'
+      ? 'Notifications enabled'
+      : 'Enable notifications';
+
   return (
     <div className="stack-md">
       <PageBanner
@@ -41,16 +95,32 @@ export function NoticesPage() {
         image="/images/img_theatre_literary_arts.webp"
         tone="plum"
         actions={
-          unreadCount > 0 ? (
+          <>
             <button
               type="button"
               className="btn btn-sm page-banner-btn"
-              onClick={markAllNoticesRead}
+              onClick={handleTogglePush}
+              disabled={pushBusy}
+              aria-pressed={pushState === 'enabled'}
             >
-              <Check size={15} aria-hidden="true" />
-              {s.mark_all_read}
+              {pushState === 'enabled' ? (
+                <BellOff size={15} aria-hidden="true" />
+              ) : (
+                <Bell size={15} aria-hidden="true" />
+              )}
+              {pushButtonLabel}
             </button>
-          ) : null
+            {unreadCount > 0 ? (
+              <button
+                type="button"
+                className="btn btn-sm page-banner-btn"
+                onClick={markAllNoticesRead}
+              >
+                <Check size={15} aria-hidden="true" />
+                {s.mark_all_read}
+              </button>
+            ) : null}
+          </>
         }
       />
 

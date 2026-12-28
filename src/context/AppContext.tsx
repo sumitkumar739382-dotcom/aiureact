@@ -47,12 +47,14 @@ import { normalizePath } from '../utils/helpers';
 export interface ParsedRoute {
   path: string;
   parts: string[];
+  search: string;
 }
 
 export interface PersistentFilters {
   eventSearch: string;
   eventCategory: string;
   eventDay: number;
+  eventVenue: string;
   eventSavedOnly: boolean;
   noticeFilter: 'all' | 'general' | 'event' | 'alert';
   galleryDay: number;
@@ -76,10 +78,22 @@ function safeDecodeSegment(seg: string): string {
   }
 }
 
-function parseRoute(pathname: string): ParsedRoute {
-  const path = normalizePath(pathname);
-  const parts = path === '/' ? [] : path.slice(1).split('/').map(safeDecodeSegment);
-  return { path, parts };
+function splitRouteTarget(raw: string): { path: string; search: string } {
+  const cleaned = raw.startsWith('#') ? raw.slice(1) : raw;
+  const qIdx = cleaned.indexOf('?');
+  if (qIdx === -1) {
+    return { path: normalizePath(cleaned), search: '' };
+  }
+  const pathPart = cleaned.slice(0, qIdx);
+  const searchPart = cleaned.slice(qIdx);
+  return { path: normalizePath(pathPart), search: searchPart === '?' ? '' : searchPart };
+}
+
+function parseRoute(raw: string, explicitSearch?: string): ParsedRoute {
+  const split = splitRouteTarget(raw);
+  const search = explicitSearch !== undefined ? explicitSearch : split.search;
+  const parts = split.path === '/' ? [] : split.path.slice(1).split('/').map(safeDecodeSegment);
+  return { path: split.path, parts, search };
 }
 
 const SAVED_EVENTS_KEY = 'kym_2027_saved_events';
@@ -233,11 +247,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<ParsedRoute>(() => {
     const hash = window.location.hash;
     if (hash.startsWith('#/')) {
-      const target = normalizePath(hash.slice(1));
-      window.history.replaceState({}, '', target);
-      return parseRoute(target);
+      const split = splitRouteTarget(hash.slice(1));
+      const full = `${split.path}${split.search}`;
+      window.history.replaceState({}, '', full);
+      return parseRoute(split.path, split.search);
     }
-    return parseRoute(window.location.pathname);
+    return parseRoute(window.location.pathname, window.location.search);
   });
 
   const [prefs, setPrefs] = useState<UserPrefs>(readPrefs);
@@ -301,6 +316,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     eventSearch: '',
     eventCategory: 'All',
     eventDay: 0,
+    eventVenue: '',
     eventSavedOnly: false,
     noticeFilter: 'all',
     galleryDay: 0,
@@ -349,12 +365,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
-    const target = normalizePath(to);
-    if (window.location.pathname !== target) {
-      if (opts?.replace) window.history.replaceState({}, '', target);
-      else window.history.pushState({}, '', target);
+    const split = splitRouteTarget(to);
+    const full = `${split.path}${split.search}`;
+    if (`${window.location.pathname}${window.location.search}` !== full) {
+      if (opts?.replace) window.history.replaceState({}, '', full);
+      else window.history.pushState({}, '', full);
     }
-    setRoute(parseRoute(target));
+    setRoute(parseRoute(split.path, split.search));
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -372,7 +389,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Listen to popstate & SPA internal link clicks
   useEffect(() => {
     const onPop = () => {
-      setRoute(parseRoute(window.location.pathname));
+      setRoute(parseRoute(window.location.pathname, window.location.search));
     };
     const onLinkClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -396,7 +413,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Leave static files (.html, .pdf, etc.) to the browser
       if (/\.[a-z0-9]+$/i.test(url.pathname)) return;
       e.preventDefault();
-      navigate(url.pathname);
+      navigate(`${url.pathname}${url.search}`);
     };
     window.addEventListener('popstate', onPop);
     document.addEventListener('click', onLinkClick);
