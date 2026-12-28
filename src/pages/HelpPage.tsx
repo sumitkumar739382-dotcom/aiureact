@@ -294,52 +294,6 @@ export function HelpPage() {
         </div>
       </section>
 
-      <section className="stack-sm">
-        <div className="section-header">
-          <h2 className="section-title">{s.emergency_bhu_title}</h2>
-        </div>
-        <div className="contact-cards-grid">
-          {BHU_EMERGENCY_GROUPS.map((g) => (
-            <article key={g.title} className="contact-card contact-card-group">
-              <div className="contact-card-info">
-                <h3 className="contact-card-name">{g.title}</h3>
-                <div className="row-wrap mt-sm">
-                  {g.phones.map((num) => (
-                    <a
-                      key={num}
-                      href={safeTelHref(num)}
-                      className="btn btn-outline btn-sm emergency-num-link"
-                    >
-                      <Phone size={14} aria-hidden="true" />
-                      {num}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="stack-sm">
-        <div className="section-header">
-          <h2 className="section-title">{s.faq_title}</h2>
-        </div>
-        <div className="editorial-list">
-          {faqs.map((item) => (
-            <details key={item.q} className="accordion-item">
-              <summary className="accordion-summary">
-                <span>{item.q}</span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </summary>
-              <div className="accordion-body text-sm leading-relaxed muted-text prose-measure">
-                {item.a}
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
       {isSupabaseConfigured() && isTurnstileConfigured() ? (
         <section className="stack-sm">
           <div className="section-header">
@@ -442,6 +396,52 @@ export function HelpPage() {
           </form>
         </section>
       ) : null}
+
+      <section className="stack-sm">
+        <div className="section-header">
+          <h2 className="section-title">{s.emergency_bhu_title}</h2>
+        </div>
+        <div className="contact-cards-grid">
+          {BHU_EMERGENCY_GROUPS.map((g) => (
+            <article key={g.title} className="contact-card contact-card-group">
+              <div className="contact-card-info">
+                <h3 className="contact-card-name">{g.title}</h3>
+                <div className="row-wrap mt-sm">
+                  {g.phones.map((num) => (
+                    <a
+                      key={num}
+                      href={safeTelHref(num)}
+                      className="btn btn-outline btn-sm emergency-num-link"
+                    >
+                      <Phone size={14} aria-hidden="true" />
+                      {num}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="stack-sm">
+        <div className="section-header">
+          <h2 className="section-title">{s.faq_title}</h2>
+        </div>
+        <div className="editorial-list">
+          {faqs.map((item) => (
+            <details key={item.q} className="accordion-item">
+              <summary className="accordion-summary">
+                <span>{item.q}</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </summary>
+              <div className="accordion-body text-sm leading-relaxed muted-text prose-measure">
+                {item.a}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
