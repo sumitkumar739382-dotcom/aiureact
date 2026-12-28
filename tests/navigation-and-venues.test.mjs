@@ -155,4 +155,13 @@ describe('hidden admin and staff login entry points', () => {
     assert.match(layout, /footer-credit" onClick=\{handleStaffPortalTap\}/);
     assert.match(settings, /onClick=\{handleStaffPortalTap\}/);
   });
+
+  it('shows Admin Panel Quick Access tile on HomePage only when staff is logged in', () => {
+    const home = fs.readFileSync('src/pages/HomePage.tsx', 'utf8');
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    assert.match(ctx, /openAdminPanel = useCallback/);
+    assert.match(ctx, /navigate\('\/admin'\)/);
+    assert.match(home, /staff && !staff\.disabled/);
+    assert.match(home, /onClick=\{openAdminPanel\}/);
+  });
 });

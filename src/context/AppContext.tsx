@@ -228,6 +228,7 @@ export interface AppContextValue {
   applySwUpdate: () => void;
   pushPromptNonce: number;
   handleStaffPortalTap: () => void;
+  openAdminPanel: () => void;
   // Cookie & offline caching consent
   consent: StorageConsent | null;
   consentModalOpen: boolean;
@@ -397,6 +398,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       staffTapCountRef.current = 0;
       staffTapTimerRef.current = null;
     }, 2500);
+  }, [navigate]);
+
+  const openAdminPanel = useCallback(() => {
+    navigate('/admin');
   }, [navigate]);
 
   const goBack = useCallback(
@@ -914,6 +919,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       applySwUpdate,
       pushPromptNonce,
       handleStaffPortalTap,
+      openAdminPanel,
       consent,
       consentModalOpen,
       setConsentModalOpen,
@@ -966,6 +972,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       applySwUpdate,
       pushPromptNonce,
       handleStaffPortalTap,
+      openAdminPanel,
       consent,
       consentModalOpen,
       acceptAllConsent,

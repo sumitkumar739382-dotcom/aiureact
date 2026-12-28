@@ -14,6 +14,7 @@ import {
   Settings,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -41,6 +42,8 @@ export function HomePage() {
     navigate,
     isStandalone,
     youtubeLiveUrl,
+    staff,
+    openAdminPanel,
   } = useApp();
 
   const readSet = new Set(prefs.readNoticeIds);
@@ -324,6 +327,27 @@ export function HomePage() {
               </a>
             );
           })}
+          {staff && !staff.disabled ? (
+            <button
+              type="button"
+              className="quick-tile quick-tone-indigo"
+              onClick={openAdminPanel}
+            >
+              <div className="quick-tile-top">
+                <span className="quick-tile-icon" aria-hidden="true">
+                  <ShieldCheck size={28} />
+                </span>
+              </div>
+              <div className="quick-tile-body">
+                <span className="quick-tile-title">
+                  {prefs.lang === 'hi' ? 'एडमिन पैनल' : 'Admin Panel'}
+                </span>
+                <span className="quick-tile-sub">
+                  {staff.displayName || staff.userId}
+                </span>
+              </div>
+            </button>
+          ) : null}
         </div>
       </section>
 
