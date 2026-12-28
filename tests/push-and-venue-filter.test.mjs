@@ -89,6 +89,21 @@ describe('Web Push notifications for new notices', () => {
     assert.match(ctx, /showSavedEventReminder\(/);
   });
 
+  it('defines server-side 30-min event reminder migration, Edge Function, and client sync', () => {
+    const sql = fs.readFileSync('supabase/migrations/0016_saved_event_reminders.sql', 'utf8');
+    const fn = fs.readFileSync('supabase/functions/send-event-reminders/index.ts', 'utf8');
+    const pushSvc = fs.readFileSync('src/services/pushNotifications.ts', 'utf8');
+    const ctx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+    assert.match(sql, /saved_event_ids text\[\]/);
+    assert.match(sql, /reminded_event_keys text\[\]/);
+    assert.match(sql, /create or replace function public\.sync_push_saved_events/i);
+    assert.match(fn, /isAuthorizedCron/);
+    assert.match(fn, /REMIND_WINDOW_MS = 30 \* 60 \* 1000/);
+    assert.match(fn, /webpush\.sendNotification/);
+    assert.match(pushSvc, /export async function syncSavedEventsToPush/);
+    assert.match(ctx, /syncSavedEventsToPush\(prefs\.savedEventIds\)/);
+  });
+
   it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v35', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
     assert.match(sw, /const SHELL_CACHE = 'kym-2027-v35';/);

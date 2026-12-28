@@ -195,6 +195,30 @@ export async function sendNoticePushNotification(
   };
 }
 
+export async function syncSavedEventsToPush(savedEventIds: string[]): Promise<void> {
+  if (!isPushSupported() || !isPushConfigured()) return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const sub = await registration?.pushManager.getSubscription();
+    if (!sub?.endpoint) return;
+    await fetch(`${SUPABASE_URL}/rest/v1/rpc/sync_push_saved_events`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        p_endpoint: sub.endpoint,
+        p_saved_event_ids: savedEventIds.slice(0, 100),
+      }),
+    });
+  } catch {
+    // ignore background sync failures
+  }
+}
+
 export async function showSavedEventReminder(
   event: { id: string; title: string; startTime: string },
   venueName: string,

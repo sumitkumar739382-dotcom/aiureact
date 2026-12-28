@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getStrings, type AppStrings } from '../i18n/strings';
-import { showSavedEventReminder } from '../services/pushNotifications';
+import { showSavedEventReminder, syncSavedEventsToPush } from '../services/pushNotifications';
 import { getEventStartTimestampMs } from '../utils/helpers';
 import {
   clearStoredSession,
@@ -573,6 +573,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [events, venues, prefs.savedEventIds, showToast]);
+
+  useEffect(() => {
+    void syncSavedEventsToPush(prefs.savedEventIds);
+  }, [prefs.savedEventIds]);
 
   const triggerInstallPrompt = useCallback(async () => {
     if (deferredInstallPrompt) {
