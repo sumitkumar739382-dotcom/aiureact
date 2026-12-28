@@ -197,37 +197,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             id="site-header"
             className={isHome ? 'official-page-header official-page-header-home' : 'official-page-header'}
           >
-            {isHome ? (
-              <picture className="official-header-picture">
-                <source media="(min-width: 768px)" srcSet="/images/banner-desktop.webp" />
-                <img
-                  className="official-header-home"
-                  src="/images/banner-mobile.webp"
-                  width={1200}
-                  height={800}
-                  fetchPriority="high"
-                  alt="Kashi Yuva Mahotsav 2027 — AIU 40th Inter-University North Central Zone Youth Festival, Banaras Hindu University"
-                />
-              </picture>
-            ) : (
-              <a
-                href="/"
-                className="official-header-slim-wrap"
-                aria-label={s.nav_home}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/');
-                }}
-              >
-                <img
-                  className="official-header-slim"
-                  src="/images/official_header.png"
-                  width={1024}
-                  height={197}
-                  alt="Kashi Yuva Mahotsav 2027 — AIU 40th Inter-University North Central Zone Youth Festival, Banaras Hindu University"
-                />
-              </a>
-            )}
+            <a
+              href="/"
+              className="official-header-slim-wrap"
+              aria-label={s.nav_home}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/');
+              }}
+            >
+              <img
+                className="official-header-slim"
+                src="/images/official_header.png"
+                width={1024}
+                height={197}
+                alt="Kashi Yuva Mahotsav 2027 — AIU 40th Inter-University North Central Zone Youth Festival, Banaras Hindu University"
+              />
+            </a>
           </header>
 
           {!isOnline ? (

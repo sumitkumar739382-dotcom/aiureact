@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
@@ -214,14 +215,34 @@ function RouteView() {
   );
 }
 
+function AnimatedRouteView() {
+  const { route } = useApp();
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={route.path}
+        className="route-transition-wrap"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <RouteView />
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 export default function App() {
   return (
-    <AppProvider>
-      <Layout>
-        <ErrorBoundary>
-          <RouteView />
-        </ErrorBoundary>
-      </Layout>
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <Layout>
+          <ErrorBoundary>
+            <AnimatedRouteView />
+          </ErrorBoundary>
+        </Layout>
+      </AppProvider>
+    </MotionConfig>
   );
 }

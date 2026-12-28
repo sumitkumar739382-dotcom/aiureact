@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
+  ArrowUpRight,
   BookmarkCheck,
   Building2,
   Calendar,
   ChevronRight,
   Compass,
+  FileText,
   Gavel,
   Images,
   Info,
@@ -16,6 +19,7 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -34,6 +38,14 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { CategoryIcon, InstallCard, LightboxModal, ResilientImg } from '../components/ui';
+import {
+  FestMarquee,
+  RevealSection,
+  StaggerGrid,
+  StaggerItem,
+  heroStaggerContainer,
+  heroStaggerItem,
+} from '../components/MotionPrimitives';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
@@ -291,34 +303,155 @@ export function HomePage() {
 
   return (
     <div className="home-layout">
-      <h1 className="sr-only">{s.welcome_title}</h1>
-
-      {/* Compact Countdown + 1 CTA Focal Strip */}
-      <section className="home-countdown-hero" aria-label={s.welcome_title}>
-        <div className="stack-xs">
-          <div className="text-xs font-bold uppercase text-primary">
-            {festStarted
-              ? isHi ? 'उत्सव शुरू हो चुका है' : 'Festival Live Now'
-              : isHi ? 'काशी युवा महोत्सव 2027' : 'Kashi Yuva Mahotsav 2027 · 6–10 Jan'}
-          </div>
-          {!festStarted ? (
-            <div className="home-countdown-units">
-              <span className="home-countdown-unit">{cdDays}{isHi ? ' दिन' : 'd'}</span>
-              <span className="home-countdown-unit">{String(cdHours).padStart(2, '0')}{isHi ? ' घं' : 'h'}</span>
-              <span className="home-countdown-unit">{String(cdMins).padStart(2, '0')}{isHi ? ' मि' : 'm'}</span>
-              <span className="home-countdown-unit">{String(cdSecs).padStart(2, '0')}{isHi ? ' से' : 's'}</span>
-            </div>
-          ) : null}
+      {/* Cinematic Full-Bleed Festival Hero */}
+      <section className="hero-cinematic" aria-label={s.welcome_title}>
+        <div className="hero-cinematic-media" aria-hidden="true">
+          <img
+            src="/images/img_bhu_hero_banner.webp"
+            alt=""
+            className="hero-cinematic-img"
+            width={1200}
+            height={800}
+            fetchPriority="high"
+            decoding="async"
+          />
+          <div className="hero-cinematic-gradient" />
         </div>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() => navigate('/events')}
+
+        <motion.div
+          className="hero-cinematic-inner"
+          variants={heroStaggerContainer}
+          initial="hidden"
+          animate="visible"
         >
-          <Calendar size={15} aria-hidden="true" />
-          {s.tile_events}
-        </button>
+          <motion.div variants={heroStaggerItem} className="hero-kicker-row">
+            <span className="hero-kicker-pill">
+              <Sparkles size={14} aria-hidden="true" />
+              {isHi
+                ? 'एआईयू 40वाँ उत्तर मध्य क्षेत्रीय अंतर-विश्वविद्यालय युवा महोत्सव'
+                : 'AIU 40th North Central Zone Inter-University Youth Festival'}
+            </span>
+          </motion.div>
+
+          <motion.h1 variants={heroStaggerItem} className="hero-cinematic-title">
+            {s.welcome_title}
+          </motion.h1>
+
+          <motion.p variants={heroStaggerItem} className="hero-cinematic-sub">
+            {isHi
+              ? '6–10 जनवरी 2027 · काशी हिन्दू विश्वविद्यालय, वाराणसी'
+              : '6–10 January 2027 · Banaras Hindu University, Varanasi'}
+          </motion.p>
+
+          <motion.div variants={heroStaggerItem} className="hero-countdown-bar">
+            {!festStarted ? (
+              <div className="hero-countdown-grid" aria-label={isHi ? 'महोत्सव उल्टी गिनती' : 'Festival countdown'}>
+                <div className="hero-cd-box">
+                  <span className="hero-cd-num">{cdDays}</span>
+                  <span className="hero-cd-label">{isHi ? 'दिन' : 'Days'}</span>
+                </div>
+                <div className="hero-cd-box">
+                  <span className="hero-cd-num">{String(cdHours).padStart(2, '0')}</span>
+                  <span className="hero-cd-label">{isHi ? 'घंटे' : 'Hours'}</span>
+                </div>
+                <div className="hero-cd-box">
+                  <span className="hero-cd-num">{String(cdMins).padStart(2, '0')}</span>
+                  <span className="hero-cd-label">{isHi ? 'मिनट' : 'Mins'}</span>
+                </div>
+                <div className="hero-cd-box hero-cd-box-sec">
+                  <span className="hero-cd-num">{String(cdSecs).padStart(2, '0')}</span>
+                  <span className="hero-cd-label">{isHi ? 'सेकंड' : 'Secs'}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="hero-live-pill">
+                <span className="home-live-dot" aria-hidden="true" />
+                {isHi ? 'उत्सव अभी लाइव है' : 'Festival Live Now · 6–10 Jan 2027'}
+              </div>
+            )}
+          </motion.div>
+
+          <motion.div variants={heroStaggerItem} className="hero-cta-row">
+            <button
+              type="button"
+              className="btn hero-btn-primary"
+              onClick={() => navigate('/events')}
+            >
+              <Calendar size={17} aria-hidden="true" />
+              {isHi ? 'कार्यक्रम देखें' : 'Explore Events'}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="btn hero-btn-glass"
+              onClick={() => navigate('/rules-info')}
+            >
+              <Gavel size={17} aria-hidden="true" />
+              {isHi ? 'नियम व पंजीकरण जानकारी' : 'Rules & Contingent Info'}
+            </button>
+            <a
+              href={BROCHURE_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn hero-btn-ghost"
+            >
+              <FileText size={16} aria-hidden="true" />
+              {s.view_brochure}
+            </a>
+          </motion.div>
+        </motion.div>
       </section>
+
+      {/* Infinite Festival Highlights Marquee */}
+      <FestMarquee isHi={isHi} />
+
+      {/* Editorial About & Key Festival Numbers */}
+      <RevealSection className="home-section home-about-band" ariaLabel={s.about_festival_title}>
+        <div className="home-about-copy stack-xs">
+          <span className="home-eyebrow">{isHi ? 'महोत्सव परिचय' : 'About the Festival'}</span>
+          <h2 className="section-title">
+            {isHi
+              ? 'काशी की सांस्कृतिक विरासत और युवा प्रतिभा का संगम'
+              : 'Where Campus Youth Culture Meets the Spirit of Kashi'}
+          </h2>
+          <p className="m-0 text-sm muted-text leading-relaxed">
+            {isHi
+              ? 'भारतीय विश्वविद्यालय संघ (AIU) के तत्वावधान में काशी हिन्दू विश्वविद्यालय द्वारा आयोजित 40वाँ उत्तर मध्य क्षेत्रीय युवा महोत्सव।'
+              : 'Hosted by Banaras Hindu University under the Association of Indian Universities (AIU), bringing together university contingents across Music, Dance, Theatre, Literary, and Fine Arts.'}
+          </p>
+          <div className="row-wrap mt-xs">
+            <a
+              href="/about"
+              className="text-link text-sm font-bold row-center"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/about');
+              }}
+            >
+              {s.tile_about}
+              <ChevronRight size={15} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        <div className="home-stats-grid">
+          <div className="home-stat-card">
+            <span className="home-stat-value">{eventsCount > 0 ? eventsCount : 32}</span>
+            <span className="home-stat-label">{isHi ? 'प्रतियोगिताएँ व कार्यक्रम' : 'Events & Competitions'}</span>
+          </div>
+          <div className="home-stat-card">
+            <span className="home-stat-value">{venuesCount > 0 ? venuesCount : 5}</span>
+            <span className="home-stat-label">{isHi ? 'आधिकारिक परिसर स्थल' : 'BHU Campus Venues'}</span>
+          </div>
+          <div className="home-stat-card">
+            <span className="home-stat-value">5</span>
+            <span className="home-stat-label">{isHi ? 'सांस्कृतिक श्रेणियाँ' : 'Art & Literary Streams'}</span>
+          </div>
+          <div className="home-stat-card">
+            <span className="home-stat-value">6–10 Jan</span>
+            <span className="home-stat-label">{isHi ? 'महोत्सव तिथियाँ 2027' : 'Festival Dates 2027'}</span>
+          </div>
+        </div>
+      </RevealSection>
 
       {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
       {liveEmbedUrl ? (
@@ -591,38 +724,39 @@ export function HomePage() {
       ) : null}
 
       {/* 2. Festival Spirit Showcase */}
-      <section className="home-section stack-sm" aria-label={s.fest_showcase_heading}>
+      <RevealSection className="home-section stack-sm" ariaLabel={s.fest_showcase_heading}>
         <div className="section-header">
           <h2 className="section-title">{s.fest_showcase_heading}</h2>
         </div>
-        <div className="fest-showcase-grid">
+        <StaggerGrid className="fest-showcase-grid">
           {showcaseItems.map((card) => (
-            <a
-              key={card.title}
-              href={card.href}
-              className="fest-showcase-card"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(card.href);
-              }}
-            >
-              <img
-                src={card.src}
-                alt={card.alt}
-                className="fest-showcase-img"
-                width={1200}
-                height={900}
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="fest-showcase-overlay">
-                <span className="fest-showcase-title">{card.title}</span>
-                <span className="fest-showcase-sub">{card.sub}</span>
-              </div>
-            </a>
+            <StaggerItem key={card.title}>
+              <a
+                href={card.href}
+                className="fest-showcase-card"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(card.href);
+                }}
+              >
+                <img
+                  src={card.src}
+                  alt={card.alt}
+                  className="fest-showcase-img"
+                  width={1200}
+                  height={900}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className="fest-showcase-overlay">
+                  <span className="fest-showcase-title">{card.title}</span>
+                  <span className="fest-showcase-sub">{card.sub}</span>
+                </div>
+              </a>
+            </StaggerItem>
           ))}
-        </div>
-      </section>
+        </StaggerGrid>
+      </RevealSection>
 
       {/* 3. Brochure + Install App side-by-side utility band */}
       <section
