@@ -560,14 +560,22 @@ export function AdminPage() {
               body: createdBody,
               type: createdType,
             });
-            showToast(
-              pushResult.sent > 0
-                ? `Notice published. Notification sent to ${pushResult.sent} subscriber${pushResult.sent === 1 ? '' : 's'}.`
-                : 'Notice published.',
-              'success',
-            );
-          } catch {
-            showToast('Notice published, but push notifications could not be sent right now.', 'info');
+            if (pushResult.sent > 0) {
+              showToast(
+                `Notice published. Notification sent to ${pushResult.sent} subscriber${pushResult.sent === 1 ? '' : 's'}.`,
+                'success',
+              );
+            } else if (pushResult.failed > 0) {
+              showToast(
+                `Notice published, but ${pushResult.failed} push notification(s) failed (check VAPID keys).`,
+                'info',
+              );
+            } else {
+              showToast('Notice published (0 active push subscribers).', 'success');
+            }
+          } catch (pushErr) {
+            const msg = pushErr instanceof Error ? pushErr.message : 'Push request failed.';
+            showToast(`Notice published, but push failed: ${msg}`, 'info');
           }
         } else {
           showToast('Notice published.', 'success');

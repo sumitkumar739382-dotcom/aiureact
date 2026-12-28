@@ -33,9 +33,6 @@ const DAY_DATES: Record<number, string> = {
 interface EventRow {
   id: string;
   title: string;
-  day?: number | null;
-  start_time?: string | null;
-  venue_id?: string | null;
 }
 
 interface EventSlotRow {
@@ -211,7 +208,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const [events, slots, venues] = await Promise.all([
-    fetchJson<EventRow[]>(`${supabaseUrl}/rest/v1/events?select=id,title,day,start_time,venue_id`, serviceKey),
+    fetchJson<EventRow[]>(`${supabaseUrl}/rest/v1/events?select=id,title`, serviceKey),
     fetchJson<EventSlotRow[]>(`${supabaseUrl}/rest/v1/event_slots?select=event_id,day,start_time,venue_id`, serviceKey),
     fetchJson<VenueRow[]>(`${supabaseUrl}/rest/v1/venues?select=id,name`, serviceKey),
   ]);
@@ -228,9 +225,9 @@ Deno.serve(async (req: Request) => {
   const upcomingEvents: UpcomingEvent[] = [];
   for (const ev of events || []) {
     const slot = slotMap.get(ev.id);
-    const day = (typeof ev.day === 'number' && ev.day > 0 ? ev.day : null) ?? slot?.day ?? null;
-    const startTime = String(ev.start_time || slot?.start_time || '').trim();
-    const venueId = String(ev.venue_id || slot?.venue_id || '').trim();
+    const day = slot?.day ?? null;
+    const startTime = String(slot?.start_time || '').trim();
+    const venueId = String(slot?.venue_id || '').trim();
     const startMs = getEventStartMs(day, startTime);
     if (startMs == null) continue;
     const diffMs = startMs - now;
