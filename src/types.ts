@@ -113,6 +113,8 @@ export interface GalleryItem {
   day: number;
   imageKey: string;
   eventId?: string | null;
+  status?: 'pending' | 'approved';
+  createdBy?: string | null;
   featured?: boolean;
   order: number;
 }

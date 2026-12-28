@@ -311,6 +311,7 @@ async function supabaseFetch<T>(
     accessToken?: string;
     body?: unknown;
     headers?: Record<string, string>;
+    cache?: RequestCache;
   },
 ): Promise<T> {
   let tokenToUse = options?.accessToken;
@@ -326,6 +327,7 @@ async function supabaseFetch<T>(
     method: options?.method || 'GET',
     headers,
     body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+    ...(options?.cache ? { cache: options.cache } : {}),
   });
   if (!res.ok) {
     throw await parseErrorResponse(res);
@@ -422,6 +424,8 @@ function mapNoticeRow(row: Record<string, unknown>): Notice {
 }
 
 function mapGalleryRow(row: Record<string, unknown>): GalleryItem {
+  const rawStatus = String(row.status || 'approved').toLowerCase();
+  const status: 'pending' | 'approved' = rawStatus === 'pending' ? 'pending' : 'approved';
   return {
     id: String(row.id || ''),
     title: String(row.caption || 'Festival Photo'),
@@ -429,8 +433,23 @@ function mapGalleryRow(row: Record<string, unknown>): GalleryItem {
     day: Number(row.day || 1),
     imageKey: String(row.image_url || row.storage_path || ''),
     eventId: row.event_id ? String(row.event_id) : null,
+    status,
+    createdBy: row.created_by ? String(row.created_by) : null,
     order: Number(row.position || 0),
   };
+}
+
+export async function fetchApprovedGalleryImages(): Promise<GalleryItem[]> {
+  if (!isSupabaseConfigured()) {
+    return loadBundledData().gallery;
+  }
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/gallery_images?select=*&status=eq.approved&order=day.asc,position.asc,created_at.desc',
+    { cache: 'no-store' },
+  );
+  return (rows || [])
+    .map(mapGalleryRow)
+    .filter((item) => item.status === 'approved');
 }
 
 function mapContingentRow(row: Record<string, unknown>): Contingent {
@@ -498,9 +517,7 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/festival_contacts?select=*&order=position.asc').catch(
         () => [] as Record<string, unknown>[],
       ),
-      supabaseFetch<Record<string, unknown>[]>('/rest/v1/gallery_images?select=*&order=day.asc,position.asc').catch(
-        () => [] as Record<string, unknown>[],
-      ),
+      fetchApprovedGalleryImages().catch(() => null),
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/app_config?select=key,value').catch(
         () => [] as Record<string, unknown>[],
       ),
@@ -573,7 +590,7 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     contingents: (contingentsRes || []).length > 0 ? contingentsRes.map(mapContingentRow) : bundled.contingents,
     emergencyContacts:
       (contactsRes || []).length > 0 ? contactsRes.map(mapContactRow) : bundled.emergencyContacts,
-    gallery: (galleryRes || []).length > 0 ? galleryRes.map(mapGalleryRow) : bundled.gallery,
+    gallery: galleryRes !== null ? galleryRes : bundled.gallery,
     officialContent: bundled.officialContent,
     driveUploadUrl,
     youtubeLiveUrl,
@@ -603,7 +620,7 @@ export async function fetchDriveImages(
   const safe = getEffectiveDriveUrl(scriptUrl);
   if (!safe) return [];
   const url = `${safe}${safe.includes('?') ? '&' : '?'}action=list&folder=${encodeURIComponent(folder)}`;
-  const res = await fetchWithTimeout(url, { method: 'GET' });
+  const res = await fetchWithTimeout(url, { method: 'GET', cache: 'no-store' });
   if (!res.ok) throw new Error(`Drive gallery HTTP ${res.status}`);
   const data = (await res.json()) as { ok?: boolean; images?: Record<string, unknown>[] };
   const rows = Array.isArray(data.images) ? data.images : [];
@@ -941,7 +958,13 @@ export async function prepareImageForUpload(file: File): Promise<string> {
 export async function uploadGalleryImage(
   accessToken: string,
   file: File,
-  meta: { day: number; caption: string; eventId?: string | null },
+  meta: {
+    day: number;
+    caption: string;
+    eventId?: string | null;
+    status: 'pending' | 'approved';
+    createdBy?: string | null;
+  },
 ): Promise<void> {
   const token = (await getValidAccessToken().catch(() => '')) || accessToken;
   const safeDay = Math.min(5, Math.max(1, Number(meta.day || 1)));
@@ -982,6 +1005,8 @@ export async function uploadGalleryImage(
         day: safeDay,
         caption: meta.caption.trim().slice(0, 120) || null,
         event_id: meta.eventId || null,
+        status: meta.status === 'approved' ? 'approved' : 'pending',
+        ...(meta.createdBy ? { created_by: meta.createdBy } : {}),
       },
     });
   } catch (err) {
@@ -1097,6 +1122,56 @@ export async function deleteGalleryImage(
   });
   if (storagePath && !storagePath.startsWith('http')) {
     await deleteStorageObject(accessToken, 'gallery', storagePath);
+  }
+}
+
+export async function updateGalleryImage(
+  accessToken: string,
+  id: string,
+  patch: { caption: string; day: number; eventId: string | null },
+): Promise<void> {
+  const dayNum = Number(patch.day);
+  if (!Number.isInteger(dayNum) || dayNum < 1 || dayNum > 5) {
+    throw new Error('Festival day must be between 1 and 5.');
+  }
+  const updated = await supabaseFetch<Record<string, unknown>[]>(
+    `/rest/v1/gallery_images?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      accessToken,
+      headers: { Prefer: 'return=representation' },
+      body: {
+        caption: patch.caption.trim() || null,
+        day: dayNum,
+        event_id: patch.eventId ? patch.eventId : null,
+      },
+    },
+  );
+  if (!Array.isArray(updated) || updated.length === 0) {
+    const err = new Error(
+      'Photo was not updated. It may have been deleted or you may not have permission to edit it.',
+    ) as Error & { code?: string };
+    err.code = 'NO_ROW_UPDATED';
+    throw err;
+  }
+}
+
+export async function approveGalleryImage(accessToken: string, id: string): Promise<void> {
+  const updated = await supabaseFetch<Record<string, unknown>[]>(
+    `/rest/v1/gallery_images?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      accessToken,
+      headers: { Prefer: 'return=representation' },
+      body: { status: 'approved' },
+    },
+  );
+  if (!Array.isArray(updated) || updated.length === 0) {
+    const err = new Error(
+      'Photo was not published. It may have been removed or you may not have permission.',
+    ) as Error & { code?: string };
+    err.code = 'NO_ROW_UPDATED';
+    throw err;
   }
 }
 
@@ -1303,7 +1378,7 @@ export async function adminFetchGalleryRows(
 ): Promise<Array<GalleryItem & { storagePath: string }>> {
   const rows = await supabaseFetch<Record<string, unknown>[]>(
     '/rest/v1/gallery_images?select=*&order=day.asc,position.asc,created_at.desc',
-    { accessToken },
+    { accessToken, cache: 'no-store' },
   );
   return (rows || []).map((r) => ({
     ...mapGalleryRow(r),

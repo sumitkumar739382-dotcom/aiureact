@@ -204,4 +204,38 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(admin, /id="gal-day"/);
     assert.match(admin, /id="gal-ev"/);
   });
+
+  it('enforces gallery approval workflow, disables Drive upload for tech volunteers, and keeps public gallery live without SW caching', () => {
+    const sw = fs.readFileSync('public/sw.js', 'utf8');
+    const api = fs.readFileSync('src/services/api.ts', 'utf8');
+    const gallery = fs.readFileSync('src/pages/GalleryPage.tsx', 'utf8');
+    const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
+
+    // SW must never cache gallery_images
+    const publicTablesBlock = sw.match(/const PUBLIC_SUPABASE_TABLES = \[([\s\S]*?)\];/);
+    assert.ok(publicTablesBlock);
+    assert.doesNotMatch(publicTablesBlock[1], /gallery_images/);
+    assert.match(sw, /if \(url\.pathname\.includes\('\/rest\/v1\/gallery_images'\)\) return true;/);
+    assert.match(sw, /const DATA_CACHE = 'kym-2027-data-v4';/);
+
+    // Public gallery fetch filters approved only with no-store
+    assert.match(api, /\/rest\/v1\/gallery_images\?select=\*&status=eq\.approved/);
+    assert.match(api, /export async function approveGalleryImage/);
+    assert.match(api, /cache:\s*'no-store'/);
+
+    // Public Gallery live refresh every 20s + reconnect/focus/visibility
+    assert.match(gallery, /window\.setInterval\(triggerLiveRefresh,\s*20_000\)/);
+    assert.match(gallery, /window\.addEventListener\('online'/);
+    assert.match(gallery, /window\.addEventListener\('focus'/);
+    assert.match(gallery, /document\.addEventListener\('visibilitychange'/);
+    assert.match(gallery, /g\.status !== 'pending'/);
+
+    // Admin workflow: Sent for approval, Pending approval, Edit/Publish/Reject, Drive restricted to super_admin
+    assert.match(admin, /Sent for approval/);
+    assert.match(admin, /title="Pending approval"/);
+    assert.match(admin, /title="My Uploads"/);
+    assert.match(admin, /driveUrl && canEditGallery/);
+    assert.match(admin, /handlePublishGallery/);
+    assert.match(admin, /confirmLabel:\s*'Reject'/);
+  });
 });

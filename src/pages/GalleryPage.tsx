@@ -8,7 +8,7 @@ import { getDriveThumbnailUrl } from '../utils/helpers';
 import { LightboxModal, PageBanner, ResilientImg } from '../components/ui';
 
 export function GalleryPage() {
-  const { s, gallery, events, driveUrl, prefs, filters, setFilters } = useApp();
+  const { s, gallery, events, driveUrl, prefs, filters, setFilters, refreshGallery } = useApp();
   const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
     getCachedDriveImages('gallery').map((im, idx) => ({
       id: `gdrive_${im.fileId}`,
@@ -29,51 +29,93 @@ export function GalleryPage() {
     caption?: string;
   } | null>(null);
 
-  const loadDrive = useCallback(() => {
-    if (!driveUrl) {
-      setDriveLoading(false);
-      setDriveError('');
-      return;
-    }
-    setDriveLoading(true);
-    setDriveError('');
-    fetchDriveImages(driveUrl, 'gallery')
-      .then((imgs) => {
-        setDriveItems(
-          imgs.map((im, idx) => ({
-            id: `gdrive_${im.fileId}`,
-            title: im.caption || im.name || 'Festival Photo',
-            caption: im.caption || im.name || '',
-            day: Number(im.day || 1),
-            imageKey: im.imageUrl,
-            eventId: null,
-            order: 1000 + idx,
-          })),
-        );
+  const loadDrive = useCallback(
+    (quiet = false) => {
+      if (!driveUrl) {
         setDriveLoading(false);
-      })
-      .catch(() => {
-        setDriveLoading(false);
-        setDriveError(s.gallery_drive_error);
-      });
-  }, [driveUrl, s.gallery_drive_error]);
+        setDriveError('');
+        return;
+      }
+      if (!quiet) {
+        setDriveLoading(true);
+        setDriveError('');
+      }
+      fetchDriveImages(driveUrl, 'gallery')
+        .then((imgs) => {
+          setDriveItems(
+            imgs.map((im, idx) => ({
+              id: `gdrive_${im.fileId}`,
+              title: im.caption || im.name || 'Festival Photo',
+              caption: im.caption || im.name || '',
+              day: Number(im.day || 1),
+              imageKey: im.imageUrl,
+              eventId: null,
+              order: 1000 + idx,
+            })),
+          );
+          if (!quiet) setDriveLoading(false);
+        })
+        .catch(() => {
+          if (!quiet) {
+            setDriveLoading(false);
+            setDriveError(s.gallery_drive_error);
+          }
+        });
+    },
+    [driveUrl, s.gallery_drive_error],
+  );
 
   useEffect(() => {
+    void refreshGallery();
     if (driveUrl) loadDrive();
-  }, [driveUrl, loadDrive]);
+
+    const triggerLiveRefresh = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void refreshGallery();
+        if (driveUrl) loadDrive(true);
+      }
+    };
+
+    const intervalId = window.setInterval(triggerLiveRefresh, 20_000);
+    const onOnline = () => {
+      void refreshGallery();
+      if (driveUrl) loadDrive(true);
+    };
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void refreshGallery();
+        if (driveUrl) loadDrive(true);
+      }
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
+  }, [driveUrl, loadDrive, refreshGallery]);
 
   const eventMap = useMemo(() => new Map(events.map((ev) => [ev.id, ev])), [events]);
 
+  const approvedGallery = useMemo(
+    () => gallery.filter((g) => g.status !== 'pending'),
+    [gallery],
+  );
+
   const dayPhotos = useMemo(() => {
-    const seen = new Set(gallery.map((g) => resolveGalleryImage(g.imageKey) || g.imageKey));
+    const seen = new Set(approvedGallery.map((g) => resolveGalleryImage(g.imageKey) || g.imageKey));
     const combined = [
-      ...gallery,
+      ...approvedGallery,
       ...driveItems.filter((d) => !seen.has(resolveGalleryImage(d.imageKey) || d.imageKey)),
     ];
     return (
       filters.galleryDay === 0 ? combined : combined.filter((g) => g.day === filters.galleryDay)
     ).sort((a, b) => a.day - b.day || a.order - b.order);
-  }, [gallery, driveItems, filters.galleryDay]);
+  }, [approvedGallery, driveItems, filters.galleryDay]);
 
   const availableEvents = useMemo(() => {
     const ids = new Set<string>();
@@ -113,7 +155,7 @@ export function GalleryPage() {
       ) : driveUrl && driveError ? (
         <div className="inline-alert row-between-wrap" role="alert">
           <span className="text-sm flex-1">{driveError}</span>
-          <button type="button" className="btn btn-outline btn-sm" onClick={loadDrive}>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => loadDrive()}>
             {s.retry_button}
           </button>
         </div>

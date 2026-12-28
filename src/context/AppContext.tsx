@@ -3,6 +3,7 @@ import { getStrings, type AppStrings } from '../i18n/strings';
 import {
   clearStoredSession,
   fetchAllPublicData,
+  fetchApprovedGalleryImages,
   fetchCurrentStaffProfile,
   getEffectiveDriveUrl,
   getValidAccessToken,
@@ -192,6 +193,7 @@ export interface AppContextValue {
   fallbackReason: '' | 'unconfigured' | 'offline';
   isOnline: boolean;
   refreshRemoteData: () => Promise<void>;
+  refreshGallery: () => Promise<void>;
   staff: StaffProfile | null;
   accessToken: string | null;
   setStaffSession: (session: StoredSession | null, profile: StaffProfile | null) => void;
@@ -498,7 +500,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setNotices(bundle.notices);
     setContingents(bundle.contingents);
     setEmergencyContacts(bundle.emergencyContacts);
-    setGallery(bundle.gallery);
+    setGallery(bundle.gallery.filter((g) => g.status !== 'pending'));
     setOfficialContent(bundle.officialContent);
     setRawDriveUrl(bundle.driveUploadUrl);
     setYoutubeLiveUrl(bundle.youtubeLiveUrl || '');
@@ -529,6 +531,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }, [applyPublicBundle, refreshCacheStats]);
+
+  const refreshGallery = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const approved = await fetchApprovedGalleryImages();
+      setGallery(approved.filter((g) => g.status !== 'pending'));
+    } catch {
+      // Keep last known approved photos on transient network errors
+    }
+  }, []);
 
   // Hydrate immediately from consented TTL snapshot cache, then revalidate in background
   useEffect(() => {
@@ -767,6 +779,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fallbackReason,
       isOnline,
       refreshRemoteData,
+      refreshGallery,
       staff,
       accessToken,
       setStaffSession,
@@ -817,6 +830,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fallbackReason,
       isOnline,
       refreshRemoteData,
+      refreshGallery,
       staff,
       accessToken,
       setStaffSession,

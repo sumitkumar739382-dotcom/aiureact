@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, ExternalLink, KeyRound, LogOut, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
+import { Check, ExternalLink, KeyRound, LogOut, Pencil, Plus, RefreshCw, Shield, Trash2, Upload } from 'lucide-react';
 import {
   getLockoutState,
   recordFailedLogin,
@@ -29,6 +29,7 @@ import {
   adminUpdateStaffAccount,
   adminUpdateVenueStatus,
   approveDriveItem,
+  approveGalleryImage,
   changeOwnStaffPassword,
   deleteDriveItem,
   deleteGalleryImage,
@@ -37,6 +38,7 @@ import {
   readStoredSession,
   signInStaff,
   translateSupabaseError,
+  updateGalleryImage,
   uploadGalleryImage,
   uploadGalleryToDrive,
   type AuditLogRow,
@@ -58,7 +60,7 @@ import {
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { PageTopBar, ResilientImg, SectionHeader } from '../components/ui';
+import { PageTopBar, ResilientImg, SectionHeader, Modal } from '../components/ui';
 
 const TAB_LABELS: Record<string, string> = {
   live_status: 'Live Status',
@@ -205,6 +207,12 @@ export function AdminPage() {
   const [galUploadToDrive, setGalUploadToDrive] = useState(false);
   const [driveAdminItems, setDriveAdminItems] = useState<DriveImageItem[]>([]);
   const [driveAdminLoading, setDriveAdminLoading] = useState(false);
+  const [editingGalleryRow, setEditingGalleryRow] = useState<(GalleryItem & { storagePath: string }) | null>(null);
+  const [editGalCaption, setEditGalCaption] = useState('');
+  const [editGalDay, setEditGalDay] = useState(1);
+  const [editGalEventId, setEditGalEventId] = useState('');
+  const [editGalSaving, setEditGalSaving] = useState(false);
+  const [publishingGalleryId, setPublishingGalleryId] = useState<string | null>(null);
 
   // Contacts, Drive URL & YouTube Live form
   const [contactId, setContactId] = useState('');
@@ -270,9 +278,14 @@ export function AdminPage() {
           const rows = await adminFetchLostFound(accessToken);
           setLfItems(rows);
         } else if (tab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled)) {
-          const rows = await adminFetchGalleryRows(accessToken);
+          const isSuperAdmin = RoleGuard.canManageAll(staff.role, staff.disabled);
+          const [rows, staffList] = await Promise.all([
+            adminFetchGalleryRows(accessToken),
+            isSuperAdmin ? adminFetchStaff(accessToken).catch(() => []) : Promise.resolve(null),
+          ]);
           setGalleryRows(rows);
-          if (driveUrl) {
+          if (staffList) setStaffRows(staffList);
+          if (isSuperAdmin && driveUrl) {
             setDriveAdminLoading(true);
             try {
               const items = await listAdminDrive(driveUrl, 'gallery');
@@ -508,6 +521,7 @@ export function AdminPage() {
 
   const canManageNotices = RoleGuard.canManageNotices(staff.role, staff.disabled);
   const canManageLf = RoleGuard.canManageLostFound(staff.role, staff.disabled);
+  const canEditGallery = RoleGuard.canManageAll(staff.role, staff.disabled);
   const canDeleteGallery = RoleGuard.canDeleteGallery(staff.role, staff.disabled);
   const canChangeOwnPw = RoleGuard.canChangeOwnPassword(staff.role, staff.disabled);
 
@@ -599,12 +613,16 @@ export function AdminPage() {
     }
     setGalUploading(true);
     try {
+      const uploadStatus: 'pending' | 'approved' = canEditGallery ? 'approved' : 'pending';
+      const alsoDrive = canEditGallery && galUploadToDrive && Boolean(driveUrl);
       await uploadGalleryImage(accessToken, galFile, {
         day: galDay,
         caption: galCaption,
         eventId: galEventId || null,
+        status: uploadStatus,
+        createdBy: staff.id,
       });
-      if (galUploadToDrive && driveUrl) {
+      if (alsoDrive) {
         await uploadGalleryToDrive(driveUrl, galFile, {
           day: galDay,
           caption: galCaption,
@@ -614,17 +632,74 @@ export function AdminPage() {
       setGalCaption('');
       setGalEventId('');
       showToast(
-        galUploadToDrive && driveUrl
-          ? 'Photo uploaded to gallery & Drive.'
-          : 'Photo uploaded to gallery.',
+        uploadStatus === 'pending'
+          ? 'Sent for approval'
+          : alsoDrive
+            ? 'Photo uploaded to gallery & Drive.'
+            : 'Photo published to gallery.',
         'success',
       );
       await loadTabData('gallery');
-      await refreshRemoteData();
+      if (uploadStatus === 'approved') {
+        await refreshRemoteData();
+      }
     } catch (err) {
       handleErr(err);
     } finally {
       setGalUploading(false);
+    }
+  };
+
+  const handlePublishGallery = async (g: GalleryItem & { storagePath: string }) => {
+    if (!canEditGallery || publishingGalleryId) return;
+    setPublishingGalleryId(g.id);
+    try {
+      await approveGalleryImage(accessToken, g.id);
+      showToast('Gallery photo published.', 'success');
+      await loadTabData('gallery');
+      await refreshRemoteData();
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'NO_ROW_UPDATED') {
+        showToast((err as Error).message, 'error');
+      } else {
+        handleErr(err);
+      }
+    } finally {
+      setPublishingGalleryId(null);
+    }
+  };
+
+  const openEditGallery = (g: GalleryItem & { storagePath: string }) => {
+    setEditingGalleryRow(g);
+    setEditGalCaption(g.caption || '');
+    setEditGalDay(g.day >= 1 && g.day <= 5 ? g.day : 1);
+    setEditGalEventId(g.eventId || '');
+  };
+
+  const handleSaveGalleryEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGalleryRow || !canEditGallery || editGalSaving) return;
+    setEditGalSaving(true);
+    try {
+      await updateGalleryImage(accessToken, editingGalleryRow.id, {
+        caption: editGalCaption,
+        day: editGalDay,
+        eventId: editGalEventId || null,
+      });
+      setEditingGalleryRow(null);
+      showToast('Gallery photo updated.', 'success');
+      await loadTabData('gallery');
+      await refreshRemoteData();
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'NO_ROW_UPDATED') {
+        showToast((err as Error).message, 'error');
+      } else {
+        handleErr(err);
+      }
+    } finally {
+      setEditGalSaving(false);
     }
   };
 
@@ -1166,7 +1241,7 @@ export function AdminPage() {
                 Images are automatically compressed before upload.
               </span>
             </div>
-            {driveUrl ? (
+            {driveUrl && canEditGallery ? (
               <label className="checkbox-row text-sm">
                 <input
                   type="checkbox"
@@ -1178,11 +1253,15 @@ export function AdminPage() {
             ) : null}
             <button type="submit" className="btn btn-primary btn-sm" disabled={galUploading}>
               <Upload size={14} aria-hidden="true" />
-              {galUploading ? 'Uploading…' : 'Upload Photo'}
+              {galUploading
+                ? 'Uploading…'
+                : canEditGallery
+                  ? 'Upload Photo'
+                  : 'Submit for Approval'}
             </button>
           </form>
 
-          {driveUrl ? (
+          {driveUrl && canEditGallery ? (
             <section className="fest-card fest-card-pad stack-sm">
               <div className="row-between-wrap">
                 <SectionHeader title="Google Drive Moderation Queue" count={String(driveAdminItems.length)} />
@@ -1264,49 +1343,259 @@ export function AdminPage() {
             </section>
           ) : null}
 
-          <div className="gallery-grid">
-            {galleryRows.map((g) => (
-              <article key={g.id} className="fest-card gallery-card">
-                <ResilientImg src={g.imageKey} alt={g.caption || g.title} className="admin-photo-thumb" />
-                <div className="fest-card-pad stack-xs">
-                  <div className="row-wrap">
-                    <span className="pill pill-primary">Day {g.day}</span>
-                    {g.eventId ? (
-                      <span className="text-xs font-semibold text-primary">
-                        {events.find((ev) => ev.id === g.eventId)?.title || g.eventId}
-                      </span>
-                    ) : null}
+          {canEditGallery ? (
+            <>
+              <section className="fest-card fest-card-pad stack-sm">
+                <SectionHeader
+                  title="Pending approval"
+                  count={String(galleryRows.filter((g) => g.status === 'pending').length)}
+                />
+                {galleryRows.filter((g) => g.status === 'pending').length === 0 ? (
+                  <p className="text-sm muted-text m-0">No photos waiting for approval.</p>
+                ) : (
+                  <div className="gallery-grid">
+                    {galleryRows
+                      .filter((g) => g.status === 'pending')
+                      .map((g) => {
+                        const uploader = g.createdBy
+                          ? staffRows.find((member) => member.id === g.createdBy)
+                          : undefined;
+                        const uploaderLabel = uploader
+                          ? uploader.displayName || uploader.userId
+                          : g.createdBy
+                            ? `Unknown (${g.createdBy.slice(0, 8)})`
+                            : 'Unknown';
+                        const eventTitle = g.eventId
+                          ? events.find((ev) => ev.id === g.eventId)?.title || g.eventId
+                          : 'No event';
+                        return (
+                          <article key={g.id} className="fest-card gallery-card">
+                            <ResilientImg
+                              src={g.imageKey}
+                              alt={g.caption || g.title}
+                              className="admin-photo-thumb"
+                            />
+                            <div className="fest-card-pad stack-xs">
+                              <div className="row-wrap">
+                                <span className="pill pill-saffron-solid">Pending</span>
+                                <span className="pill pill-primary">Day {g.day}</span>
+                              </div>
+                              <div className="text-sm font-semibold">{g.caption || g.title}</div>
+                              <div className="text-xs muted-text">Event: {eventTitle}</div>
+                              <div className="text-xs muted-text">Uploaded by: {uploaderLabel}</div>
+                              <div className="row-wrap">
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => openEditGallery(g)}
+                                >
+                                  <Pencil size={14} aria-hidden="true" />
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  disabled={publishingGalleryId === g.id}
+                                  onClick={() => void handlePublishGallery(g)}
+                                >
+                                  <Check size={14} aria-hidden="true" />
+                                  {publishingGalleryId === g.id ? 'Publishing…' : 'Publish'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() =>
+                                    setPendingConfirm({
+                                      message: `Reject and delete "${g.caption || g.title}"? This removes the photo and file permanently.`,
+                                      confirmLabel: 'Reject',
+                                      action: async () => {
+                                        try {
+                                          await deleteGalleryImage(accessToken, g.id, g.storagePath);
+                                          showToast('Pending photo rejected and deleted.', 'success');
+                                          await loadTabData('gallery');
+                                          await refreshRemoteData();
+                                        } catch (err) {
+                                          handleErr(err);
+                                        }
+                                      },
+                                    })
+                                  }
+                                >
+                                  <Trash2 size={14} aria-hidden="true" />
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
                   </div>
-                  <div className="text-sm font-semibold">{g.caption || g.title}</div>
-                  {canDeleteGallery ? (
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() =>
-                        setPendingConfirm({
-                          message: `Delete gallery photo "${g.caption || g.title}"? This cannot be undone.`,
-                          confirmLabel: 'Delete',
-                          action: async () => {
-                            try {
-                              await deleteGalleryImage(accessToken, g.id, g.storagePath);
-                              showToast('Gallery photo deleted.', 'success');
-                              await loadTabData('gallery');
-                              await refreshRemoteData();
-                            } catch (err) {
-                              handleErr(err);
-                            }
-                          },
-                        })
-                      }
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                      Delete
-                    </button>
-                  ) : null}
+                )}
+              </section>
+
+              <section className="stack-sm">
+                <SectionHeader
+                  title="Published Photos"
+                  count={String(galleryRows.filter((g) => g.status !== 'pending').length)}
+                />
+                <div className="gallery-grid">
+                  {galleryRows
+                    .filter((g) => g.status !== 'pending')
+                    .map((g) => (
+                      <article key={g.id} className="fest-card gallery-card">
+                        <ResilientImg src={g.imageKey} alt={g.caption || g.title} className="admin-photo-thumb" />
+                        <div className="fest-card-pad stack-xs">
+                          <div className="row-wrap">
+                            <span className="pill pill-primary">Day {g.day}</span>
+                            {g.eventId ? (
+                              <span className="text-xs font-semibold text-primary">
+                                {events.find((ev) => ev.id === g.eventId)?.title || g.eventId}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="text-sm font-semibold">{g.caption || g.title}</div>
+                          <div className="row-wrap">
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => openEditGallery(g)}
+                            >
+                              <Pencil size={14} aria-hidden="true" />
+                              Edit
+                            </button>
+                            {canDeleteGallery ? (
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={() =>
+                                  setPendingConfirm({
+                                    message: `Delete gallery photo "${g.caption || g.title}"? This cannot be undone.`,
+                                    confirmLabel: 'Delete',
+                                    action: async () => {
+                                      try {
+                                        await deleteGalleryImage(accessToken, g.id, g.storagePath);
+                                        showToast('Gallery photo deleted.', 'success');
+                                        await loadTabData('gallery');
+                                        await refreshRemoteData();
+                                      } catch (err) {
+                                        handleErr(err);
+                                      }
+                                    },
+                                  })
+                                }
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                Delete
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      </article>
+                    ))}
                 </div>
-              </article>
-            ))}
-          </div>
+              </section>
+            </>
+          ) : (
+            <section className="stack-sm">
+              <SectionHeader
+                title="My Uploads"
+                count={String(galleryRows.filter((g) => g.createdBy === staff.id).length)}
+              />
+              {galleryRows.filter((g) => g.createdBy === staff.id).length === 0 ? (
+                <p className="text-sm muted-text m-0">You have not uploaded any photos yet.</p>
+              ) : (
+                <div className="gallery-grid">
+                  {galleryRows
+                    .filter((g) => g.createdBy === staff.id)
+                    .map((g) => {
+                      const isPending = g.status === 'pending';
+                      return (
+                        <article key={g.id} className="fest-card gallery-card">
+                          <ResilientImg src={g.imageKey} alt={g.caption || g.title} className="admin-photo-thumb" />
+                          <div className="fest-card-pad stack-xs">
+                            <div className="row-wrap">
+                              <span className={isPending ? 'pill pill-saffron-solid' : 'pill pill-primary'}>
+                                {isPending ? 'Pending' : 'Published'}
+                              </span>
+                              <span className="pill pill-primary">Day {g.day}</span>
+                            </div>
+                            {g.eventId ? (
+                              <span className="text-xs font-semibold text-primary">
+                                {events.find((ev) => ev.id === g.eventId)?.title || g.eventId}
+                              </span>
+                            ) : null}
+                            <div className="text-sm font-semibold">{g.caption || g.title}</div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                </div>
+              )}
+            </section>
+          )}
+
+          <Modal
+            open={Boolean(editingGalleryRow) && canEditGallery}
+            title="Edit Gallery Photo"
+            onClose={() => {
+              if (!editGalSaving) setEditingGalleryRow(null);
+            }}
+          >
+            <form className="stack-sm" onSubmit={handleSaveGalleryEdit}>
+              <div className="field-group">
+                <label htmlFor="edit-gal-cap" className="field-label">Caption</label>
+                <input
+                  id="edit-gal-cap"
+                  className="input-field"
+                  value={editGalCaption}
+                  onChange={(e) => setEditGalCaption(e.target.value)}
+                  placeholder="Photo caption…"
+                />
+              </div>
+              <div className="row-wrap">
+                <div className="field-group flex-1">
+                  <label htmlFor="edit-gal-day" className="field-label">Festival Day</label>
+                  <select
+                    id="edit-gal-day"
+                    className="input-field"
+                    value={editGalDay}
+                    onChange={(e) => setEditGalDay(Number(e.target.value))}
+                  >
+                    {[1, 2, 3, 4, 5].map((d) => (
+                      <option key={d} value={d}>Day {d}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field-group flex-1">
+                  <label htmlFor="edit-gal-ev" className="field-label">Event</label>
+                  <select
+                    id="edit-gal-ev"
+                    className="input-field"
+                    value={editGalEventId}
+                    onChange={(e) => setEditGalEventId(e.target.value)}
+                  >
+                    <option value="">No event</option>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>{ev.title}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="row-wrap">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={editGalSaving}>
+                  {editGalSaving ? 'Saving…' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={editGalSaving}
+                  onClick={() => setEditingGalleryRow(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </Modal>
         </div>
       ) : null}
 
