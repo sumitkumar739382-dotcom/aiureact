@@ -276,7 +276,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <a href="/help" className="text-link">
                   {s.nav_help}
                 </a>
-                <a href="/privacy.html" className="text-link">
+                <a
+                  href="/privacy"
+                  className="text-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/privacy');
+                  }}
+                >
                   {s.privacy_policy_title}
                 </a>
                 <button

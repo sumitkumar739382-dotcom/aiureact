@@ -637,7 +637,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
 
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title={s.venue_heading} icon={<MapPin size={18} aria-hidden="true" />} />
-        <InfoLine label={s.all_days} value={schedulePill} />
+        <InfoLine label={prefs.lang === 'hi' ? 'दिन व दिनांक' : 'Day & Date'} value={schedulePill} />
         <InfoLine label="Time" value={ev.startTime || s.to_be_announced} />
         {(ev.additionalSlots || []).map((slot, idx) => {
           const extraDate = slot.day > 0 ? formatEventDate(slot.day, prefs.lang) : '';

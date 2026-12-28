@@ -52,6 +52,7 @@ export function HomePage() {
     youtubeLiveUrl,
     staff,
     openAdminPanel,
+    dataSource,
   } = useApp();
 
   const readSet = new Set(prefs.readNoticeIds);
@@ -273,7 +274,10 @@ export function HomePage() {
   ];
 
   const isHi = prefs.lang === 'hi';
-  const featuredGallery = gallery.filter((g) => g.status !== 'pending' && g.featured);
+  const featuredGallery =
+    dataSource === 'supabase' || !isSupabaseConfigured()
+      ? gallery.filter((g) => g.status !== 'pending' && g.featured)
+      : [];
   const diffSec = Math.max(0, Math.floor((FEST_START_MS - nowSec) / 1000));
   const cdDays = Math.floor(diffSec / 86400);
   const cdHours = Math.floor((diffSec % 86400) / 3600);

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
@@ -215,40 +215,6 @@ function RouteView() {
 }
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return false;
-    try {
-      if (window.sessionStorage.getItem('kym_splash_seen') === '1') return false;
-      window.sessionStorage.setItem('kym_splash_seen', '1');
-    } catch {
-      // ignore
-    }
-    return true;
-  });
-
-  useEffect(() => {
-    if (!showSplash) return;
-    const timer = window.setTimeout(() => setShowSplash(false), 1000);
-    return () => window.clearTimeout(timer);
-  }, [showSplash]);
-
-  if (showSplash) {
-    return (
-      <div className="splash-overlay" role="status" aria-label="Loading Kashi Yuva Mahotsav 2027">
-        <picture className="official-header-picture">
-          <source media="(min-width: 768px)" srcSet="/images/banner-desktop.webp" />
-          <img
-            src="/images/banner-mobile.webp"
-            alt="AIU 40th Inter-University North Central Zone Youth Festival 2026-27"
-            className="splash-poster-img"
-          />
-        </picture>
-      </div>
-    );
-  }
-
   return (
     <AppProvider>
       <Layout>

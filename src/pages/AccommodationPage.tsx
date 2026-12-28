@@ -18,7 +18,7 @@ export function AccommodationPage() {
       />
       <SectionHeader title={s.accommodation_subtitle} count={String(HOSTELS.length)} />
 
-      <div className="fest-card fest-card-secondary fest-card-pad stack-xs prose-measure">
+      <div className="fest-card fest-card-secondary fest-card-pad stack-xs">
         <p className="m-0 text-sm">{s.accommodation_intro}</p>
         <p className="m-0 text-xs muted-text">{s.accommodation_note}</p>
       </div>

@@ -605,10 +605,12 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     if (key === 'youtube_live_url') youtubeLiveUrl = strVal;
   }
 
+  const mappedNotices = (noticesRes || []).map(mapNoticeRow);
+
   return {
     venues: venues.length > 0 ? venues : bundled.venues,
     events: events.length > 0 ? events : bundled.events,
-    notices: (noticesRes || []).map(mapNoticeRow),
+    notices: mappedNotices.length > 0 ? mappedNotices : bundled.notices,
     contingents: (contingentsRes || []).length > 0 ? contingentsRes.map(mapContingentRow) : bundled.contingents,
     emergencyContacts:
       (contactsRes || []).length > 0 ? contactsRes.map(mapContactRow) : bundled.emergencyContacts,
