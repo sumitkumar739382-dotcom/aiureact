@@ -172,6 +172,12 @@ Deno.serve(async (req: Request) => {
   if (!name) {
     return jsonResponse({ ok: false, error: 'Please enter your name.' }, 400, cors);
   }
+  if (!university) {
+    return jsonResponse({ ok: false, error: 'Please enter your university name.' }, 400, cors);
+  }
+  if (!phone || phone.replace(/[^0-9]/g, '').length < 6) {
+    return jsonResponse({ ok: false, error: 'Please enter a valid contact number.' }, 400, cors);
+  }
   if (message.length < 5) {
     return jsonResponse({ ok: false, error: 'Please describe your question (at least 5 characters).' }, 400, cors);
   }
@@ -185,8 +191,8 @@ Deno.serve(async (req: Request) => {
     body: JSON.stringify({
       category,
       name,
-      phone: phone || null,
-      university: university || null,
+      phone,
+      university,
       message,
       status: 'open',
     }),

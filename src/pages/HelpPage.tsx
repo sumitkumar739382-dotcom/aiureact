@@ -137,6 +137,14 @@ export function HelpPage() {
       setQError(isHi ? 'कृपया अपना नाम दर्ज करें।' : 'Please enter your name.');
       return;
     }
+    if (!qUniversity.trim()) {
+      setQError(isHi ? 'कृपया अपने विश्वविद्यालय का नाम दर्ज करें।' : 'Please enter your university name.');
+      return;
+    }
+    if (!qPhone.trim() || qPhone.replace(/[^0-9]/g, '').length < 6) {
+      setQError(isHi ? 'कृपया मान्य संपर्क नंबर दर्ज करें।' : 'Please enter a valid contact number.');
+      return;
+    }
     if (qMessage.trim().length < 5) {
       setQError(isHi ? 'कृपया कम से कम 5 अक्षरों में अपना प्रश्न लिखें।' : 'Please write your question (at least 5 characters).');
       return;
@@ -377,7 +385,7 @@ export function HelpPage() {
             <div className="row-wrap">
               <div className="field-group flex-1">
                 <label htmlFor="hq-univ" className="field-label">
-                  {isHi ? 'विश्वविद्यालय (वैकल्पिक)' : 'University / Contingent (optional)'}
+                  {isHi ? 'विश्वविद्यालय *' : 'University / Contingent *'}
                 </label>
                 <input
                   id="hq-univ"
@@ -386,11 +394,12 @@ export function HelpPage() {
                   value={qUniversity}
                   onChange={(e) => setQUniversity(e.target.value)}
                   maxLength={120}
+                  required
                 />
               </div>
               <div className="field-group flex-1">
                 <label htmlFor="hq-phone" className="field-label">
-                  {isHi ? 'फ़ोन नंबर (वैकल्पिक)' : 'Phone (optional)'}
+                  {isHi ? 'संपर्क नंबर *' : 'Contact No. *'}
                 </label>
                 <input
                   id="hq-phone"
@@ -399,6 +408,7 @@ export function HelpPage() {
                   value={qPhone}
                   onChange={(e) => setQPhone(e.target.value)}
                   maxLength={20}
+                  required
                 />
               </div>
             </div>
