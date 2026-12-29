@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, Mail, Search } from 'lucide-react';
+import { ChevronRight, Copy, Mail, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { OFFICIAL_MESSAGES } from '../data/staticContent';
 import { safeMailtoHref } from '../utils/helpers';
@@ -335,7 +335,7 @@ export function RulesInfoPage() {
 }
 
 export function AboutPage() {
-  const { s, officialContent } = useApp();
+  const { s, officialContent, showToast } = useApp();
   const fest = officialContent.festival;
   const committees = officialContent.festCommittees || [];
   const [aiuExpanded, setAiuExpanded] = useState(false);
@@ -364,7 +364,7 @@ export function AboutPage() {
         <InfoLine label="Organiser" value={fest.organiser} />
         <InfoLine label="Contact Email" value={fest.contactEmail} />
         {fest.contactEmail ? (
-          <div>
+          <div className="row-wrap">
             <a
               href={safeMailtoHref(fest.contactEmail, fest.brandName || s.welcome_title)}
               className="btn btn-outline btn-sm"
@@ -372,6 +372,21 @@ export function AboutPage() {
               <Mail size={15} aria-hidden="true" />
               {s.email_now}
             </a>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(fest.contactEmail);
+                  showToast(`Copied: ${fest.contactEmail}`, 'success');
+                } catch {
+                  showToast(`Email: ${fest.contactEmail}`, 'info');
+                }
+              }}
+            >
+              <Copy size={15} aria-hidden="true" />
+              Copy Email
+            </button>
           </div>
         ) : null}
       </section>
