@@ -814,6 +814,30 @@ img {
   color: var(--primary);
 }
 
+@media (max-width: 767px) {
+  .site-footer {
+    padding: 0 0 calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .footer-inner {
+    padding: 10px 14px 0;
+  }
+
+  .footer-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+    margin-bottom: 8px;
+  }
+
+  .footer-links a,
+  .footer-links button {
+    justify-content: flex-start;
+    min-height: 40px;
+    font-size: var(--fs-label);
+  }
+}
+
 .footer-links a,
 .footer-links button {
   display: inline-flex;
