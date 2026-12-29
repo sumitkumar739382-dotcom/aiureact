@@ -1009,6 +1009,16 @@ img {
   text-align: left;
 }
 
+@media (min-width: 640px) {
+  .editorial-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
 .editorial-row-clickable {
   cursor: pointer;
   transition: background-color 0.14s ease;
@@ -2572,9 +2582,9 @@ img {
 .quick-tile-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  margin-top: auto;
+  margin-top: 0;
 }
 
 .quick-tile-title {
@@ -3486,7 +3496,7 @@ img {
 
 .about-card-split {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: stretch;
   gap: 16px;
 }
@@ -3526,25 +3536,26 @@ img {
 
 @media (min-width: 768px) {
   .about-card-split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(240px, 30%, 360px);
-    align-items: start;
-    gap: 24px;
+    display: block;
+    overflow: hidden;
+  }
+
+  .about-card-media {
+    float: right;
+    margin: 0 0 14px 24px;
   }
 
   .about-card-logo {
-    width: 190px;
-    height: 190px;
-    justify-self: end;
-    padding: 14px;
+    width: 170px;
+    height: 170px;
+    padding: 12px;
   }
 
   .about-card-photo {
-    width: 100%;
-    max-width: 360px;
+    width: 320px;
+    max-width: 38%;
     height: auto;
     aspect-ratio: 4 / 3;
-    justify-self: end;
   }
 }
 
@@ -3556,6 +3567,48 @@ img {
 
 .committees-table {
   min-width: 620px;
+}
+
+@media (max-width: 639px) {
+  .committees-table {
+    min-width: 0;
+    width: 100%;
+    display: block;
+  }
+
+  .committees-table thead {
+    display: none;
+  }
+
+  .committees-table tbody {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .committees-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .committees-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .committees-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    width: 100%;
+    white-space: normal;
+  }
+
+  .committees-name-cell {
+    font-weight: 700;
+    color: var(--bhu-maroon);
+  }
 }
 
 .committees-table th {

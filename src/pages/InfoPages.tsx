@@ -379,6 +379,15 @@ export function AboutPage() {
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Association of Indian Universities (AIU)" />
         <div className="about-card-split">
+          <img
+            src="/images/about/aiu.webp"
+            alt="Association of Indian Universities logo"
+            className="about-card-media about-card-logo"
+            width={112}
+            height={112}
+            loading="lazy"
+            decoding="async"
+          />
           <div className="about-card-copy stack-sm">
             {shownAiu.map((blk, i) => (
               <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
@@ -397,21 +406,21 @@ export function AboutPage() {
               </div>
             ) : null}
           </div>
-          <img
-            src="/images/about/aiu.webp"
-            alt="Association of Indian Universities logo"
-            className="about-card-media about-card-logo"
-            width={112}
-            height={112}
-            loading="lazy"
-            decoding="async"
-          />
         </div>
       </section>
 
       <section className="fest-card fest-card-pad stack-sm">
         <SectionHeader title="Banaras Hindu University (BHU)" />
         <div className="about-card-split">
+          <img
+            src="/images/about/bhu.webp"
+            alt="Banaras Hindu University main gate (Lanka Gate), Varanasi"
+            className="about-card-media about-card-photo"
+            width={1200}
+            height={1553}
+            loading="lazy"
+            decoding="async"
+          />
           <div className="about-card-copy stack-sm">
             {shownBhu.map((blk, i) => (
               <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
@@ -430,15 +439,6 @@ export function AboutPage() {
               </div>
             ) : null}
           </div>
-          <img
-            src="/images/about/bhu.webp"
-            alt="Banaras Hindu University main gate (Lanka Gate), Varanasi"
-            className="about-card-media about-card-photo"
-            width={1200}
-            height={1553}
-            loading="lazy"
-            decoding="async"
-          />
         </div>
       </section>
 
