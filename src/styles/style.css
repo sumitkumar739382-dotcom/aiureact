@@ -234,12 +234,12 @@
   --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.8);
 }
 
-[data-theme="dark"] body {
+body {
   background-color: var(--bg);
 }
 
-[data-theme="dark"] body::before,
-[data-theme="dark"] body::after {
+body::before,
+body::after {
   content: '';
   position: fixed;
   pointer-events: none;
@@ -248,28 +248,40 @@
   will-change: transform, border-radius;
 }
 
-[data-theme="dark"] body::before {
+body::before {
   top: -18vmax;
   left: -14vmax;
   width: 68vmax;
   height: 56vmax;
   border-radius: 42% 58% 70% 30% / 45% 35% 65% 55%;
   background:
-    radial-gradient(circle at 35% 35%, rgba(150, 32, 36, 0.28) 0%, transparent 65%),
-    radial-gradient(circle at 75% 70%, rgba(184, 157, 100, 0.16) 0%, transparent 60%);
+    radial-gradient(circle at 35% 35%, rgba(128, 24, 27, 0.14) 0%, transparent 65%),
+    radial-gradient(circle at 75% 70%, rgba(215, 180, 107, 0.22) 0%, transparent 60%);
   animation: kym-blob-drift-a 22s ease-in-out infinite alternate;
 }
 
-[data-theme="dark"] body::after {
+body::after {
   right: -16vmax;
   bottom: -18vmax;
   width: 64vmax;
   height: 62vmax;
   border-radius: 63% 37% 34% 66% / 58% 62% 38% 42%;
   background:
+    radial-gradient(circle at 60% 45%, rgba(247, 148, 29, 0.16) 0%, transparent 64%),
+    radial-gradient(circle at 25% 75%, rgba(128, 24, 27, 0.12) 0%, transparent 62%);
+  animation: kym-blob-drift-b 28s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 35% 35%, rgba(150, 32, 36, 0.28) 0%, transparent 65%),
+    radial-gradient(circle at 75% 70%, rgba(184, 157, 100, 0.16) 0%, transparent 60%);
+}
+
+[data-theme="dark"] body::after {
+  background:
     radial-gradient(circle at 60% 45%, rgba(156, 103, 44, 0.22) 0%, transparent 64%),
     radial-gradient(circle at 25% 75%, rgba(128, 24, 27, 0.2) 0%, transparent 62%);
-  animation: kym-blob-drift-b 28s ease-in-out infinite alternate;
 }
 
 @keyframes kym-blob-drift-a {
@@ -302,7 +314,7 @@
   }
 }
 
-[data-theme="dark"] .app-shell {
+.app-shell {
   position: relative;
   z-index: 1;
   background: transparent;
