@@ -3582,12 +3582,12 @@ img {
   box-shadow: var(--shadow-sm);
 }
 
-.committee-accordion-summary {
+.committee-card-accordion > .committee-accordion-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 14px 16px;
+  padding: 14px 18px;
 }
 
 .committee-summary-main {
