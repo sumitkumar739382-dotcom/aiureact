@@ -1079,6 +1079,22 @@ img {
   .site-footer {
     padding-bottom: 22px;
   }
+
+  .footer-nav-bullets {
+    max-width: none;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 24px;
+  }
+
+  .footer-bullet-col {
+    display: contents;
+  }
+
+  .footer-bullet-col > li {
+    list-style: disc;
+    margin-left: 18px;
+  }
 }
 
 /* Layout Utilities */
