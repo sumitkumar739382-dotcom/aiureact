@@ -343,7 +343,7 @@ export function AdminPage() {
         if (tab === 'lost_found' && RoleGuard.canViewLostFound(staff.role, staff.disabled)) {
           const rows = await adminFetchLostFound(accessToken);
           setLfItems(rows);
-        } else if (tab === 'queries' && RoleGuard.canPostNotices(staff.role, staff.disabled)) {
+        } else if (tab === 'queries' && RoleGuard.canViewQueries(staff.role, staff.disabled)) {
           const rows = await adminFetchHelpQueries(accessToken);
           setHelpQueries(rows);
         } else if (tab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled)) {
@@ -605,6 +605,7 @@ export function AdminPage() {
   const canPostNotices = RoleGuard.canPostNotices(staff.role, staff.disabled);
   const canManageNotices = RoleGuard.canManageNotices(staff.role, staff.disabled);
   const canManageLf = RoleGuard.canManageLostFound(staff.role, staff.disabled);
+  const canManageQueries = RoleGuard.canManageQueries(staff.role, staff.disabled);
   const canEditGallery = RoleGuard.canManageAll(staff.role, staff.disabled);
   const canDeleteGallery = RoleGuard.canDeleteGallery(staff.role, staff.disabled);
   const canChangeOwnPw = RoleGuard.canChangeOwnPassword(staff.role, staff.disabled);
@@ -1858,8 +1859,8 @@ export function AdminPage() {
         </div>
       ) : null}
 
-      {/* QUERIES TAB (super_admin and organiser) */}
-      {activeTab === 'queries' && RoleGuard.canPostNotices(staff.role, staff.disabled) ? (
+      {/* QUERIES TAB (all staff can view; only super_admin can respond or delete) */}
+      {activeTab === 'queries' && RoleGuard.canViewQueries(staff.role, staff.disabled) ? (
         <div className="stack-md">
           <SectionHeader title="Participant Helpdesk Queries" count={String(helpQueries.length)} />
           {helpQueries.length === 0 ? (
@@ -1889,25 +1890,25 @@ export function AdminPage() {
                       </a>
                     </div>
                   ) : null}
-                  <div className="row-wrap">
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={async () => {
-                        try {
-                          const nextStatus = q.status === 'resolved' ? 'open' : 'resolved';
-                          await adminUpdateHelpQueryStatus(accessToken, q.id, nextStatus);
-                          showToast(`Query marked ${nextStatus}.`, 'success');
-                          await loadTabData('queries');
-                        } catch (err) {
-                          handleErr(err);
-                        }
-                      }}
-                    >
-                      <Check size={14} aria-hidden="true" />
-                      {q.status === 'resolved' ? 'Re-open' : 'Mark Resolved'}
-                    </button>
-                    {canManageNotices ? (
+                  {canManageQueries ? (
+                    <div className="row-wrap">
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={async () => {
+                          try {
+                            const nextStatus = q.status === 'resolved' ? 'open' : 'resolved';
+                            await adminUpdateHelpQueryStatus(accessToken, q.id, nextStatus);
+                            showToast(`Query marked ${nextStatus}.`, 'success');
+                            await loadTabData('queries');
+                          } catch (err) {
+                            handleErr(err);
+                          }
+                        }}
+                      >
+                        <Check size={14} aria-hidden="true" />
+                        {q.status === 'resolved' ? 'Re-open' : 'Mark Resolved'}
+                      </button>
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
@@ -1930,8 +1931,8 @@ export function AdminPage() {
                         <Trash2 size={14} aria-hidden="true" />
                         Delete
                       </button>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

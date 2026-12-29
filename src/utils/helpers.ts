@@ -248,9 +248,15 @@ export const RoleGuard = {
     return !disabled && role === 'super_admin';
   },
   canViewLostFound(role: string, disabled: boolean): boolean {
-    return !disabled && (role === 'volunteer' || role === 'organiser' || role === 'super_admin');
+    return !disabled && STAFF_ROLES.includes(role as StaffRole);
   },
   canManageLostFound(role: string, disabled: boolean): boolean {
+    return !disabled && role === 'super_admin';
+  },
+  canViewQueries(role: string, disabled: boolean): boolean {
+    return !disabled && STAFF_ROLES.includes(role as StaffRole);
+  },
+  canManageQueries(role: string, disabled: boolean): boolean {
     return !disabled && role === 'super_admin';
   },
   canUploadGallery(role: string, disabled: boolean): boolean {
@@ -275,8 +281,8 @@ export const RoleGuard = {
       return ['live_status', 'notices', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
     }
     if (role === 'organiser') return ['notices', 'lost_found', 'queries'];
-    if (role === 'tech_volunteer') return ['live_status', 'gallery'];
-    if (role === 'volunteer') return ['lost_found'];
+    if (role === 'tech_volunteer') return ['live_status', 'gallery', 'lost_found', 'queries'];
+    if (role === 'volunteer') return ['lost_found', 'queries'];
     return [];
   },
 };
