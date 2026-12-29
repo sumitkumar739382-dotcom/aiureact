@@ -5928,3 +5928,10 @@ img {
 [data-theme="dark"] .events-filter-divider {
   background: rgba(255, 245, 235, 0.1);
 }
+
+/* Ensure .app-shell stays transparent in light mode so animated body blobs show through */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
