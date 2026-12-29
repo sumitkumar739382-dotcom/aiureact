@@ -683,10 +683,10 @@ export async function fetchPublicLostItems(): Promise<LostFoundItem[]> {
     item: String(r.item || ''),
     description: String(r.description || ''),
     place: String(r.place || ''),
-    itemDate: String(r.item_date || ''),
-    photoUrl: safeHttpsUrl(String(r.photo_url || '')),
+    itemDate: String(r.itemDate ?? r.item_date ?? ''),
+    photoUrl: safeHttpsUrl(String(r.photoUrl ?? r.photo_url ?? '')),
     status: r.status === 'returned' || r.status === 'hidden' ? r.status : 'open',
-    createdAt: String(r.created_at || ''),
+    createdAt: String(r.createdAt ?? r.created_at ?? ''),
   }));
 }
 

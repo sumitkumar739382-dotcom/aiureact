@@ -318,6 +318,8 @@ export interface LightboxItem {
   imgSrc: string;
   title: string;
   caption?: string;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export function LightboxModal({
@@ -463,6 +465,13 @@ export function LightboxModal({
           ) : null}
           <h2 className="lightbox-title">{current.title}</h2>
           {current.caption ? <p className="lightbox-caption">{current.caption}</p> : null}
+          {current.actionLabel && current.onAction ? (
+            <div className="mt-xs">
+              <button type="button" className="btn btn-primary btn-sm" onClick={current.onAction}>
+                {current.actionLabel}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

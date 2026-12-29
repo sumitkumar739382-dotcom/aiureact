@@ -10,7 +10,7 @@ import {
 } from '../services/api';
 import type { LostFoundItem } from '../types';
 import { RoleGuard, formatIsoDate } from '../utils/helpers';
-import { LightboxModal, Modal, PageBanner, ResilientImg } from '../components/ui';
+import { LightboxModal, Modal, PageBanner, ResilientImg, type LightboxItem } from '../components/ui';
 
 interface TurnstileApi {
   render: (
@@ -94,12 +94,7 @@ export function LostFoundPage() {
   const [items, setItems] = useState<LostFoundItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [lightboxItem, setLightboxItem] = useState<{
-    badge?: string;
-    imgSrc: string;
-    title: string;
-    caption?: string;
-  } | null>(null);
+  const [lightboxItem, setLightboxItem] = useState<LightboxItem | null>(null);
 
   // Report modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -193,8 +188,8 @@ export function LostFoundPage() {
     };
   }, [modalOpen, s.lf_turnstile_unconfigured, s.lf_turnstile_error]);
 
-  const openModal = () => {
-    setKind('lost');
+  const openModal = (initialKind: 'lost' | 'found' = 'lost') => {
+    setKind(initialKind);
     setItemTitle('');
     setPlace('');
     setItemDate('');
@@ -321,7 +316,7 @@ export function LostFoundPage() {
             </button>
           ) : null}
           {endpoint ? (
-            <button type="button" className="btn btn-primary btn-sm" onClick={openModal}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal('lost')}>
               <Upload size={15} aria-hidden="true" />
               {s.lf_report_btn}
             </button>
@@ -372,6 +367,11 @@ export function LostFoundPage() {
                 ]
                   .filter(Boolean)
                   .join(' — '),
+                actionLabel: s.lf_type_found,
+                onAction: () => {
+                  setLightboxItem(null);
+                  openModal('found');
+                },
               });
             return (
               <article
