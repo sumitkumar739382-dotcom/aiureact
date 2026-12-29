@@ -248,21 +248,21 @@ export function HomePage() {
     {
       href: '/events',
       src: '/images/img_cultural_music_dance.webp',
-      alt: 'Indian classical dancer, sitar, and tabla under warm stage lights',
+      alt: s.fest_showcase_music_title,
       title: s.fest_showcase_music_title,
       sub: s.fest_showcase_music_sub,
     },
     {
       href: '/events',
       src: '/images/img_theatre_literary_arts.webp',
-      alt: 'Theatre masks, painter palette, diya lamp, and literary manuscript under spotlights',
+      alt: s.fest_showcase_arts_title,
       title: s.fest_showcase_arts_title,
       sub: s.fest_showcase_arts_sub,
     },
     {
       href: '/venues',
       src: '/images/img_bhu_hero_banner.webp',
-      alt: 'Banaras Hindu University gate decorated with marigold garlands at dusk',
+      alt: s.fest_showcase_campus_title,
       title: s.fest_showcase_campus_title,
       sub: s.fest_showcase_campus_sub,
     },
@@ -273,10 +273,6 @@ export function HomePage() {
     dataSource === 'supabase' || !isSupabaseConfigured()
       ? gallery.filter((g) => g.status !== 'pending' && g.featured)
       : [];
-
-  const secondaryQuickList = quickAccessItems.filter(
-    (item) => !['/events', '/venues', '/notices', '/help'].includes(item.path),
-  );
 
   return (
     <div className="home-layout">
@@ -452,96 +448,54 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 1. Quick Access grid — 12 festival-coloured tiles */}
+      {/* 1. Explore — 12-colour Quick Access grid */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>
         <div className="section-header">
           <h2 className="section-title">{s.quick_access}</h2>
         </div>
         <div className="quick-access-grid">
-          <div className="quick-lead-pair">
-            <a
-              href="/events"
-              className="quick-tile quick-tile-lead quick-tone-rani"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/events');
-              }}
-            >
-              <div className="quick-tile-top">
-                <span className="quick-tile-icon" aria-hidden="true">
-                  <Calendar size={26} />
-                </span>
-              </div>
-              <div className="quick-tile-body">
-                <span className="quick-tile-title">{s.tile_events}</span>
-                <span className="quick-tile-sub">
-                  {eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub}
-                </span>
-              </div>
-            </a>
-            <a
-              href="/venues"
-              className="quick-tile quick-tile-lead quick-tone-violet"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/venues');
-              }}
-            >
-              <div className="quick-tile-top">
-                <span className="quick-tile-icon" aria-hidden="true">
-                  <Compass size={26} />
-                </span>
-              </div>
-              <div className="quick-tile-body">
-                <span className="quick-tile-title">{s.tile_venues}</span>
-                <span className="quick-tile-sub">
-                  {venuesCount > 0 ? `${venuesCount} · ${s.tile_venues_sub}` : s.tile_venues_sub}
-                </span>
-              </div>
-            </a>
-          </div>
           {staff && !staff.disabled ? (
             <button
               type="button"
-              className="quick-tile quick-tile-lead quick-tone-indigo"
+              className="quick-tile quick-tile-tone-maroon"
               onClick={openAdminPanel}
             >
-              <div className="quick-tile-top">
+              <span className="quick-tile-top">
                 <span className="quick-tile-icon" aria-hidden="true">
-                  <ShieldCheck size={28} />
+                  <ShieldCheck size={20} />
                 </span>
-              </div>
-              <div className="quick-tile-body">
+              </span>
+              <span className="quick-tile-body">
                 <span className="quick-tile-title">
                   {prefs.lang === 'hi' ? 'एडमिन पैनल' : 'Admin Panel'}
                 </span>
-                <span className="quick-tile-sub">
-                  {staff.displayName || staff.userId}
-                </span>
-              </div>
+                <span className="quick-tile-sub">{staff.displayName || staff.userId}</span>
+              </span>
             </button>
           ) : null}
-          {secondaryQuickList.map((item) => {
+          {quickAccessItems.map((item) => {
             const Icon = item.Icon;
+            const emergencyCls = item.emergency ? ' quick-tile-emergency' : '';
             return (
               <a
                 key={`${item.path}-${item.title}`}
                 href={item.path}
-                className={`quick-tile quick-tone-${item.tone}`}
+                className={`quick-tile quick-tile-tone-${item.tone}${emergencyCls}`}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(item.path);
                 }}
               >
-                <div className="quick-tile-top">
+                <span className="quick-tile-top">
                   <span className="quick-tile-icon" aria-hidden="true">
-                    <Icon size={22} />
+                    <Icon size={20} />
                   </span>
-                </div>
-                <div className="quick-tile-body">
+                  {item.badge ? <span className="quick-tile-badge">{item.badge}</span> : null}
+                </span>
+                <span className="quick-tile-body">
                   <span className="quick-tile-title">{item.title}</span>
                   <span className="quick-tile-sub">{item.sub}</span>
-                </div>
+                </span>
               </a>
             );
           })}

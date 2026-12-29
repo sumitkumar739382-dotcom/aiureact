@@ -61,30 +61,26 @@ export function PageBanner({
   actions?: React.ReactNode;
 }) {
   const { goBack, s } = useApp();
-  const safeImg = safeMediaUrl(image) || '/images/img_bhu_hero_banner.webp';
+  const slug =
+    categoryTone && CATEGORY_BANNER_SLUGS.includes(categoryTone as (typeof CATEGORY_BANNER_SLUGS)[number])
+      ? categoryTone
+      : '';
+  const safeImage = safeMediaUrl(image) || '/images/img_bhu_hero_banner.webp';
   return (
-    <header className={`page-banner page-banner-${tone}`}>
+    <header
+      className={`page-banner page-banner-${tone}${slug ? ` page-banner-cat-${slug}` : ''}`}
+    >
       <img
-        src={safeImg}
+        src={safeImage}
         alt=""
+        aria-hidden="true"
         className="page-banner-bg"
-        width={1200}
-        height={480}
         loading="eager"
         decoding="async"
-        aria-hidden="true"
-        referrerPolicy="no-referrer"
       />
-      <div className="page-banner-scrim" aria-hidden="true" />
-      {categoryTone !== undefined
-        ? CATEGORY_BANNER_SLUGS.map((slug) => (
-            <div
-              key={slug}
-              className={`page-banner-scrim-layer page-banner-cat-${slug}${categoryTone === slug ? ' active' : ''}`}
-              aria-hidden="true"
-            />
-          ))
-        : null}
+      <div className="page-banner-scrim" aria-hidden="true">
+        <div className="page-banner-scrim-layer" />
+      </div>
       <div className="page-banner-inner">
         <div className="page-banner-main">
           {showBack ? (
@@ -94,7 +90,7 @@ export function PageBanner({
               aria-label={s.back_cd}
               onClick={() => goBack(backFallback)}
             >
-              <ArrowLeft size={20} aria-hidden="true" />
+              <ArrowLeft size={19} aria-hidden="true" />
             </button>
           ) : null}
           <div className="page-banner-copy">

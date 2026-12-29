@@ -54,11 +54,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const ticking = useRef(false);
 
   const isHome = route.path === '/';
-  const isDark =
-    prefs.theme === 'dark' ||
-    (prefs.theme !== 'light' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
   const isMainTab = MAIN_TAB_PATHS.has(route.path);
   const activeNavId = getActiveNavId(route.path);
   const readSet = new Set(prefs.readNoticeIds);
@@ -265,7 +260,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 <img
                   className="official-header-slim"
-                  src={isDark ? '/images/untitled-design-transparent.png' : '/images/official_header.png'}
+                  src="/images/official_header.png"
                   width={1024}
                   height={197}
                   alt="Kashi Yuva Mahotsav 2027 — AIU 40th Inter-University North Central Zone Youth Festival, Banaras Hindu University"
