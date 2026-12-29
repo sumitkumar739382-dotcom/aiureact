@@ -725,12 +725,12 @@
       "title": "Valedictory Ceremony",
       "hindiName": "समापन समारोह",
       "category": "Miscellaneous",
-      "description": "Closing and prize distribution ceremony at K N Udupa Auditorium.",
-      "rules": "All contingents and winners attend at K N Udupa Auditorium at 10:00 AM.",
+      "description": "Closing and prize distribution ceremony at Swatantrata Bhawan.",
+      "rules": "All contingents and winners attend at Swatantrata Bhawan at 10:00 AM.",
       "judgingCriteria": "Non-competitive closing ceremony.",
       "day": 5,
       "startTime": "10:00 AM",
-      "venueId": "k_n_udupa_auditorium",
+      "venueId": "swatantrata_bhawan",
       "durationMin": 120,
       "maxParticipants": 0,
       "maxAccompanists": 0,
@@ -739,7 +739,7 @@
       "maxMinutes": 0,
       "setupMinutes": 0,
       "entriesPerUniversity": 1,
-      "coordinatorName": "",
+      "coordinatorName": "Prof. Seema Tiwari",
       "coordinatorPhone": ""
     }
   ],
@@ -778,7 +778,7 @@
     {
       "id": "sched-valedictory",
       "title": "Valedictory Ceremony - 10 Jan 2027, 10:00 AM",
-      "body": "Valedictory Ceremony at K N Udupa Auditorium, 10 January 2027, 10:00 AM.",
+      "body": "Valedictory Ceremony at Swatantrata Bhawan, 10 January 2027, 10:00 AM.",
       "type": "event",
       "eventId": null,
       "pinned": true,

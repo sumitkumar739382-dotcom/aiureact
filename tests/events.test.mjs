@@ -73,7 +73,7 @@ describe('event merge, category helpers, and sort', () => {
       ['fa-rangoli', 4, '02:30 PM', 'swatantrata_bhawan'],
       ['lit-general-quiz', 4, '02:30 PM', 'faculty_lounge_faculty_of_law'],
       ['dance-creative-choreography', 4, '04:30 PM', 'pt_onkar_nath_thakur_prekshagrih'],
-      ['valedictory-ceremony', 5, '10:00 AM', 'k_n_udupa_auditorium'],
+      ['valedictory-ceremony', 5, '10:00 AM', 'swatantrata_bhawan'],
     ];
 
     for (const [id, day, startTime, venueId] of expected) {
@@ -95,6 +95,15 @@ describe('event merge, category helpers, and sort', () => {
     assert.match(mig, /'fa-rangoli',\s*4,\s*'14:30'::time,\s*'swatantrata_bhawan'/);
     assert.match(mig, /theatre-one-act-play.*and day = 2/s);
     assert.match(mig, /theatre-one-act-play.*and day = 3/s);
+
+    const valedictoryNotice = data.notices.find((n) => n.id === 'sched-valedictory');
+    assert.match(valedictoryNotice.body, /Swatantrata Bhawan/);
+    assert.match(byId.get('valedictory-ceremony').description, /Swatantrata Bhawan/);
+    assert.match(byId.get('valedictory-ceremony').rules, /Swatantrata Bhawan/);
+
+    const mig21 = fs.readFileSync('supabase/migrations/0021_move_valedictory_to_swatantrata_bhawan.sql', 'utf8');
+    assert.match(mig21, /venue_id\s*=\s*'swatantrata_bhawan'/);
+    assert.match(mig21, /Valedictory Ceremony at Swatantrata Bhawan/);
 
     const oneAct = byId.get('theatre-one-act-play');
     assert.equal(oneAct.day, 2);
