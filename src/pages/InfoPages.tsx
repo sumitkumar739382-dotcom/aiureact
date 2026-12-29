@@ -467,20 +467,12 @@ export function AboutPage() {
                   </div>
                 </summary>
                 <div className="accordion-body stack-sm">
-                  {c.chairperson || c.coChairperson ? (
+                  {c.coChairperson ? (
                     <div className="committee-lead-box">
-                      {c.chairperson ? (
-                        <div className="committee-chair-highlight">
-                          <span className="committee-role-tag">Chairperson</span>
-                          <strong>{c.chairperson}</strong>
-                        </div>
-                      ) : null}
-                      {c.coChairperson ? (
-                        <div className="committee-cochair-row">
-                          <span className="committee-role-tag">Co-Chairperson</span>
-                          <span>{c.coChairperson}</span>
-                        </div>
-                      ) : null}
+                      <div className="committee-cochair-row">
+                        <span className="committee-role-tag">Co-Chairperson</span>
+                        <span>{c.coChairperson}</span>
+                      </div>
                     </div>
                   ) : null}
                   {c.members.length > 0 ? (
