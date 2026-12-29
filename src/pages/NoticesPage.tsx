@@ -7,7 +7,7 @@ import {
   unsubscribeFromNoticePush,
   type PushSubscriptionState,
 } from '../services/pushNotifications';
-import { formatDisplayDate } from '../utils/helpers';
+import { RoleGuard, formatDisplayDate } from '../utils/helpers';
 import { PageBanner, ShareButton } from '../components/ui';
 
 function noticeTypeLabel(type: 'general' | 'event' | 'alert', s: ReturnType<typeof useApp>['s']): string {
@@ -17,7 +17,7 @@ function noticeTypeLabel(type: 'general' | 'event' | 'alert', s: ReturnType<type
 }
 
 export function NoticesPage() {
-  const { s, notices, prefs, markAllNoticesRead, markNoticeRead, navigate, filters, setFilters, showToast } =
+  const { s, notices, prefs, markAllNoticesRead, markNoticeRead, navigate, filters, setFilters, showToast, staff, openAdminPanel } =
     useApp();
   const [pushState, setPushState] = useState<PushSubscriptionState>('prompt');
   const [pushBusy, setPushBusy] = useState(false);
@@ -120,6 +120,15 @@ export function NoticesPage() {
                 {s.mark_all_read}
               </button>
             ) : null}
+            {staff && RoleGuard.canPostNotices(staff.role, staff.disabled) ? (
+              <button
+                type="button"
+                className="btn btn-sm page-banner-btn"
+                onClick={() => openAdminPanel({ tab: 'notices' })}
+              >
+                Manage Notices
+              </button>
+            ) : null}
           </>
         }
       />
@@ -205,7 +214,7 @@ export function NoticesPage() {
 }
 
 export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
-  const { s, notices, markNoticeRead, navigate } = useApp();
+  const { s, notices, markNoticeRead, navigate, staff, openAdminPanel } = useApp();
   const notice = notices.find((n) => n.id === noticeId);
 
   useEffect(() => {
@@ -264,6 +273,15 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
             text={`${notice.title} — Kashi Yuva Mahotsav 2027 Notice`}
             path={`/notices/${encodeURIComponent(notice.id)}`}
           />
+          {staff && RoleGuard.canPostNotices(staff.role, staff.disabled) ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => openAdminPanel({ tab: 'notices', editId: notice.id })}
+            >
+              Edit Notice
+            </button>
+          ) : null}
         </div>
       </article>
     </div>

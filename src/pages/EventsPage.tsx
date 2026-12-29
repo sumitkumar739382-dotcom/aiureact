@@ -6,6 +6,7 @@ import { fetchLivePerformances, fetchPerformancesByEvent, isSupabaseConfigured }
 import type { PerformanceItem, PerformanceStatus } from '../types';
 import {
   EVENT_CATEGORIES,
+  RoleGuard,
   categorySlug,
   formatBrochureTiming,
   formatEventDate,
@@ -51,7 +52,7 @@ function splitEventTime(startTime: string | null | undefined, tba: string): { ma
 }
 
 export function EventsPage() {
-  const { s, route, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate } = useApp();
+  const { s, route, events, venues, prefs, toggleSavedEvent, filters, setFilters, navigate, staff, openAdminPanel } = useApp();
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedSet = new Set(prefs.savedEventIds);
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
@@ -239,6 +240,30 @@ export function EventsPage() {
         image="/images/img_cultural_music_dance.webp"
         tone="violet"
         categoryTone={activeBannerCategory}
+        actions={
+          staff && !staff.disabled ? (
+            <>
+              {RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
+                <button
+                  type="button"
+                  className="btn btn-sm page-banner-btn"
+                  onClick={() => openAdminPanel({ tab: 'live_status' })}
+                >
+                  {prefs.lang === 'hi' ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
+                </button>
+              ) : null}
+              {RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+                <button
+                  type="button"
+                  className="btn btn-sm page-banner-btn"
+                  onClick={() => openAdminPanel({ tab: 'events' })}
+                >
+                  Edit Events
+                </button>
+              ) : null}
+            </>
+          ) : null
+        }
       />
 
       <div className="search-box">
@@ -515,7 +540,7 @@ export function EventsPage() {
 }
 
 export function EventDetailPage({ eventId }: { eventId: string }) {
-  const { s, events, venues, prefs, toggleSavedEvent, navigate } = useApp();
+  const { s, events, venues, prefs, toggleSavedEvent, navigate, staff, openAdminPanel } = useApp();
   const ev = events.find((e) => e.id === eventId);
   const [performances, setPerformances] = useState<PerformanceItem[]>([]);
 
@@ -632,6 +657,24 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
             text={`${ev.title} — ${schedulePill} at ${venueName} (Kashi Yuva Mahotsav 2027)`}
             path={`/events/${encodeURIComponent(ev.id)}`}
           />
+          {staff && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => openAdminPanel({ tab: 'live_status', eventId: ev.id })}
+            >
+              {prefs.lang === 'hi' ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
+            </button>
+          ) : null}
+          {staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => openAdminPanel({ tab: 'events', editId: ev.id })}
+            >
+              Edit Event
+            </button>
+          ) : null}
         </div>
       </section>
 

@@ -27,6 +27,7 @@ import {
   categorySlug,
   formatEventDate,
   getEventStartTimestampMs,
+  RoleGuard,
   safeMailtoHref,
   safeTelHref,
   startTimeToMinutes,
@@ -328,7 +329,18 @@ export function HomePage() {
                 {s.live_now_heading}
               </span>
             </h2>
-            <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+            <div className="row-wrap">
+              <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+              {staff && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => openAdminPanel({ tab: 'live_status' })}
+                >
+                  {isHi ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="perf-live-grid">
             {livePerformances.map((item) => {
@@ -369,16 +381,27 @@ export function HomePage() {
         <section className="home-section stack-sm" aria-label={isHi ? 'अगला कार्यक्रम' : 'Up next'}>
           <div className="section-header">
             <h2 className="section-title">{isHi ? 'अगला कार्यक्रम' : 'Up next'}</h2>
-            <a
-              href="/events"
-              className="text-link text-sm"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/events');
-              }}
-            >
-              {s.nav_events}
-            </a>
+            <div className="row-wrap">
+              {staff && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => openAdminPanel({ tab: 'live_status' })}
+                >
+                  {isHi ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
+                </button>
+              ) : null}
+              <a
+                href="/events"
+                className="text-link text-sm"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/events');
+                }}
+              >
+                {s.nav_events}
+              </a>
+            </div>
           </div>
           <div className="up-next-row">
             {upNextEvents.map((ev) => {
@@ -688,16 +711,27 @@ export function HomePage() {
         <section className="home-section stack-sm">
           <div className="section-header">
             <h2 className="section-title">{s.emergency_banner_title}</h2>
-            <a
-              href="/help"
-              className="text-link text-sm"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/help');
-              }}
-            >
-              {s.emergency_bhu_title}
-            </a>
+            <div className="row-wrap">
+              {staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => openAdminPanel({ tab: 'contacts' })}
+                >
+                  Edit
+                </button>
+              ) : null}
+              <a
+                href="/help"
+                className="text-link text-sm"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/help');
+                }}
+              >
+                {s.emergency_bhu_title}
+              </a>
+            </div>
           </div>
           <div className="editorial-list">
             {contacts.map((c) => (

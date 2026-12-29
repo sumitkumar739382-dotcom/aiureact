@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { getVenuePhotoUrl } from '../data/staticContent';
 import {
+  RoleGuard,
   formatCoords,
   formatEventDate,
   hasValidCoordinates,
@@ -15,7 +16,7 @@ import {
 import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader, ShareButton } from '../components/ui';
 
 export function VenuesPage() {
-  const { s, venues, officialContent, prefs, navigate } = useApp();
+  const { s, venues, officialContent, prefs, navigate, staff, openAdminPanel } = useApp();
   const [selectedId, setSelectedId] = useState<string>('__campus__');
   const selectedVenue =
     selectedId === '__campus__'
@@ -36,6 +37,17 @@ export function VenuesPage() {
         kicker={venueCountLabel}
         image="/images/img_bhu_hero_banner.webp"
         tone="teal"
+        actions={
+          staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+            <button
+              type="button"
+              className="btn btn-sm page-banner-btn"
+              onClick={() => openAdminPanel({ tab: 'venues' })}
+            >
+              Edit Venues
+            </button>
+          ) : null
+        }
       />
 
       <section className="stack-sm">

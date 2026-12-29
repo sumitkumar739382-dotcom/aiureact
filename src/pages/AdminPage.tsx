@@ -149,6 +149,7 @@ export function AdminPage() {
     showToast,
     prefs,
     s,
+    route,
   } = useApp();
 
   const configured = isSupabaseConfigured();
@@ -167,13 +168,69 @@ export function AdminPage() {
   const [pwError, setPwError] = useState('');
 
   const allowedTabs = staff ? RoleGuard.allowedAdminTabs(staff.role, staff.disabled) : [];
-  const [activeTab, setActiveTab] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    const params = new URLSearchParams(route.search || '');
+    const fromQuery = params.get('tab')?.trim() || '';
+    if (fromQuery) return fromQuery;
+    try {
+      return window.localStorage.getItem('kym_2027_admin_active_tab') || '';
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
+    const params = new URLSearchParams(route.search || '');
+    const fromQuery = params.get('tab')?.trim() || '';
+    if (fromQuery && allowedTabs.includes(fromQuery)) {
+      setActiveTab(fromQuery);
+      return;
+    }
     if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
       setActiveTab(allowedTabs[0]);
     }
-  }, [allowedTabs, activeTab]);
+  }, [allowedTabs, activeTab, route.search]);
+
+  useEffect(() => {
+    if (!activeTab) return;
+    try {
+      window.localStorage.setItem('kym_2027_admin_active_tab', activeTab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeTab]);
+
+  // Pre-fill edit form when opened from public tabs via ?tab=...&edit=<id>
+  useEffect(() => {
+    const params = new URLSearchParams(route.search || '');
+    const editId = params.get('edit')?.trim() || '';
+    if (!editId) return;
+    if (activeTab === 'events') {
+      const ev = events.find((item) => item.id === editId);
+      if (ev) {
+        setEditingEventId(ev.id);
+        setEvId(ev.id);
+        setEvTitle(ev.title);
+        setEvHindi(ev.hindiName || '');
+        setEvCat(ev.category);
+        setEvDesc(ev.description);
+        setEvRules(ev.rules);
+        setEvJudging(ev.judgingCriteria);
+        setEvCoordName(ev.coordinatorName);
+        setEvCoordPhone(ev.coordinatorPhone);
+      }
+    } else if (activeTab === 'notices') {
+      const n = notices.find((item) => item.id === editId);
+      if (n) {
+        setEditingNoticeId(n.id);
+        setNoticeTitle(n.title);
+        setNoticeBody(n.body);
+        setNoticeType(n.type);
+        setNoticePinned(n.pinned);
+        setNoticeEventId(n.eventId || '');
+      }
+    }
+  }, [route.search, activeTab, events, notices]);
 
   // Tab data
   const [lfItems, setLfItems] = useState<StaffLostFoundItem[]>([]);

@@ -26,11 +26,40 @@ import { RoleGuard } from '../utils/helpers';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SectionHeader } from './ui';
 
-export function AdminLiveStatusTab() {
-  const { accessToken, staff, events, venues, contingents, prefs, s, showToast } = useApp();
+const LIVE_EVENT_STORAGE_KEY = 'kym_2027_admin_live_event_id';
+const LIVE_TEAMS_CACHE_PREFIX = 'kym_2027_admin_live_teams_';
 
-  const [selectedEventId, setSelectedEventId] = useState<string>(() => events[0]?.id || '');
-  const [teams, setTeams] = useState<PerformanceItem[]>([]);
+function readStoredLiveEventId(): string {
+  try {
+    return window.localStorage.getItem(LIVE_EVENT_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function readCachedLiveTeams(eventId: string): PerformanceItem[] {
+  if (!eventId) return [];
+  try {
+    const raw = window.sessionStorage.getItem(`${LIVE_TEAMS_CACHE_PREFIX}${eventId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as PerformanceItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function AdminLiveStatusTab() {
+  const { accessToken, staff, events, venues, contingents, prefs, s, showToast, route } = useApp();
+
+  const [selectedEventId, setSelectedEventId] = useState<string>(() => {
+    const params = new URLSearchParams(route.search || '');
+    const fromQuery = params.get('event')?.trim() || '';
+    if (fromQuery) return fromQuery;
+    const stored = readStoredLiveEventId();
+    return stored || events[0]?.id || '';
+  });
+  const [teams, setTeams] = useState<PerformanceItem[]>(() => readCachedLiveTeams(selectedEventId));
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [startingNext, setStartingNext] = useState(false);
@@ -46,10 +75,26 @@ export function AdminLiveStatusTab() {
   const [confirmBusy, setConfirmBusy] = useState(false);
 
   useEffect(() => {
-    if (!selectedEventId && events.length > 0) {
-      setSelectedEventId(events[0].id);
+    const params = new URLSearchParams(route.search || '');
+    const fromQuery = params.get('event')?.trim() || '';
+    if (fromQuery && events.some((ev) => ev.id === fromQuery)) {
+      setSelectedEventId(fromQuery);
+      return;
     }
-  }, [events, selectedEventId]);
+    if (!selectedEventId && events.length > 0) {
+      const stored = readStoredLiveEventId();
+      setSelectedEventId(stored && events.some((ev) => ev.id === stored) ? stored : events[0].id);
+    }
+  }, [events, selectedEventId, route.search]);
+
+  useEffect(() => {
+    if (!selectedEventId) return;
+    try {
+      window.localStorage.setItem(LIVE_EVENT_STORAGE_KEY, selectedEventId);
+    } catch {
+      // ignore storage errors
+    }
+  }, [selectedEventId]);
 
   const handleErr = useCallback(
     (err: unknown) => {
@@ -66,8 +111,15 @@ export function AdminLiveStatusTab() {
       }
       setLoading(true);
       try {
+        const cached = readCachedLiveTeams(eventId);
+        if (cached.length > 0) setTeams(cached);
         const rows = await fetchPerformancesByEvent(eventId);
         setTeams(rows);
+        try {
+          window.sessionStorage.setItem(`${LIVE_TEAMS_CACHE_PREFIX}${eventId}`, JSON.stringify(rows));
+        } catch {
+          // ignore storage errors
+        }
       } catch (err) {
         handleErr(err);
       } finally {

@@ -228,7 +228,7 @@ export interface AppContextValue {
   applySwUpdate: () => void;
   pushPromptNonce: number;
   handleStaffPortalTap: () => void;
-  openAdminPanel: () => void;
+  openAdminPanel: (opts?: { tab?: string; eventId?: string; editId?: string } | React.MouseEvent) => void;
   // Cookie & offline caching consent
   consent: StorageConsent | null;
   consentModalOpen: boolean;
@@ -400,9 +400,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 2500);
   }, [navigate]);
 
-  const openAdminPanel = useCallback(() => {
-    navigate('/admin');
-  }, [navigate]);
+  const openAdminPanel = useCallback(
+    (opts?: { tab?: string; eventId?: string; editId?: string } | React.MouseEvent) => {
+      if (!opts || 'nativeEvent' in opts || (!opts.tab && !opts.eventId && !opts.editId)) {
+        navigate('/admin');
+        return;
+      }
+      const params = new URLSearchParams();
+      if (opts.tab) params.set('tab', opts.tab);
+      if (opts.eventId) params.set('event', opts.eventId);
+      if (opts.editId) params.set('edit', opts.editId);
+      navigate(`/admin?${params.toString()}`);
+    },
+    [navigate],
+  );
 
   const goBack = useCallback(
     (fallback = '/') => {
