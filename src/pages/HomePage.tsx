@@ -103,12 +103,6 @@ export function HomePage() {
     };
   }, [loadLiveNow]);
 
-  const [nowSec, setNowSec] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowSec(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const liveEventIds = new Set(livePerformances.map((p) => p.eventId));
@@ -278,12 +272,6 @@ export function HomePage() {
     dataSource === 'supabase' || !isSupabaseConfigured()
       ? gallery.filter((g) => g.status !== 'pending' && g.featured)
       : [];
-  const diffSec = Math.max(0, Math.floor((FEST_START_MS - nowSec) / 1000));
-  const cdDays = Math.floor(diffSec / 86400);
-  const cdHours = Math.floor((diffSec % 86400) / 3600);
-  const cdMins = Math.floor((diffSec % 3600) / 60);
-  const cdSecs = diffSec % 60;
-  const festStarted = nowSec >= FEST_START_MS;
 
   const secondaryQuickList = quickAccessItems.filter(
     (item) => !['/events', '/venues', '/notices', '/help'].includes(item.path),
@@ -292,33 +280,6 @@ export function HomePage() {
   return (
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
-
-      {/* Compact Countdown + 1 CTA Focal Strip */}
-      <section className="home-countdown-hero" aria-label={s.welcome_title}>
-        <div className="stack-xs">
-          <div className="text-xs font-bold uppercase text-primary">
-            {festStarted
-              ? isHi ? 'उत्सव शुरू हो चुका है' : 'Festival Live Now'
-              : isHi ? 'काशी युवा महोत्सव 2027' : 'Kashi Yuva Mahotsav 2027 · 6–10 Jan'}
-          </div>
-          {!festStarted ? (
-            <div className="home-countdown-units">
-              <span className="home-countdown-unit">{cdDays}{isHi ? ' दिन' : 'd'}</span>
-              <span className="home-countdown-unit">{String(cdHours).padStart(2, '0')}{isHi ? ' घं' : 'h'}</span>
-              <span className="home-countdown-unit">{String(cdMins).padStart(2, '0')}{isHi ? ' मि' : 'm'}</span>
-              <span className="home-countdown-unit">{String(cdSecs).padStart(2, '0')}{isHi ? ' से' : 's'}</span>
-            </div>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() => navigate('/events')}
-        >
-          <Calendar size={15} aria-hidden="true" />
-          {s.tile_events}
-        </button>
-      </section>
 
       {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
       {liveEmbedUrl ? (
