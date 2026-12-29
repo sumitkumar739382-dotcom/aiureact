@@ -515,28 +515,27 @@ export function HomePage() {
               </div>
             </button>
           ) : null}
-        </div>
-        <div className="quick-list">
           {secondaryQuickList.map((item) => {
             const Icon = item.Icon;
             return (
               <a
                 key={`${item.path}-${item.title}`}
                 href={item.path}
-                className="quick-list-row"
+                className={`quick-tile quick-tone-${item.tone}`}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(item.path);
                 }}
               >
-                <span className="quick-list-icon" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <div className="flex-1 stack-xs">
-                  <span className="font-bold text-sm">{item.title}</span>
-                  <span className="text-xs muted-text">{item.sub}</span>
+                <div className="quick-tile-top">
+                  <span className="quick-tile-icon" aria-hidden="true">
+                    <Icon size={22} />
+                  </span>
                 </div>
-                <ChevronRight size={16} className="muted-text" aria-hidden="true" />
+                <div className="quick-tile-body">
+                  <span className="quick-tile-title">{item.title}</span>
+                  <span className="quick-tile-sub">{item.sub}</span>
+                </div>
               </a>
             );
           })}
