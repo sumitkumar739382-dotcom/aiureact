@@ -84,17 +84,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [route.path]);
 
   useEffect(() => {
-    const header = document.getElementById('site-header');
-    if (!header || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        setRailCollapsed(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
-      },
-      { threshold: 0 },
-    );
-    observer.observe(header);
-    return () => observer.disconnect();
+    const updateRail = () => {
+      const header = document.getElementById('site-header');
+      const headerHeight = header ? header.offsetHeight : 160;
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      const collapseAt = Math.max(120, headerHeight + 24);
+      const expandAt = Math.max(24, collapseAt - 120);
+
+      setRailCollapsed((prev) => {
+        if (!prev && y >= collapseAt) return true;
+        if (prev && y <= expandAt) return false;
+        return prev;
+      });
+    };
+
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        updateRail();
+      });
+    };
+
+    updateRail();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
   }, [route.path]);
 
   useEffect(() => {
