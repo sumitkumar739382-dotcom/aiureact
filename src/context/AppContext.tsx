@@ -369,7 +369,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           localStorage.setItem(
             PREFS_KEY,
-            JSON.stringify({ lang: next.lang, readNoticeIds: next.readNoticeIds }),
+            JSON.stringify({ lang: next.lang, theme: next.theme ?? 'system', readNoticeIds: next.readNoticeIds }),
           );
         } catch {
           // ignore
@@ -722,7 +722,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           localStorage.setItem(
             PREFS_KEY,
-            JSON.stringify({ lang: prefs.lang, readNoticeIds: prefs.readNoticeIds }),
+            JSON.stringify({ lang: prefs.lang, theme: prefs.theme ?? 'system', readNoticeIds: prefs.readNoticeIds }),
           );
         } catch {
           // ignore
