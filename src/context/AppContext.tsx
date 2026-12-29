@@ -900,7 +900,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.setAttribute('data-theme', resolved);
       const themeMeta = document.head.querySelector('meta[name="theme-color"]');
       if (themeMeta) {
-        themeMeta.setAttribute('content', resolved === 'dark' ? '#140e0f' : '#80181b');
+        themeMeta.setAttribute('content', resolved === 'dark' ? '#07070d' : '#80181b');
       }
     };
     apply();

@@ -148,94 +148,119 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bhu-cream: #0b0a0a;
-  --bhu-ivory: #131112;
-  --bhu-sand: #1c191a;
-  --bhu-sand-border: #332c2e;
-  --bhu-header-bg: #100e0f;
+  /* Stage Midnight Palette (inspired by Aakanksha 2027, WCAG AA+ accessible) */
+  --bhu-cream: #07070d;
+  --bhu-ivory: #0d0e1b;
+  --bhu-sand: #141628;
+  --bhu-sand-border: rgba(255, 255, 255, 0.16);
+  --bhu-header-bg: #07070d;
 
-  --bhu-ink: #ebe4da;
-  --bhu-ink-muted: #a69b90;
-  --bhu-white: #f5f0ea;
-  --overlay-backdrop: rgba(4, 3, 4, 0.86);
+  --bhu-ink: #f8fafc;
+  --bhu-ink-muted: #cbd5e1;
+  --bhu-white: #ffffff;
+  --lightbox-bg: #03040a;
+  --offline-bg: #1e132b;
+  --offline-text: #fde68a;
+  --overlay-backdrop: rgba(3, 4, 10, 0.84);
 
-  --bhu-maroon: #b56568;
-  --bhu-maroon-dark: #964c50;
-  --bhu-maroon-container: #2a1617;
-  --bhu-on-maroon-container: #e6c5c6;
+  /* High-Contrast Luminous Festival Accents */
+  --bhu-maroon: #fb7185;
+  --bhu-maroon-dark: #f43f5e;
+  --bhu-maroon-container: rgba(244, 63, 94, 0.18);
+  --bhu-on-maroon-container: #ffe4e6;
 
-  --bhu-indigo: #7688c2;
-  --bhu-indigo-container: #161d33;
-  --bhu-on-indigo-container: #c7d1ed;
-  --bhu-ganga-blue: #5894b3;
-  --bhu-ganga-deep: #78adc9;
-  --bhu-ganga-container: #10202a;
-  --bhu-gold: #b89d64;
+  --bhu-indigo: #818cf8;
+  --bhu-indigo-container: rgba(99, 102, 241, 0.18);
+  --bhu-on-indigo-container: #e0e7ff;
+  --bhu-ganga-blue: #38bdf8;
+  --bhu-ganga-deep: #7dd3fc;
+  --bhu-ganga-container: rgba(56, 189, 248, 0.16);
+  --bhu-gold: #fcd34d;
 
-  --bhu-saffron: #c98842;
-  --bhu-saffron-hover: #d69854;
-  --bhu-saffron-border: #9c672c;
-  --bhu-saffron-deep: #cfa06b;
-  --bhu-saffron-container: #291b12;
-  --bhu-on-saffron-container: #e6cdb5;
+  --bhu-saffron: #fbbf24;
+  --bhu-saffron-hover: #fcd34d;
+  --bhu-saffron-border: rgba(251, 191, 36, 0.55);
+  --bhu-saffron-deep: #fde68a;
+  --bhu-saffron-container: rgba(245, 158, 11, 0.16);
+  --bhu-on-saffron-container: #fef3c7;
 
-  --fest-rani-container: #2b141e;
-  --fest-violet-container: #20152e;
-  --fest-marigold-ink: #cfa959;
-  --fest-marigold-container: #29210e;
-  --fest-teal-container: #102421;
-  --fest-saffron-tile-ink: #cf976b;
-  --fest-saffron-tile-bg: #291b12;
-  --fest-plum-container: #24152b;
-  --fest-gold-container: #261f10;
-  --fest-gold-ink: #cbb06e;
-  --fest-glow: radial-gradient(ellipse 80% 42% at 50% 0%, rgba(181, 101, 104, 0.08) 0%, rgba(184, 157, 100, 0.05) 36%, rgba(184, 157, 100, 0.02) 62%, transparent 100%);
+  --fest-rani: #f472b6;
+  --fest-rani-deep: #fbcfe8;
+  --fest-rani-container: rgba(236, 72, 153, 0.18);
+  --fest-violet: #a78bfa;
+  --fest-violet-mid: #c084fc;
+  --fest-violet-container: rgba(139, 92, 246, 0.2);
+  --fest-marigold: #fbbf24;
+  --fest-marigold-hover: #fcd34d;
+  --fest-marigold-ink: #fde68a;
+  --fest-marigold-container: rgba(245, 158, 11, 0.18);
+  --fest-teal: #2dd4bf;
+  --fest-teal-deep: #99f6e4;
+  --fest-teal-container: rgba(20, 184, 166, 0.18);
+  --fest-saffron-tile-ink: #fed7aa;
+  --fest-saffron-tile-bg: rgba(249, 115, 22, 0.18);
+  --fest-plum: #e879f9;
+  --fest-plum-container: rgba(217, 70, 239, 0.18);
+  --fest-gold-container: rgba(250, 204, 21, 0.16);
+  --fest-gold-ink: #fef08a;
+  --fest-ribbon: linear-gradient(90deg, #8b5cf6 0%, #d946ef 48%, #f59e0b 100%);
+  --fest-glow:
+    radial-gradient(ellipse 70% 45% at 15% 0%, rgba(139, 92, 246, 0.22), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 88% 8%, rgba(245, 158, 11, 0.14), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(217, 70, 239, 0.1), transparent 70%);
 
-  --color-success: #62b090;
-  --color-success-bg: #11241c;
-  --color-error: #cc7a7a;
-  --color-error-bg: #2b1315;
-  --color-warning: #c9a753;
-  --color-warning-bg: #291f0e;
-  --color-info: #789bc7;
-  --color-info-bg: #131e2e;
+  /* Semantic Status & Feedback Tokens (>= 4.5:1 on dark containers) */
+  --color-success: #86efac;
+  --color-success-bg: rgba(22, 163, 74, 0.2);
+  --color-error: #fecaca;
+  --color-error-bg: rgba(225, 29, 72, 0.22);
+  --color-warning: #fde68a;
+  --color-warning-bg: rgba(245, 158, 11, 0.2);
+  --color-info: #bfdbfe;
+  --color-info-bg: rgba(59, 130, 246, 0.2);
 
-  --status-crowded-ink: #cc9566;
-  --status-crowded-bg: #2b1a10;
+  --status-crowded-ink: #fed7aa;
+  --status-crowded-bg: rgba(249, 115, 22, 0.22);
 
-  --alert-crimson: #c96161;
-  --alert-crimson-dark: #ab4b4b;
-  --alert-crimson-container: #2b1314;
-  --on-alert-crimson-container: #e8c5c5;
-  --alert-border: rgba(201, 97, 97, 0.35);
+  --alert-crimson: #e11d48;
+  --alert-crimson-dark: #be123c;
+  --alert-crimson-container: rgba(225, 29, 72, 0.18);
+  --on-alert-crimson-container: #ffe4e6;
+  --alert-border: rgba(251, 113, 133, 0.42);
 
+  /* Mapped Tokens */
   --bg: var(--bhu-cream);
   --surface: var(--bhu-ivory);
   --surface-variant: var(--bhu-sand);
-  --border: rgba(184, 157, 100, 0.18);
-  --border-strong: var(--bhu-sand-border);
-  --primary: var(--bhu-maroon);
-  --on-primary: #14090a;
-  --primary-container: var(--bhu-maroon-container);
-  --on-primary-container: var(--bhu-on-maroon-container);
-  --secondary: var(--bhu-indigo);
-  --on-secondary: #0a0f1f;
-  --secondary-container: var(--bhu-indigo-container);
-  --on-secondary-container: var(--bhu-on-indigo-container);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --primary: #a78bfa;
+  --on-primary: #07070d;
+  --primary-container: rgba(139, 92, 246, 0.2);
+  --on-primary-container: #f5f3ff;
+  --secondary: #38bdf8;
+  --on-secondary: #07070d;
+  --secondary-container: rgba(56, 189, 248, 0.18);
+  --on-secondary-container: #e0f2fe;
   --text: var(--bhu-ink);
   --text-muted: var(--bhu-ink-muted);
-  --focus-ring: var(--bhu-indigo);
-  --link-color: var(--bhu-gold);
-  --danger: var(--alert-crimson);
+  --focus-ring: #c4b5fd;
+  --link-color: #fcd34d;
+  --danger: #fda4af;
 
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.55);
-  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.7);
-  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.8);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.52);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.72);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.78);
 }
 
 [data-theme="dark"] body {
-  background-color: var(--bg);
+  background-color: #07070d;
+  background-image:
+    radial-gradient(ellipse 70% 45% at 15% 0%, rgba(139, 92, 246, 0.22), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 88% 8%, rgba(245, 158, 11, 0.14), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(217, 70, 239, 0.1), transparent 70%);
+  background-attachment: fixed;
 }
 
 [data-theme="dark"] body::before,
@@ -244,7 +269,7 @@
   position: fixed;
   pointer-events: none;
   z-index: 0;
-  filter: blur(72px);
+  filter: blur(80px);
   will-change: transform, border-radius;
 }
 
@@ -255,9 +280,9 @@
   height: 56vmax;
   border-radius: 42% 58% 70% 30% / 45% 35% 65% 55%;
   background:
-    radial-gradient(circle at 35% 35%, rgba(150, 32, 36, 0.28) 0%, transparent 65%),
-    radial-gradient(circle at 75% 70%, rgba(184, 157, 100, 0.16) 0%, transparent 60%);
-  animation: kym-blob-drift-a 22s ease-in-out infinite alternate;
+    radial-gradient(circle at 35% 35%, rgba(139, 92, 246, 0.22) 0%, transparent 65%),
+    radial-gradient(circle at 75% 70%, rgba(217, 70, 239, 0.14) 0%, transparent 60%);
+  animation: kym-blob-drift-a 24s ease-in-out infinite alternate;
 }
 
 [data-theme="dark"] body::after {
@@ -267,9 +292,9 @@
   height: 62vmax;
   border-radius: 63% 37% 34% 66% / 58% 62% 38% 42%;
   background:
-    radial-gradient(circle at 60% 45%, rgba(156, 103, 44, 0.22) 0%, transparent 64%),
-    radial-gradient(circle at 25% 75%, rgba(128, 24, 27, 0.2) 0%, transparent 62%);
-  animation: kym-blob-drift-b 28s ease-in-out infinite alternate;
+    radial-gradient(circle at 60% 45%, rgba(245, 158, 11, 0.16) 0%, transparent 64%),
+    radial-gradient(circle at 25% 75%, rgba(139, 92, 246, 0.16) 0%, transparent 62%);
+  animation: kym-blob-drift-b 30s ease-in-out infinite alternate;
 }
 
 @keyframes kym-blob-drift-a {
@@ -308,20 +333,40 @@
   background: transparent;
 }
 
+/* Subtle architectural stage grid across top fold in dark mode */
+[data-theme="dark"] .main-column {
+  position: relative;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-repeat: repeat;
+}
+
+/* Frosted Stage Glass Surfaces (.stage-glass aesthetic from Aakanksha 2027) */
 [data-theme="dark"] .fest-card,
 [data-theme="dark"] .home-tile,
-[data-theme="dark"] .upnext-card {
-  background: rgba(22, 16, 17, 0.22);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-  border-color: rgba(255, 245, 235, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.4);
+[data-theme="dark"] .quick-tile,
+[data-theme="dark"] .upnext-card,
+[data-theme="dark"] .up-next-card,
+[data-theme="dark"] .event-card,
+[data-theme="dark"] .venue-card,
+[data-theme="dark"] .committee-card-accordion,
+[data-theme="dark"] .utility-strip,
+[data-theme="dark"] .audit-log-box,
+[data-theme="dark"] .home-live-banner,
+[data-theme="dark"] .quick-list {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 28px rgba(0, 0, 0, 0.38);
 }
 
 [data-theme="dark"] .fest-card-muted {
-  background: rgba(28, 22, 23, 0.18);
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.015) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 *,
@@ -5787,86 +5832,6 @@ img {
 }
 
 
-/* Dark mode: muted gray top accent lines on all tiles & cards */
-[data-theme="dark"] .fest-card,
-[data-theme="dark"] [class*="tile"],
-[data-theme="dark"] [class*="card"],
-[data-theme="dark"] .home-section > div > * {
-  border-top-color: rgba(195, 190, 186, 0.26) !important;
-}
-
-[data-theme="dark"] .fest-card::before,
-[data-theme="dark"] [class*="tile"]::before,
-[data-theme="dark"] [class*="card"]::before,
-[data-theme="dark"] .home-section > div > *::before {
-  background: rgba(195, 190, 186, 0.26) !important;
-  border-color: rgba(195, 190, 186, 0.26) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 1),
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 1),
-[data-theme="dark"] [class*="card"]:nth-child(4n + 1),
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 1) {
-  border-top-color: rgba(225, 220, 216, 0.34) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 1)::before,
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 1)::before,
-[data-theme="dark"] [class*="card"]:nth-child(4n + 1)::before,
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 1)::before {
-  background: rgba(225, 220, 216, 0.34) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 2),
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 2),
-[data-theme="dark"] [class*="card"]:nth-child(4n + 2),
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 2) {
-  border-top-color: rgba(175, 170, 166, 0.26) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 2)::before,
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 2)::before,
-[data-theme="dark"] [class*="card"]:nth-child(4n + 2)::before,
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 2)::before {
-  background: rgba(175, 170, 166, 0.26) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 3),
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 3),
-[data-theme="dark"] [class*="card"]:nth-child(4n + 3),
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 3) {
-  border-top-color: rgba(140, 136, 133, 0.28) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 3)::before,
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 3)::before,
-[data-theme="dark"] [class*="card"]:nth-child(4n + 3)::before,
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 3)::before {
-  background: rgba(140, 136, 133, 0.28) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 4),
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 4),
-[data-theme="dark"] [class*="card"]:nth-child(4n + 4),
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 4) {
-  border-top-color: rgba(205, 200, 196, 0.24) !important;
-}
-
-[data-theme="dark"] .fest-card:nth-child(4n + 4)::before,
-[data-theme="dark"] [class*="tile"]:nth-child(4n + 4)::before,
-[data-theme="dark"] [class*="card"]:nth-child(4n + 4)::before,
-[data-theme="dark"] .home-section > div > *:nth-child(4n + 4)::before {
-  background: rgba(205, 200, 196, 0.24) !important;
-}
-
-/* Dark mode: crisp white headings */
-[data-theme="dark"] h1,
-[data-theme="dark"] h2,
-[data-theme="dark"] h3,
-[data-theme="dark"] .section-title {
-  color: var(--bhu-white);
-}
-
 /* Equal-width call/contact buttons in emergency/help grids */
 .home-emergency-grid .row-wrap > a.btn {
   flex: 1 1 0;
@@ -5874,26 +5839,429 @@ img {
   min-width: 0;
 }
 
+/* ==========================================================================
+   Dark Mode Stage Effects (Aakanksha 2027 inspired — Dark Theme ONLY)
+   Keeps light mode untouched while delivering clean, luminous, WCAG-AA+ dark UI
+   ========================================================================== */
+
+/* Headings & editorial accents */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] .page-top-title,
+[data-theme="dark"] .hero-banner-title,
+[data-theme="dark"] .top-bar-title {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .section-title::after {
+  background: linear-gradient(90deg, #a78bfa 0%, #fbbf24 100%);
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.45);
+}
+
+/* Lead quick-access tiles get subtle stage spotlight gradient frame */
+[data-theme="dark"] .quick-tile-lead {
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.16) 0%,
+    rgba(217, 70, 239, 0.08) 55%,
+    rgba(245, 158, 11, 0.14) 100%
+  );
+  border-color: rgba(167, 139, 250, 0.34);
+}
+
+[data-theme="dark"] .quick-tile-icon {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Preserve colorful festival top bars on tiles/cards with luminous hover glow */
+[data-theme="dark"] .quick-tile:hover,
+[data-theme="dark"] .fest-card-clickable:hover,
+[data-theme="dark"] .event-card:hover,
+[data-theme="dark"] .up-next-card:hover,
+[data-theme="dark"] .venue-card:hover,
+[data-theme="dark"] .perf-live-card:hover,
+[data-theme="dark"] .admin-kpi-btn:hover {
+  border-color: rgba(251, 191, 36, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 32px rgba(88, 28, 135, 0.28);
+}
+
+/* Subtle image scale on hover for media cards (matching Aakanksha 2027) */
+[data-theme="dark"] .fest-showcase-card img,
+[data-theme="dark"] .gallery-item img,
+[data-theme="dark"] .gallery-card img,
+[data-theme="dark"] .venue-photo-hero img {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .fest-showcase-card:hover img,
+[data-theme="dark"] .gallery-item:hover img,
+[data-theme="dark"] .gallery-card:hover img,
+[data-theme="dark"] .venue-card:hover .venue-photo-hero img {
+  transform: scale(1.04);
+}
+
+/* Frosted Stage Navigation Chrome (Rail & Bottom Dock) */
+@media (min-width: 768px) {
+  [data-theme="dark"] .nav-rail {
+    background: rgba(7, 7, 13, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  [data-theme="dark"] .nav-rail-brand {
+    border-color: rgba(251, 191, 36, 0.45);
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.24);
+  }
+
+  [data-theme="dark"] .nav-rail-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .nav-rail-item.active {
+    background: rgba(139, 92, 246, 0.2);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.32);
+  }
+
+  [data-theme="dark"] .nav-rail-item.active::after {
+    background: linear-gradient(90deg, #a78bfa 0%, #fbbf24 100%);
+  }
+}
+
+[data-theme="dark"] .bottom-dock {
+  background: rgba(7, 7, 13, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .bottom-dock-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .bottom-dock-item.active {
+  background: rgba(139, 92, 246, 0.2);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .bottom-dock-item.active::after {
+  background: linear-gradient(90deg, #a78bfa 0%, #fbbf24 100%);
+}
+
+[data-theme="dark"] .badge-dot {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #07070d;
+}
+
+/* Luminous Amber & Frosted Stage Buttons */
+[data-theme="dark"] .btn-primary {
+  background: linear-gradient(90deg, #fbbf24 0%, #fcd34d 55%, #fde047 100%);
+  color: #020617;
+  border-color: rgba(251, 191, 36, 0.65);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.22);
+}
+
+[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(90deg, #fcd34d 0%, #fde047 60%, #fef08a 100%);
+  filter: brightness(1.04);
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.3);
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: rgba(139, 92, 246, 0.24);
+  color: #ede9fe;
+  border-color: rgba(167, 139, 250, 0.45);
+}
+
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.34);
+  border-color: rgba(196, 181, 253, 0.65);
+  opacity: 1;
+}
+
+[data-theme="dark"] .btn-outline {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] .btn-outline:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(167, 139, 250, 0.48);
+}
+
+[data-theme="dark"] .btn-ghost {
+  color: #fde68a;
+}
+
+[data-theme="dark"] .btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .btn-danger {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: rgba(251, 113, 133, 0.55);
+}
+
+[data-theme="dark"] .btn-danger:hover:not(:disabled) {
+  background: #be123c;
+}
+
 [data-theme="dark"] .home-emergency-grid .btn-danger {
-  background: var(--surface-variant);
-  color: var(--text);
-  border-color: var(--border-strong);
+  background: rgba(225, 29, 72, 0.2);
+  color: #ffe4e6;
+  border-color: rgba(251, 113, 133, 0.45);
 }
 
 [data-theme="dark"] .home-emergency-grid .btn-danger:hover {
-  background: var(--bhu-maroon-container);
-  color: var(--bhu-on-maroon-container);
-  border-color: var(--primary);
+  background: rgba(225, 29, 72, 0.34);
+  color: #ffffff;
+  border-color: rgba(251, 113, 133, 0.72);
 }
 
+/* Filter Chips, Category Pills & Admin Tabs (guaranteed WCAG AA contrast) */
+[data-theme="dark"] .chip {
+  background: rgba(255, 255, 255, 0.05);
+  color: #f1f5f9;
+  border-color: rgba(255, 255, 255, 0.15);
+}
 
+[data-theme="dark"] .chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(167, 139, 250, 0.45);
+}
 
+[data-theme="dark"] .chip.active {
+  background: linear-gradient(90deg, #7c3aed 0%, #c026d3 100%);
+  color: #ffffff;
+  border-color: rgba(196, 181, 253, 0.55);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
 
+[data-theme="dark"] .chip.active:hover:not(:disabled) {
+  background: linear-gradient(90deg, #6d28d9 0%, #a21caf 100%);
+  border-color: rgba(216, 180, 254, 0.75);
+}
 
-/* Remove multiply blend mode and header background so page background is common */
+[data-theme="dark"] .chip-cat {
+  background: var(--cat-bg);
+  color: var(--cat-ink);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] .chip-cat.active,
+[data-theme="dark"] .chip-cat.cat-tone-miscellaneous.active {
+  background: #fbbf24;
+  color: #020617;
+  border-color: #fde68a;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+}
+
+[data-theme="dark"] .chip-cat.active:hover:not(:disabled) {
+  background: #fcd34d;
+  border-color: #fef08a;
+}
+
+[data-theme="dark"] .admin-tab-bar {
+  background: rgba(13, 14, 27, 0.85);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] .admin-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .admin-tab-btn.active {
+  background: linear-gradient(90deg, #fbbf24 0%, #fcd34d 100%);
+  color: #020617;
+}
+
+[data-theme="dark"] .admin-kpi-card {
+  border-top: 3px solid #a78bfa;
+}
+
+[data-theme="dark"] .admin-kpi-value {
+  color: #fde68a;
+}
+
+/* Forms & Dark-Safe Inputs */
+[data-theme="dark"] .input-field {
+  background: rgba(13, 14, 27, 0.88);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="dark"] .input-field::placeholder {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .input-field:hover:not(:disabled) {
+  border-color: rgba(167, 139, 250, 0.52);
+}
+
+[data-theme="dark"] .input-field:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+  outline: none;
+}
+
+[data-theme="dark"] .input-field option {
+  background: #0d0e1b;
+  color: #f8fafc;
+}
+
+/* Frosted Sticky Filters, Overlays, Modals & Consent Banner */
+[data-theme="dark"] .events-filters {
+  background: rgba(13, 14, 27, 0.72);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] .events-filters-sticky {
+  background: rgba(10, 11, 20, 0.86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .events-filter-divider {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .modal-backdrop {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+[data-theme="dark"] .modal-panel,
+[data-theme="dark"] .consent-card {
+  background: #0d0e1b;
+  border-color: rgba(167, 139, 250, 0.38);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+}
+
+/* Page Banners, Overlays & Lightbox Text (preserve bright contrast over dark scrims) */
+[data-theme="dark"] .page-banner {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .page-banner-title,
+[data-theme="dark"] .page-banner-sub,
+[data-theme="dark"] .page-banner-back,
+[data-theme="dark"] .page-banner-btn,
+[data-theme="dark"] .page-banner-btn:hover:not(:disabled),
+[data-theme="dark"] .fest-showcase-card,
+[data-theme="dark"] .venue-photo-overlay,
+[data-theme="dark"] .venue-overlay-title,
+[data-theme="dark"] .lightbox-fullscreen,
+[data-theme="dark"] .lightbox-counter,
+[data-theme="dark"] .lightbox-icon-btn,
+[data-theme="dark"] .lightbox-nav-btn,
+[data-theme="dark"] .lightbox-title {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .page-banner-sub {
+  color: rgba(248, 250, 252, 0.92);
+}
+
+[data-theme="dark"] .update-toast {
+  background: #141628;
+  color: #f8fafc;
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+[data-theme="dark"] .perf-live-section {
+  background: linear-gradient(180deg, rgba(244, 114, 182, 0.09) 0%, rgba(13, 14, 27, 0.82) 100%);
+  border-color: rgba(244, 114, 182, 0.45);
+  border-left-color: #f472b6;
+}
+
+[data-theme="dark"] .perf-live-card,
+[data-theme="dark"] .perf-row-live {
+  background: rgba(236, 72, 153, 0.12);
+  border-color: rgba(244, 114, 182, 0.36);
+}
+
+[data-theme="dark"] .perf-badge-live,
+[data-theme="dark"] .event-live-badge {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: rgba(251, 113, 133, 0.6);
+}
+
+[data-theme="dark"] .pill-saffron-solid,
+[data-theme="dark"] .order-num-live {
+  background: #fbbf24;
+  color: #020617;
+  border-color: #fde68a;
+}
+
+[data-theme="dark"] .event-time-badge {
+  border-right-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Committees & Tables */
+[data-theme="dark"] .committee-accordion-body {
+  background: rgba(7, 7, 13, 0.68);
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .committee-cochair-banner {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .committee-chair-pill {
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.28) 0%, rgba(245, 158, 11, 0.24) 100%);
+  color: #fef3c7;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+[data-theme="dark"] .committee-chair-label,
+[data-theme="dark"] .committee-role-tag {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .committee-chevron-wrap {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .committee-member-item,
+[data-theme="dark"] .committee-person-item {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .committees-table-box {
+  background: rgba(13, 14, 27, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] .committees-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Official Header, Footer & White-Paper Logos/Line-Art (clean dark handling) */
 .official-header,
 .official-page-header,
-.official-header-slim,
 .official-header-slim-wrap,
 .official-header-picture {
   background: transparent !important;
@@ -5901,18 +6269,66 @@ img {
   border-bottom: none !important;
 }
 
+[data-theme="dark"] .official-page-header-home {
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+
 [data-theme="dark"] .official-header-slim {
   mix-blend-mode: normal;
+  background: rgba(255, 253, 248, 0.96);
+  border-radius: 0 0 14px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 0;
+  padding: 6px 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
-/* Dark mode: glassmorphic Events filter panel */
-[data-theme="dark"] .events-filters {
-  background: rgba(22, 16, 17, 0.42);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  border-color: rgba(255, 245, 235, 0.14);
+[data-theme="dark"] .footer-skyline-img {
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) saturate(1.15);
+  opacity: 0.92;
 }
 
-[data-theme="dark"] .events-filter-divider {
-  background: rgba(255, 245, 235, 0.1);
+[data-theme="dark"] .nav-rail-logo-img,
+[data-theme="dark"] .install-card-logo,
+[data-theme="dark"] .admin-login-logo,
+[data-theme="dark"] .about-card-logo {
+  mix-blend-mode: normal;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+[data-theme="dark"] .site-footer {
+  background: rgba(5, 5, 10, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .text-link,
+[data-theme="dark"] .more-link-item {
+  color: var(--link-color);
+}
+
+[data-theme="dark"] .footer-bullet-link:hover,
+[data-theme="dark"] .footer-legal-link:hover,
+[data-theme="dark"] .text-link:hover,
+[data-theme="dark"] .more-link-item:hover {
+  color: #fde68a;
+}
+
+/* Reduced Motion Respect (matching Aakanksha 2027) */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="dark"] body::before,
+  [data-theme="dark"] body::after {
+    animation: none !important;
+  }
+
+  [data-theme="dark"] *,
+  [data-theme="dark"] *::before,
+  [data-theme="dark"] *::after {
+    scroll-behavior: auto !important;
+  }
 }
