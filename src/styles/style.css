@@ -803,14 +803,64 @@ img {
   padding: 12px clamp(14px, 2.5vw, 32px) 0;
 }
 
-.footer-links {
+.footer-nav-pills {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-start;
-  gap: 4px 20px;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.footer-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--primary);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.footer-pill-btn:hover {
+  background: var(--primary-container);
+  border-color: var(--primary);
+  color: var(--on-primary-container);
+  text-decoration: none;
+}
+
+.footer-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 6px;
-  font-size: var(--fs-support);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.footer-legal-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.footer-legal-link:hover {
   color: var(--primary);
 }
 
@@ -823,45 +873,21 @@ img {
     padding: 10px 14px 0;
   }
 
-  .footer-links {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 12px;
+  .footer-nav-pills {
+    gap: 5px;
     margin-bottom: 8px;
   }
 
-  .footer-links a,
-  .footer-links button {
-    justify-content: flex-start;
-    min-height: 40px;
-    font-size: var(--fs-label);
+  .footer-pill-btn {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
   }
-}
 
-.footer-links a,
-.footer-links button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.footer-links a:hover,
-.footer-links button:hover {
-  color: var(--bhu-maroon-dark);
-}
-
-.footer-links a:active,
-.footer-links button:active {
-  opacity: 0.78;
+  .footer-legal-links {
+    font-size: 0.74rem;
+    gap: 6px;
+  }
 }
 
 .footer-credit {

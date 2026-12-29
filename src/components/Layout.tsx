@@ -302,22 +302,52 @@ export function Layout({ children }: { children: React.ReactNode }) {
               decoding="async"
             />
             <div className="footer-inner">
-              <nav className="footer-links" aria-label="Footer links">
-                <a href="/events" className="text-link">
+              <nav className="footer-nav-pills" aria-label="Footer links">
+                <a
+                  href="/events"
+                  className="footer-pill-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/events');
+                  }}
+                >
                   {s.nav_events}
                 </a>
-                <a href="/venues" className="text-link">
+                <a
+                  href="/venues"
+                  className="footer-pill-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/venues');
+                  }}
+                >
                   {s.nav_venues}
                 </a>
-                <a href="/accommodation" className="text-link">
+                <a
+                  href="/accommodation"
+                  className="footer-pill-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/accommodation');
+                  }}
+                >
                   {s.tile_accommodation}
                 </a>
-                <a href="/help" className="text-link">
+                <a
+                  href="/help"
+                  className="footer-pill-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/help');
+                  }}
+                >
                   {s.nav_help}
                 </a>
+              </nav>
+              <div className="footer-legal-links">
                 <a
                   href="/privacy"
-                  className="text-link"
+                  className="footer-legal-link"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate('/privacy');
@@ -325,14 +355,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 >
                   {s.privacy_policy_title}
                 </a>
+                <span aria-hidden="true">·</span>
                 <button
                   type="button"
-                  className="btn-link-inline text-link"
+                  className="footer-legal-link"
                   onClick={() => setConsentModalOpen(true)}
                 >
                   {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
                 </button>
-              </nav>
+              </div>
               <p className="footer-credit" onClick={handleStaffPortalTap}>
                 © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
               </p>
