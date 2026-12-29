@@ -124,103 +124,112 @@ export function CommitteePage() {
         />
       </div>
 
-      {!q && bearers.length > 0 ? (
-        <section className="stack-sm">
-          <SectionHeader title="Key Office Bearers" count={String(bearers.length)} />
-          <div className="table-scroll committees-table-box">
-            <table className="data-table committees-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Role</th>
-                </tr>
-              </thead>
-              <tbody>
+      <div className="committee-accordion-list">
+        {!q && bearers.length > 0 ? (
+          <details className="committee-card-accordion" open>
+            <summary className="accordion-summary committee-accordion-summary">
+              <div className="committee-summary-main">
+                <span className="committee-summary-title">Key Office Bearers</span>
+                {oc.organisingSecretary ? (
+                  <span className="committee-chair-pill">
+                    <span className="committee-chair-label">Organising Secretary:</span>
+                    <span>{oc.organisingSecretary.name}</span>
+                  </span>
+                ) : null}
+              </div>
+              <span className="committee-chevron-wrap" aria-hidden="true">
+                <ChevronRight size={17} />
+              </span>
+            </summary>
+            <div className="committee-accordion-body">
+              <ul className="committee-people-grid">
                 {bearers.map((b) => (
-                  <tr key={`${b.name}-${b.role}`}>
-                    <td className="committees-name-cell">{b.name}</td>
-                    <td>{b.role}</td>
-                  </tr>
+                  <li key={`${b.name}-${b.role}`} className="committee-person-item">
+                    <span className="committee-person-name">{b.name}</span>
+                    <span className="committee-person-meta">{b.role}</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+              </ul>
+            </div>
+          </details>
+        ) : null}
 
-      {members.length > 0 ? (
-        <section className="stack-sm">
-          <SectionHeader title="Organising Committee Members" count={String(members.length)} />
-          <div className="table-scroll committees-table-box">
-            <table className="data-table committees-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Role</th>
-                </tr>
-              </thead>
-              <tbody>
+        {members.length > 0 ? (
+          <details className="committee-card-accordion" open={Boolean(q)}>
+            <summary className="accordion-summary committee-accordion-summary">
+              <div className="committee-summary-main">
+                <span className="committee-summary-title">Organising Committee Members</span>
+              </div>
+              <span className="committee-chevron-wrap" aria-hidden="true">
+                <ChevronRight size={17} />
+              </span>
+            </summary>
+            <div className="committee-accordion-body">
+              <ul className="committee-people-grid">
                 {members.map((m) => (
-                  <tr key={`${m.name}-${m.role}`}>
-                    <td className="committees-name-cell">{m.name}</td>
-                    <td>{m.role}</td>
-                  </tr>
+                  <li key={`${m.name}-${m.role}`} className="committee-person-item">
+                    <span className="committee-person-name">{m.name}</span>
+                    <span className="committee-person-meta">{m.role}</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+              </ul>
+            </div>
+          </details>
+        ) : null}
 
-      {core.length > 0 ? (
-        <section className="stack-sm">
-          <SectionHeader title="Core Committee" count={String(core.length)} />
-          <div className="table-scroll committees-table-box">
-            <table className="data-table committees-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Department</th>
-                  <th scope="col">Responsibility</th>
-                </tr>
-              </thead>
-              <tbody>
+        {core.length > 0 ? (
+          <details className="committee-card-accordion" open={Boolean(q)}>
+            <summary className="accordion-summary committee-accordion-summary">
+              <div className="committee-summary-main">
+                <span className="committee-summary-title">Core Committee</span>
+              </div>
+              <span className="committee-chevron-wrap" aria-hidden="true">
+                <ChevronRight size={17} />
+              </span>
+            </summary>
+            <div className="committee-accordion-body">
+              <ul className="committee-people-grid">
                 {core.map((m) => (
-                  <tr key={`${m.name}-${m.department}`}>
-                    <td className="committees-name-cell">{m.name}</td>
-                    <td>{m.department}</td>
-                    <td className="text-primary font-semibold">{m.responsibility}</td>
-                  </tr>
+                  <li key={`${m.name}-${m.department}`} className="committee-person-item">
+                    <span className="committee-person-name">{m.name}</span>
+                    {m.responsibility ? (
+                      <span className="committee-chair-pill">{m.responsibility}</span>
+                    ) : null}
+                    {m.department ? (
+                      <span className="committee-person-meta">{m.department}</span>
+                    ) : null}
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+              </ul>
+            </div>
+          </details>
+        ) : null}
 
-      {devs.length > 0 ? (
-        <section className="stack-sm">
-          <SectionHeader title="Developer Team" count={String(devs.length)} />
-          <div className="table-scroll committees-table-box">
-            <table className="data-table committees-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Details</th>
-                </tr>
-              </thead>
-              <tbody>
+        {devs.length > 0 ? (
+          <details className="committee-card-accordion" open={Boolean(q)}>
+            <summary className="accordion-summary committee-accordion-summary">
+              <div className="committee-summary-main">
+                <span className="committee-summary-title">Developer Team</span>
+              </div>
+              <span className="committee-chevron-wrap" aria-hidden="true">
+                <ChevronRight size={17} />
+              </span>
+            </summary>
+            <div className="committee-accordion-body">
+              <ul className="committee-people-grid">
                 {devs.map((d) => (
-                  <tr key={d.name}>
-                    <td className="committees-name-cell">{d.name}</td>
-                    <td>{d.details}</td>
-                  </tr>
+                  <li key={d.name} className="committee-person-item">
+                    <span className="committee-person-name">{d.name}</span>
+                    {d.details ? (
+                      <span className="committee-person-meta">{d.details}</span>
+                    ) : null}
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+              </ul>
+            </div>
+          </details>
+        ) : null}
+      </div>
 
       {members.length === 0 && core.length === 0 && devs.length === 0 ? (
         <div className="fest-card fest-card-muted empty-state">
