@@ -3487,7 +3487,7 @@ img {
 .about-card-split {
   display: flex;
   flex-direction: column-reverse;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16px;
 }
 
@@ -3503,17 +3503,16 @@ img {
 }
 
 .about-card-logo {
-  width: 112px;
-  height: 112px;
+  width: 100%;
+  height: 180px;
   object-fit: contain;
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 8px;
+  padding: 16px;
 }
 
 .about-card-photo {
   width: 100%;
-  max-width: 420px;
   height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
@@ -3523,15 +3522,24 @@ img {
 
 @media (min-width: 768px) {
   .about-card-split {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+    align-items: stretch;
+    gap: 24px;
+  }
+
+  .about-card-logo {
+    width: 100%;
+    height: 100%;
+    min-height: 190px;
   }
 
   .about-card-photo {
-    width: 300px;
-    max-width: 36%;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 240px;
+    aspect-ratio: auto;
   }
 }
 
