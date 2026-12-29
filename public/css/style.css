@@ -724,6 +724,7 @@ img {
   .nav-rail {
     width: 204px;
     padding: 18px 12px;
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease;
   }
 
   .nav-rail-item {
@@ -732,6 +733,41 @@ img {
     padding: 10px 14px;
     gap: 10px;
     font-size: var(--fs-support);
+  }
+}
+
+@media (min-width: 768px) {
+  .nav-rail {
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease;
+  }
+
+  .nav-rail.nav-rail-collapsed {
+    width: 72px;
+    padding: 16px 8px;
+  }
+
+  .nav-rail.nav-rail-collapsed .nav-rail-brand {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nav-rail.nav-rail-collapsed .nav-rail-item {
+    justify-content: center;
+    padding: 10px;
+    min-height: 44px;
+    gap: 0;
+  }
+
+  .nav-rail.nav-rail-collapsed .nav-rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 }
 

@@ -49,6 +49,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   } = useApp();
 
   const [navHidden, setNavHidden] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
 
@@ -78,7 +79,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setNavHidden(false);
+    setRailCollapsed(false);
     lastScrollY.current = window.scrollY || 0;
+  }, [route.path]);
+
+  useEffect(() => {
+    const header = document.getElementById('site-header');
+    if (!header || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        setRailCollapsed(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(header);
+    return () => observer.disconnect();
   }, [route.path]);
 
   useEffect(() => {
@@ -122,7 +138,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
 
       <div className="app-shell">
-        <nav className="nav-rail" aria-label="Primary navigation">
+        <nav
+          className={railCollapsed ? 'nav-rail nav-rail-collapsed' : 'nav-rail'}
+          aria-label="Primary navigation"
+        >
           <a
             href="/"
             className="nav-rail-brand-link"
@@ -149,6 +168,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 href={tab.path}
                 className={active ? 'nav-rail-item active' : 'nav-rail-item'}
                 aria-current={active ? 'page' : undefined}
+                title={railCollapsed ? tab.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(tab.path);
@@ -178,6 +198,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 href={item.path}
                 className={active ? 'nav-rail-item active' : 'nav-rail-item'}
                 aria-current={active ? 'page' : undefined}
+                title={railCollapsed ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(item.path);
