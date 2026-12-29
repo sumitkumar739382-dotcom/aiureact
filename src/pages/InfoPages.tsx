@@ -445,47 +445,38 @@ export function AboutPage() {
       {committees.length > 0 ? (
         <section className="stack-sm">
           <SectionHeader title="Festival Committees" count={String(committees.length)} />
-          <div className="fest-card fest-card-pad stack-xs">
+          <div className="committee-accordion-list">
             {committees.map((c) => (
-              <details key={c.name} className="accordion-item committee-accordion">
+              <details key={c.name} className="committee-card-accordion">
                 <summary className="accordion-summary committee-accordion-summary">
                   <div className="committee-summary-main">
                     <span className="committee-summary-title">{c.name}</span>
                     {c.chairperson ? (
                       <span className="committee-chair-pill">
-                        Chairperson: {c.chairperson}
+                        <span className="committee-chair-label">Chairperson:</span>
+                        <span>{c.chairperson}</span>
                       </span>
                     ) : null}
                   </div>
-                  <div className="committee-summary-meta">
-                    {c.members.length > 0 ? (
-                      <span className="pill pill-neutral">
-                        {c.members.length} {c.members.length === 1 ? 'member' : 'members'}
-                      </span>
-                    ) : null}
-                    <ChevronRight size={18} aria-hidden="true" />
-                  </div>
+                  <span className="committee-chevron-wrap" aria-hidden="true">
+                    <ChevronRight size={17} />
+                  </span>
                 </summary>
-                <div className="accordion-body stack-sm">
+                <div className="committee-accordion-body stack-sm">
                   {c.coChairperson ? (
-                    <div className="committee-lead-box">
-                      <div className="committee-cochair-row">
-                        <span className="committee-role-tag">Co-Chairperson</span>
-                        <span>{c.coChairperson}</span>
-                      </div>
+                    <div className="committee-cochair-banner">
+                      <span className="committee-role-tag">Co-Chairperson</span>
+                      <strong>{c.coChairperson}</strong>
                     </div>
                   ) : null}
                   {c.members.length > 0 ? (
-                    <div className="stack-xs">
-                      <div className="text-xs font-bold uppercase muted-text">Members</div>
-                      <ul className="committee-members-list">
-                        {c.members.map((member, idx) => (
-                          <li key={`${c.name}-${idx}-${member}`} className="committee-member-item">
-                            {member}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <ul className="committee-members-list">
+                      {c.members.map((member, idx) => (
+                        <li key={`${c.name}-${idx}-${member}`} className="committee-member-item">
+                          {member}
+                        </li>
+                      ))}
+                    </ul>
                   ) : (
                     <p className="m-0 text-sm muted-text">No additional members listed.</p>
                   )}
