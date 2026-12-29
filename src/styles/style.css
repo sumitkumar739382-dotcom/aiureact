@@ -3574,7 +3574,6 @@ img {
 .committee-card-accordion {
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-left: 3.5px solid var(--bhu-maroon);
   border-radius: var(--radius-md);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
