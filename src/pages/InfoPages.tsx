@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Search } from 'lucide-react';
+import { ChevronRight, Mail, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { OFFICIAL_MESSAGES } from '../data/staticContent';
 import { safeMailtoHref } from '../utils/helpers';
@@ -445,29 +445,61 @@ export function AboutPage() {
       {committees.length > 0 ? (
         <section className="stack-sm">
           <SectionHeader title="Festival Committees" count={String(committees.length)} />
-          <div className="table-scroll committees-table-box">
-            <table className="data-table committees-table">
-              <thead>
-                <tr>
-                  <th scope="col">Committee</th>
-                  <th scope="col">Chairperson / Co-Chairperson</th>
-                  <th scope="col">Members</th>
-                </tr>
-              </thead>
-              <tbody>
-                {committees.map((c) => (
-                  <tr key={c.name}>
-                    <td className="committees-name-cell">{c.name}</td>
-                    <td className="committees-lead-cell">
-                      {c.chairperson ? <div>Chairperson: {c.chairperson}</div> : null}
-                      {c.coChairperson ? <div>Co-Chairperson: {c.coChairperson}</div> : null}
-                      {!c.chairperson && !c.coChairperson ? '—' : null}
-                    </td>
-                    <td>{c.members.length > 0 ? c.members.join(', ') : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="fest-card fest-card-pad stack-xs">
+            {committees.map((c) => (
+              <details key={c.name} className="accordion-item committee-accordion">
+                <summary className="accordion-summary committee-accordion-summary">
+                  <div className="committee-summary-main">
+                    <span className="committee-summary-title">{c.name}</span>
+                    {c.chairperson ? (
+                      <span className="committee-chair-pill">
+                        Chairperson: {c.chairperson}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="committee-summary-meta">
+                    {c.members.length > 0 ? (
+                      <span className="pill pill-neutral">
+                        {c.members.length} {c.members.length === 1 ? 'member' : 'members'}
+                      </span>
+                    ) : null}
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </div>
+                </summary>
+                <div className="accordion-body stack-sm">
+                  {c.chairperson || c.coChairperson ? (
+                    <div className="committee-lead-box">
+                      {c.chairperson ? (
+                        <div className="committee-chair-highlight">
+                          <span className="committee-role-tag">Chairperson</span>
+                          <strong>{c.chairperson}</strong>
+                        </div>
+                      ) : null}
+                      {c.coChairperson ? (
+                        <div className="committee-cochair-row">
+                          <span className="committee-role-tag">Co-Chairperson</span>
+                          <span>{c.coChairperson}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {c.members.length > 0 ? (
+                    <div className="stack-xs">
+                      <div className="text-xs font-bold uppercase muted-text">Members</div>
+                      <ul className="committee-members-list">
+                        {c.members.map((member, idx) => (
+                          <li key={`${c.name}-${idx}-${member}`} className="committee-member-item">
+                            {member}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p className="m-0 text-sm muted-text">No additional members listed.</p>
+                  )}
+                </div>
+              </details>
+            ))}
           </div>
         </section>
       ) : null}
