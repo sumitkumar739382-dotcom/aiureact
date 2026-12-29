@@ -29,29 +29,29 @@ export function MessagesPage() {
       />
       <SectionHeader title={s.dignitary_messages_heading} count={String(OFFICIAL_MESSAGES.length)} />
 
-      <div className="stack-sm">
+      <div className="editorial-doc-list">
         {OFFICIAL_MESSAGES.map((msg) => {
           const expanded = expandedIds.has(msg.id);
           const shown = expanded ? msg.paragraphs : msg.paragraphs.slice(0, 1);
           return (
-            <article key={msg.id} className="fest-card fest-card-pad stack-sm">
-              <div className="row-start">
+            <article key={msg.id} className="editorial-message-item">
+              <header className="editorial-message-header">
                 <ResilientImg
                   src={msg.photo}
                   alt={msg.name}
-                  className="dignitary-photo"
-                  width={80}
-                  height={96}
+                  className="dignitary-photo editorial-dignitary-photo"
+                  width={88}
+                  height={108}
                 />
-                <div className="stack-xs flex-1">
-                  <h2 className="m-0 font-display text-base">{msg.name}</h2>
-                  <div className="text-sm font-semibold text-primary">{msg.designation}</div>
-                  <div className="text-xs muted-text">{msg.organization}</div>
+                <div className="stack-xs flex-1 min-w-0">
+                  <h2 className="editorial-message-name">{msg.name}</h2>
+                  <div className="editorial-message-role">{msg.designation}</div>
+                  <div className="editorial-message-org">{msg.organization}</div>
                 </div>
-              </div>
-              <div className="stack-xs">
+              </header>
+              <div className="editorial-prose prose-measure">
                 {shown.map((p, i) => (
-                  <p key={i} className="m-0 text-sm leading-relaxed">
+                  <p key={i} className="editorial-prose-p">
                     {p}
                   </p>
                 ))}
@@ -253,92 +253,104 @@ export function RulesInfoPage() {
         tone="saffron"
       />
 
-      <section className="fest-card fest-card-primary fest-card-pad stack-sm">
-        <SectionHeader title="Cultural Procession" />
-        <p className="m-0 text-sm muted-text prose-measure">{oc.culturalProcession.note}</p>
-        <div className="chip-row">
-          {oc.culturalProcession.types.map((t) => (
-            <span key={t} className="pill pill-secondary">
-              {t}
-            </span>
-          ))}
-        </div>
-        <ul className="bullet-list stack-xs text-sm prose-measure">
-          {oc.culturalProcession.rules.map((r, i) => (
-            <li key={i}>{r}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Eligibility Criteria" count={String(oc.eligibility.length)} />
-        <ul className="bullet-list stack-xs text-sm prose-measure">
-          {oc.eligibility.map((item, i) => (
-            <li key={i}>{item}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Contingent Rules" />
-        <InfoLine label="Maximum Contingent Strength" value={oc.contingent.maxStrength} />
-        <p className="m-0 text-sm muted-text prose-measure">{oc.contingent.composition}</p>
-        <ul className="bullet-list stack-xs text-sm prose-measure">
-          {oc.contingent.notes.map((n, i) => (
-            <li key={i}>{n}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Travel, Food & Accommodation" />
-        <InfoLine label="ID Card" value={oc.logistics.idCard} />
-        <InfoLine label="Travel" value={oc.logistics.travel} />
-        <InfoLine label="Food" value={oc.logistics.food} />
-        <InfoLine label="Accommodation" value={oc.logistics.accommodation} />
-        <InfoLine label="Clothing" value={oc.logistics.clothing} />
-        <InfoLine label="Photos" value={oc.logistics.photos} />
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Safety, Medical & Discipline" />
-        <ul className="bullet-list stack-xs text-sm prose-measure">
-          {oc.safetyAndRules.medical.map((m, i) => (
-            <li key={`med-${i}`}>{m}</li>
-          ))}
-          {oc.safetyAndRules.discipline.map((d, i) => (
-            <li key={`disc-${i}`}>{d}</li>
-          ))}
-        </ul>
-        <InfoLine label="Props" value={oc.safetyAndRules.props} />
-        <InfoLine label="Disqualification" value={oc.safetyAndRules.disqualification} />
-        <InfoLine label="New Items" value={oc.safetyAndRules.newItems} />
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Judgment & Appeals" />
-        <ul className="bullet-list stack-xs text-sm prose-measure">
-          {oc.judgmentAndAppeals.map((j, i) => (
-            <li key={i}>{j}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title={s.rules_grace_points_heading} />
-        <div className="stack-xs text-sm prose-measure">
-          <div className="font-bold">{s.rules_grace_heading}</div>
-          <ul className="bullet-list stack-xs">
-            <li>{s.rules_grace_15}</li>
-            <li>{s.rules_grace_30}</li>
+      <div className="editorial-doc">
+        <section className="editorial-doc-section editorial-doc-highlight">
+          <SectionHeader title="Cultural Procession" />
+          <p className="editorial-prose-p editorial-prose-muted prose-measure">
+            {oc.culturalProcession.note}
+          </p>
+          <div className="editorial-inline-tags">
+            {oc.culturalProcession.types.map((t) => (
+              <span key={t} className="editorial-tag">
+                {t}
+              </span>
+            ))}
+          </div>
+          <ul className="bullet-list editorial-bullet-list prose-measure">
+            {oc.culturalProcession.rules.map((r, i) => (
+              <li key={i}>{r}</li>
+            ))}
           </ul>
-          <div className="font-bold mt-xs">{s.rules_points_heading}</div>
-          <ul className="bullet-list stack-xs">
-            <li>{s.rules_points_group}</li>
-            <li>{s.rules_points_solo}</li>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title="Eligibility Criteria" count={String(oc.eligibility.length)} />
+          <ul className="bullet-list editorial-bullet-list prose-measure">
+            {oc.eligibility.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
           </ul>
-        </div>
-      </section>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title="Contingent Rules" />
+          <div className="editorial-kv-block prose-measure">
+            <InfoLine label="Maximum Contingent Strength" value={oc.contingent.maxStrength} />
+          </div>
+          <p className="editorial-prose-p editorial-prose-muted prose-measure">
+            {oc.contingent.composition}
+          </p>
+          <ul className="bullet-list editorial-bullet-list prose-measure">
+            {oc.contingent.notes.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title="Travel, Food & Accommodation" />
+          <div className="editorial-kv-block prose-measure">
+            <InfoLine label="ID Card" value={oc.logistics.idCard} />
+            <InfoLine label="Travel" value={oc.logistics.travel} />
+            <InfoLine label="Food" value={oc.logistics.food} />
+            <InfoLine label="Accommodation" value={oc.logistics.accommodation} />
+            <InfoLine label="Clothing" value={oc.logistics.clothing} />
+            <InfoLine label="Photos" value={oc.logistics.photos} />
+          </div>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title="Safety, Medical & Discipline" />
+          <ul className="bullet-list editorial-bullet-list prose-measure">
+            {oc.safetyAndRules.medical.map((m, i) => (
+              <li key={`med-${i}`}>{m}</li>
+            ))}
+            {oc.safetyAndRules.discipline.map((d, i) => (
+              <li key={`disc-${i}`}>{d}</li>
+            ))}
+          </ul>
+          <div className="editorial-kv-block prose-measure">
+            <InfoLine label="Props" value={oc.safetyAndRules.props} />
+            <InfoLine label="Disqualification" value={oc.safetyAndRules.disqualification} />
+            <InfoLine label="New Items" value={oc.safetyAndRules.newItems} />
+          </div>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title="Judgment & Appeals" />
+          <ul className="bullet-list editorial-bullet-list prose-measure">
+            {oc.judgmentAndAppeals.map((j, i) => (
+              <li key={i}>{j}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title={s.rules_grace_points_heading} />
+          <div className="editorial-prose prose-measure">
+            <h3 className="editorial-subheading">{s.rules_grace_heading}</h3>
+            <ul className="bullet-list editorial-bullet-list">
+              <li>{s.rules_grace_15}</li>
+              <li>{s.rules_grace_30}</li>
+            </ul>
+            <h3 className="editorial-subheading">{s.rules_points_heading}</h3>
+            <ul className="bullet-list editorial-bullet-list">
+              <li>{s.rules_points_group}</li>
+              <li>{s.rules_points_solo}</li>
+            </ul>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
@@ -365,106 +377,110 @@ export function AboutPage() {
         tone="rani"
       />
 
-      <section className="fest-card fest-card-primary fest-card-pad stack-sm">
-        <SectionHeader title={fest.brandName || s.welcome_title} />
-        <InfoLine label="Full Name" value={fest.fullName} />
-        <InfoLine label="Dates" value={fest.dates.display} />
-        <InfoLine label="Host" value={fest.host} />
-        <InfoLine label="Organiser" value={fest.organiser} />
-        <InfoLine label="Contact Email" value={fest.contactEmail} />
-        {fest.contactEmail ? (
-          <div className="row-wrap">
-            <a
-              href={safeMailtoHref(fest.contactEmail, fest.brandName || s.welcome_title)}
-              className="btn btn-outline btn-sm"
-            >
-              <Mail size={15} aria-hidden="true" />
-              {s.email_now}
-            </a>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(fest.contactEmail);
-                  showToast(`Copied: ${fest.contactEmail}`, 'success');
-                } catch {
-                  showToast(`Email: ${fest.contactEmail}`, 'info');
-                }
-              }}
-            >
-              <Copy size={15} aria-hidden="true" />
-              Copy Email
-            </button>
+      <div className="editorial-doc">
+        <section className="editorial-doc-section editorial-doc-highlight">
+          <SectionHeader title={fest.brandName || s.welcome_title} />
+          <div className="editorial-kv-block prose-measure">
+            <InfoLine label="Full Name" value={fest.fullName} />
+            <InfoLine label="Dates" value={fest.dates.display} />
+            <InfoLine label="Host" value={fest.host} />
+            <InfoLine label="Organiser" value={fest.organiser} />
+            <InfoLine label="Contact Email" value={fest.contactEmail} />
           </div>
-        ) : null}
-      </section>
+          {fest.contactEmail ? (
+            <div className="row-wrap">
+              <a
+                href={safeMailtoHref(fest.contactEmail, fest.brandName || s.welcome_title)}
+                className="btn btn-outline btn-sm"
+              >
+                <Mail size={15} aria-hidden="true" />
+                {s.email_now}
+              </a>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(fest.contactEmail);
+                    showToast(`Copied: ${fest.contactEmail}`, 'success');
+                  } catch {
+                    showToast(`Email: ${fest.contactEmail}`, 'info');
+                  }
+                }}
+              >
+                <Copy size={15} aria-hidden="true" />
+                Copy Email
+              </button>
+            </div>
+          ) : null}
+        </section>
 
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Association of Indian Universities (AIU)" />
-        <div className="about-card-split">
-          <img
-            src="/images/about/aiu.webp"
-            alt="Association of Indian Universities logo"
-            className="about-card-media about-card-logo"
-            width={112}
-            height={112}
-            loading="lazy"
-            decoding="async"
-          />
-          <div className="about-card-copy stack-sm">
-            {shownAiu.map((blk, i) => (
-              <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
-                {blk}
-              </p>
-            ))}
-            {aiuBlocks.length > 1 ? (
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setAiuExpanded((v) => !v)}
-                >
-                  {aiuExpanded ? s.show_less : s.read_more}
-                </button>
-              </div>
-            ) : null}
+        <section className="editorial-doc-section">
+          <SectionHeader title="Association of Indian Universities (AIU)" />
+          <div className="about-card-split">
+            <img
+              src="/images/about/aiu.webp"
+              alt="Association of Indian Universities logo"
+              className="about-card-media about-card-logo"
+              width={112}
+              height={112}
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="about-card-copy editorial-prose">
+              {shownAiu.map((blk, i) => (
+                <p key={i} className="editorial-prose-p prose-measure">
+                  {blk}
+                </p>
+              ))}
+              {aiuBlocks.length > 1 ? (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setAiuExpanded((v) => !v)}
+                  >
+                    {aiuExpanded ? s.show_less : s.read_more}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title="Banaras Hindu University (BHU)" />
-        <div className="about-card-split">
-          <img
-            src="/images/about/bhu.webp"
-            alt="Banaras Hindu University main gate (Lanka Gate), Varanasi"
-            className="about-card-media about-card-photo"
-            width={1200}
-            height={1553}
-            loading="lazy"
-            decoding="async"
-          />
-          <div className="about-card-copy stack-sm">
-            {shownBhu.map((blk, i) => (
-              <p key={i} className="m-0 text-sm leading-relaxed prose-measure">
-                {blk}
-              </p>
-            ))}
-            {bhuBlocks.length > 1 ? (
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setBhuExpanded((v) => !v)}
-                >
-                  {bhuExpanded ? s.show_less : s.read_more}
-                </button>
-              </div>
-            ) : null}
+        <section className="editorial-doc-section">
+          <SectionHeader title="Banaras Hindu University (BHU)" />
+          <div className="about-card-split">
+            <img
+              src="/images/about/bhu.webp"
+              alt="Banaras Hindu University main gate (Lanka Gate), Varanasi"
+              className="about-card-media about-card-photo"
+              width={1200}
+              height={1553}
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="about-card-copy editorial-prose">
+              {shownBhu.map((blk, i) => (
+                <p key={i} className="editorial-prose-p prose-measure">
+                  {blk}
+                </p>
+              ))}
+              {bhuBlocks.length > 1 ? (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setBhuExpanded((v) => !v)}
+                  >
+                    {bhuExpanded ? s.show_less : s.read_more}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {committees.length > 0 ? (
         <section className="stack-sm">
@@ -526,14 +542,14 @@ export function PrivacyPage() {
         showBack
         backFallback="/"
       />
-      <article className="fest-card fest-card-pad stack-sm prose-measure">
-        <p className="m-0 text-sm leading-relaxed">
+      <article className="editorial-doc-section editorial-prose prose-measure">
+        <p className="editorial-prose-p">
           Your saved events (&ldquo;My Schedule&rdquo;) are stored in your browser&apos;s local storage as <strong>Strictly Necessary</strong> data so your bookmarks stay saved across reloads and cache clears, even if you choose &ldquo;Essential Only&rdquo;. Optional local preferences (such as read notices) and offline caches are stored only in your browser when allowed.
         </p>
-        <p className="m-0 text-sm leading-relaxed">
+        <p className="editorial-prose-p">
           Lost &amp; Found reports are submitted through a Supabase Edge Function protected by Cloudflare Turnstile and rate limiting. Public lost listings omit reporter names and phone numbers; found items and contact details are visible only to authorised staff.
         </p>
-        <p className="m-0 text-sm leading-relaxed">
+        <p className="editorial-prose-p">
           For privacy requests, email{' '}
           <a href="mailto:youthfest@bhu.ac.in?subject=Privacy%20request" className="text-link">
             youthfest@bhu.ac.in

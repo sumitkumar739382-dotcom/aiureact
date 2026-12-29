@@ -17,6 +17,7 @@ import {
 } from './pages/InfoPages';
 import { LostFoundPage } from './pages/LostFoundPage';
 import { NoticeDetailPage, NoticesPage } from './pages/NoticesPage';
+import { SchedulePage } from './pages/SchedulePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { VenueDetailPage, VenuesPage } from './pages/VenuesPage';
 
@@ -64,6 +65,7 @@ function RouteView() {
       'committee',
       'rules-info',
       'about',
+      'schedule',
       'settings',
       'privacy',
       'admin',
@@ -133,6 +135,9 @@ function RouteView() {
     } else if (seg0 === 'about') {
       title = `${s.about_festival_title} — ${base}`;
       desc = 'About the Association of Indian Universities (AIU), Banaras Hindu University (BHU), and Kashi Yuva Mahotsav 2027.';
+    } else if (seg0 === 'schedule') {
+      title = `${s.my_schedule_title} — ${base}`;
+      desc = 'View your saved Kashi Yuva Mahotsav 2027 events organised chronologically by festival day.';
     } else if (seg0 === 'settings') {
       title = `${s.settings_title} — ${base}`;
       desc = 'Manage your saved schedule and offline app installation.';
@@ -177,6 +182,7 @@ function RouteView() {
   if (seg0 === 'committee') return <CommitteePage />;
   if (seg0 === 'rules-info') return <RulesInfoPage />;
   if (seg0 === 'about') return <AboutPage />;
+  if (seg0 === 'schedule') return <SchedulePage />;
   if (seg0 === 'settings') return <SettingsPage />;
   if (seg0 === 'privacy') return <PrivacyPage />;
   if (seg0 === 'admin' || seg0 === 'staff-login') {

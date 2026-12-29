@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bookmark, BookmarkCheck, Clock, MapPin, Phone, Search, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bookmark, BookmarkCheck, Clock, MapPin, Phone, Search, SlidersHorizontal, Users, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
 import { fetchLivePerformances, fetchPerformancesByEvent, isSupabaseConfigured } from '../services/api';
@@ -56,6 +56,21 @@ export function EventsPage() {
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedSet = new Set(prefs.savedEventIds);
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [drawerOpen]);
 
   const loadLiveEvents = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -219,17 +234,136 @@ export function EventsPage() {
     return true;
   });
 
-  const scheduleLabel =
-    prefs.lang === 'hi' ? `समय-सारणी (${savedSet.size})` : `Schedule (${savedSet.size})`;
-  const viewDetailsLabel = prefs.lang === 'hi' ? `${s.view_details} →` : `${s.view_details} →`;
-  const venueFilterLabel = prefs.lang === 'hi' ? 'स्थल' : 'Venue';
-  const allVenuesLabel = prefs.lang === 'hi' ? 'सभी स्थल' : 'All Venues';
-  const clearFiltersLabel = prefs.lang === 'hi' ? 'फ़िल्टर हटाएं' : 'Clear filters';
+  const isHi = prefs.lang === 'hi';
+  const scheduleLabel = isHi ? `समय-सारणी (${savedSet.size})` : `Schedule (${savedSet.size})`;
+  const viewDetailsLabel = isHi ? `${s.view_details} →` : `${s.view_details} →`;
+  const venueFilterLabel = isHi ? 'स्थल' : 'Venue';
+  const allVenuesLabel = isHi ? 'सभी स्थल' : 'All Venues';
+  const clearFiltersLabel = isHi ? 'फ़िल्टर हटाएं' : 'Clear filters';
+  const filtersButtonLabel = isHi ? 'फ़िल्टर' : 'Filters';
+  const drawerActiveCount =
+    (filters.eventSavedOnly ? 1 : 0) +
+    (!filters.eventSavedOnly && filters.eventCategory !== 'All' ? 1 : 0) +
+    (filters.eventVenue ? 1 : 0);
+
+  const activeFilterSummary = [
+    filters.eventSavedOnly ? s.my_schedule_title : '',
+    !filters.eventSavedOnly && filters.eventCategory !== 'All'
+      ? formatCategory(prefs.lang, filters.eventCategory)
+      : '',
+    filters.eventVenue ? venueMap.get(filters.eventVenue)?.name || '' : '',
+  ].filter(Boolean);
+
+  const dayGroups = useMemo(() => {
+    const groups: Array<{ day: number; items: typeof filtered }> = [];
+    for (const item of filtered) {
+      const last = groups[groups.length - 1];
+      if (last && last.day === item.day) {
+        last.items.push(item);
+      } else {
+        groups.push({ day: item.day, items: [item] });
+      }
+    }
+    return groups;
+  }, [filtered]);
 
   const activeBannerCategory =
     !filters.eventSavedOnly && filters.eventCategory !== 'All'
       ? categorySlug(filters.eventCategory)
       : '';
+
+  const renderCategoryButtons = (inDrawer: boolean) => (
+    <>
+      {(() => {
+        const allActive = !filters.eventSavedOnly && filters.eventCategory === 'All';
+        const allLabel = isHi ? 'सभी' : 'All';
+        return (
+          <button
+            key="All"
+            type="button"
+            className={`chip chip-cat cat-tone-all${allActive ? ' active' : ''}`}
+            aria-pressed={allActive}
+            onClick={(e) => {
+              setFilters((f) => ({ ...f, eventCategory: 'All', eventSavedOnly: false }));
+              if (!inDrawer) scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+            }}
+          >
+            <CategoryIcon category="All" size={15} />
+            {allLabel}
+          </button>
+        );
+      })()}
+      <button
+        type="button"
+        className={`chip chip-cat cat-tone-saved${filters.eventSavedOnly ? ' active' : ''}`}
+        aria-pressed={filters.eventSavedOnly}
+        onClick={(e) => {
+          setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }));
+          if (!inDrawer) scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+        }}
+      >
+        <CategoryIcon category="saved" size={15} />
+        {scheduleLabel}
+      </button>
+      {categories
+        .filter((cat) => cat !== 'All')
+        .map((cat) => {
+          const active = !filters.eventSavedOnly && filters.eventCategory === cat;
+          const toneSlug = categorySlug(cat) || 'miscellaneous';
+          const label = formatCategory(prefs.lang, cat);
+          return (
+            <button
+              key={cat}
+              type="button"
+              className={`chip chip-cat cat-tone-${toneSlug}${active ? ' active' : ''}`}
+              aria-pressed={active}
+              onClick={(e) => {
+                setFilters((f) => ({ ...f, eventCategory: cat, eventSavedOnly: false }));
+                if (!inDrawer) scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+              }}
+            >
+              <CategoryIcon category={cat} size={15} />
+              {label}
+            </button>
+          );
+        })}
+    </>
+  );
+
+  const renderVenueButtons = (inDrawer: boolean) => (
+    <>
+      <button
+        type="button"
+        className={!filters.eventVenue ? 'chip active' : 'chip'}
+        aria-pressed={!filters.eventVenue}
+        onClick={(e) => {
+          setFilters((f) => ({ ...f, eventVenue: '' }));
+          syncVenueUrl('');
+          if (!inDrawer) scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
+        }}
+      >
+        {allVenuesLabel}
+      </button>
+      {venuesWithEvents.map((venue) => {
+        const active = filters.eventVenue === venue.id;
+        return (
+          <button
+            key={venue.id}
+            type="button"
+            className={active ? 'chip active' : 'chip'}
+            aria-pressed={active}
+            onClick={(e) => {
+              setFilters((f) => ({ ...f, eventVenue: venue.id }));
+              syncVenueUrl(venue.id);
+              if (!inDrawer) scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
+            }}
+          >
+            {venue.name}
+          </button>
+        );
+      })}
+    </>
+  );
 
   return (
     <div className="stack-md">
@@ -284,148 +418,165 @@ export function EventsPage() {
       </div>
 
       <section className="events-filters events-filters-sticky" aria-label={s.nav_events}>
-        <div className="events-filter-group">
-          <span className="events-filter-label" aria-hidden="true">
-            {prefs.lang === 'hi' ? 'दिन' : 'Day'}
-          </span>
-          <div ref={dayRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_days}>
-            <button
-              type="button"
-              className={filters.eventDay === 0 ? 'chip active' : 'chip'}
-              aria-pressed={filters.eventDay === 0}
-              onClick={(e) => {
-                setFilters((f) => ({ ...f, eventDay: 0 }));
-                scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
-              }}
-            >
-              {s.all_days}
-            </button>
-            {[1, 2, 3, 4, 5].map((day) => {
-              const active = filters.eventDay === day;
-              const shortDate =
-                prefs.lang === 'hi' ? SHORT_DAY_LABELS_HI[day] : SHORT_DAY_LABELS_EN[day];
-              const desktopLabel = `${formatDay(prefs.lang, day)}${shortDate ? ` · ${shortDate}` : ''}`;
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  className={active ? 'chip active' : 'chip'}
-                  aria-pressed={active}
-                  onClick={(e) => {
-                    setFilters((f) => ({ ...f, eventDay: day }));
-                    scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
-                  }}
-                >
-                  <span className="chip-label-desktop">{desktopLabel}</span>
-                  <span className="chip-label-mobile">{shortDate}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="events-filter-divider" aria-hidden="true" />
-
-        <div className="events-filter-group">
-          <span className="events-filter-label" aria-hidden="true">
-            {prefs.lang === 'hi' ? 'श्रेणी' : 'Category'}
-          </span>
-          <div ref={catRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_categories}>
-            {(() => {
-              const allActive = !filters.eventSavedOnly && filters.eventCategory === 'All';
-              const allLabel = prefs.lang === 'hi' ? 'सभी' : 'All';
-              return (
-                <button
-                  key="All"
-                  type="button"
-                  className={`chip chip-cat cat-tone-all${allActive ? ' active' : ''}`}
-                  aria-pressed={allActive}
-                  onClick={(e) => {
-                    setFilters((f) => ({ ...f, eventCategory: 'All', eventSavedOnly: false }));
-                    scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
-                  }}
-                >
-                  <CategoryIcon category="All" size={15} />
-                  {allLabel}
-                </button>
-              );
-            })()}
-            <button
-              type="button"
-              className={`chip chip-cat cat-tone-saved${filters.eventSavedOnly ? ' active' : ''}`}
-              aria-pressed={filters.eventSavedOnly}
-              onClick={(e) => {
-                setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }));
-                scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
-              }}
-            >
-              <CategoryIcon category="saved" size={15} />
-              {scheduleLabel}
-            </button>
-            {categories
-              .filter((cat) => cat !== 'All')
-              .map((cat) => {
-                const active = !filters.eventSavedOnly && filters.eventCategory === cat;
-                const toneSlug = categorySlug(cat) || 'miscellaneous';
-                const label = formatCategory(prefs.lang, cat);
+        <div className="events-filter-day-bar">
+          <div className="events-filter-group events-filter-group-day">
+            <span className="events-filter-label" aria-hidden="true">
+              {isHi ? 'दिन' : 'Day'}
+            </span>
+            <div ref={dayRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_days}>
+              <button
+                type="button"
+                className={filters.eventDay === 0 ? 'chip active' : 'chip'}
+                aria-pressed={filters.eventDay === 0}
+                onClick={(e) => {
+                  setFilters((f) => ({ ...f, eventDay: 0 }));
+                  scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
+                }}
+              >
+                {s.all_days}
+              </button>
+              {[1, 2, 3, 4, 5].map((day) => {
+                const active = filters.eventDay === day;
+                const shortDate = isHi ? SHORT_DAY_LABELS_HI[day] : SHORT_DAY_LABELS_EN[day];
+                const desktopLabel = `${formatDay(prefs.lang, day)}${shortDate ? ` · ${shortDate}` : ''}`;
                 return (
                   <button
-                    key={cat}
+                    key={day}
                     type="button"
-                    className={`chip chip-cat cat-tone-${toneSlug}${active ? ' active' : ''}`}
+                    className={active ? 'chip active' : 'chip'}
                     aria-pressed={active}
                     onClick={(e) => {
-                      setFilters((f) => ({ ...f, eventCategory: cat, eventSavedOnly: false }));
-                      scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
+                      setFilters((f) => ({ ...f, eventDay: day }));
+                      scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
                     }}
                   >
-                    <CategoryIcon category={cat} size={15} />
-                    {label}
+                    <span className="chip-label-desktop">{desktopLabel}</span>
+                    <span className="chip-label-mobile">{shortDate}</span>
                   </button>
                 );
               })}
+            </div>
           </div>
-        </div>
-        <div className="events-filter-divider" aria-hidden="true" />
 
-        <div className="events-filter-group">
-          <span className="events-filter-label" aria-hidden="true">
-            {venueFilterLabel}
-          </span>
-          <div ref={venueRowRef} className="chip-row events-filter-row" role="group" aria-label={venueFilterLabel}>
-            <button
-              type="button"
-              className={!filters.eventVenue ? 'chip active' : 'chip'}
-              aria-pressed={!filters.eventVenue}
-              onClick={(e) => {
-                setFilters((f) => ({ ...f, eventVenue: '' }));
-                syncVenueUrl('');
-                scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
-              }}
-            >
-              {allVenuesLabel}
-            </button>
-            {venuesWithEvents.map((venue) => {
-              const active = filters.eventVenue === venue.id;
-              return (
-                <button
-                  key={venue.id}
-                  type="button"
-                  className={active ? 'chip active' : 'chip'}
-                  aria-pressed={active}
-                  onClick={(e) => {
-                    setFilters((f) => ({ ...f, eventVenue: venue.id }));
-                    syncVenueUrl(venue.id);
-                    scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
-                  }}
-                >
-                  {venue.name}
-                </button>
-              );
-            })}
+          <button
+            type="button"
+            className={drawerActiveCount > 0 ? 'events-mobile-filter-btn active' : 'events-mobile-filter-btn'}
+            aria-expanded={drawerOpen}
+            aria-controls="events-filter-drawer"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>{filtersButtonLabel}</span>
+            {drawerActiveCount > 0 ? (
+              <span className="events-filter-count" aria-label={`${drawerActiveCount} active`}>
+                {drawerActiveCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+
+        <div className="events-filters-desktop-groups">
+          <div className="events-filter-divider" aria-hidden="true" />
+
+          <div className="events-filter-group">
+            <span className="events-filter-label" aria-hidden="true">
+              {isHi ? 'श्रेणी' : 'Category'}
+            </span>
+            <div ref={catRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_categories}>
+              {renderCategoryButtons(false)}
+            </div>
+          </div>
+          <div className="events-filter-divider" aria-hidden="true" />
+
+          <div className="events-filter-group">
+            <span className="events-filter-label" aria-hidden="true">
+              {venueFilterLabel}
+            </span>
+            <div ref={venueRowRef} className="chip-row events-filter-row" role="group" aria-label={venueFilterLabel}>
+              {renderVenueButtons(false)}
+            </div>
           </div>
         </div>
       </section>
+
+      {activeFilterSummary.length > 0 ? (
+        <div className="events-active-summary" aria-live="polite">
+          <span className="events-active-summary-text">
+            {activeFilterSummary.join(' · ')}
+          </span>
+          <button
+            type="button"
+            className="text-link text-xs font-semibold events-summary-clear"
+            onClick={clearAllFilters}
+          >
+            {clearFiltersLabel}
+          </button>
+        </div>
+      ) : null}
+
+      {drawerOpen ? (
+        <div
+          className="modal-backdrop events-drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={filtersButtonLabel}
+          id="events-filter-drawer"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrawerOpen(false);
+          }}
+        >
+          <div className="events-drawer-panel">
+            <div className="events-drawer-header">
+              <h2 className="m-0 font-display text-lg">
+                {isHi ? 'कार्यक्रम फ़िल्टर' : 'Filter Events'}
+              </h2>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={isHi ? 'बंद करें' : 'Close'}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="events-drawer-body stack-md">
+              <div className="stack-xs">
+                <span className="events-drawer-label">{isHi ? 'श्रेणी' : 'Category'}</span>
+                <div className="chip-row" role="group" aria-label={s.all_categories}>
+                  {renderCategoryButtons(true)}
+                </div>
+              </div>
+
+              <div className="divider" aria-hidden="true" />
+
+              <div className="stack-xs">
+                <span className="events-drawer-label">{venueFilterLabel}</span>
+                <div className="chip-row" role="group" aria-label={venueFilterLabel}>
+                  {renderVenueButtons(true)}
+                </div>
+              </div>
+            </div>
+
+            <div className="events-drawer-footer">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={clearAllFilters}
+              >
+                {clearFiltersLabel}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setDrawerOpen(false)}
+              >
+                {isHi ? `${filtered.length} कार्यक्रम देखें` : `Show ${filtered.length} events`}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <section className="stack-sm">
         <SectionHeader title={s.nav_events} count={String(filtered.length)} />
@@ -444,92 +595,119 @@ export function EventsPage() {
             </div>
           </div>
         ) : (
-          <div className="event-cards-grid">
-            {filtered.map((ev) => {
-              const venueName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
-              const isSaved = savedSet.has(ev.id);
-              const dateLabel = ev.day > 0 ? formatEventDate(ev.day, prefs.lang) : '';
-              const dayText = ev.day > 0 ? formatDay(prefs.lang, ev.day) : s.to_be_announced;
-              const { main: timeMain, period: timePeriod } = splitEventTime(ev.startTime, 'TBA');
-              const catSlug = categorySlug(ev.category) || 'miscellaneous';
-              const catLabel = formatCategory(prefs.lang, ev.category);
-              const durationText = isCompetitionEvent(ev)
-                ? formatBrochureTiming(ev, '')
-                : ev.durationMin > 0
-                  ? formatDuration(prefs.lang, ev.durationMin)
-                  : '';
-              const eventHref = `/events/${encodeURIComponent(ev.id)}`;
-              const primaryTitle = prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title;
-              const secondaryTitle = prefs.lang === 'hi' ? ev.title : ev.hindiName;
-              const isLiveNow = liveEventIds.has(ev.id);
-              const liveNowLabel = prefs.lang === 'hi' ? 'अभी लाइव' : 'Live now';
+          <div className="events-day-groups">
+            {dayGroups.map((group) => {
+              const heading = group.day > 0 ? formatDay(prefs.lang, group.day) : s.to_be_announced;
+              const dateLabel = group.day > 0 ? formatEventDate(group.day, prefs.lang) : '';
+              const countLabel =
+                group.items.length === 1
+                  ? isHi
+                    ? '1 कार्यक्रम'
+                    : '1 event'
+                  : isHi
+                    ? `${group.items.length} कार्यक्रम`
+                    : `${group.items.length} events`;
 
               return (
-                <article key={ev.slotKey} className={`event-card cat-tone-${catSlug}`}>
-                  <div className="event-time-badge">
-                    <span className="event-time-main">{timeMain}</span>
-                    {timePeriod ? <span className="event-time-period">{timePeriod}</span> : null}
-                    <span className="event-time-day">{dayText}</span>
-                    {dateLabel ? <span className="event-time-date">{dateLabel}</span> : null}
-                  </div>
-
-                  <div className="event-card-body">
-                    <div className="event-card-top">
-                      <span className="event-cat-kicker">
-                        <CategoryIcon category={ev.category} size={14} />
-                        {catLabel}
-                      </span>
-                      {isLiveNow ? (
-                        <span className="event-live-badge">
-                          <span className="event-live-dot" aria-hidden="true" />
-                          {liveNowLabel}
-                        </span>
-                      ) : null}
-                      <button
-                        type="button"
-                        className={isSaved ? 'icon-btn event-save-btn saved' : 'icon-btn event-save-btn'}
-                        aria-label={isSaved ? s.saved_in_schedule : s.save_to_schedule}
-                        aria-pressed={isSaved}
-                        onClick={() => toggleSavedEvent(ev.id)}
-                      >
-                        {isSaved ? (
-                          <BookmarkCheck size={20} aria-hidden="true" />
-                        ) : (
-                          <Bookmark size={20} aria-hidden="true" />
-                        )}
-                      </button>
+                <section key={group.day} className="events-day-group" aria-label={heading}>
+                  <header className="events-day-heading">
+                    <h3 className="events-day-title">{heading}</h3>
+                    <div className="events-day-meta">
+                      {[dateLabel, countLabel].filter(Boolean).join(' · ')}
                     </div>
+                  </header>
 
-                    <a
-                      href={eventHref}
-                      className="event-card-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate(eventHref);
-                      }}
-                    >
-                      <h3 className="event-card-title">{primaryTitle}</h3>
-                      {ev.slotLabel ? (
-                        <div className="event-card-hindi">{ev.slotLabel}</div>
-                      ) : secondaryTitle && secondaryTitle !== primaryTitle ? (
-                        <div className="event-card-hindi">{secondaryTitle}</div>
-                      ) : null}
-                      <div className="event-card-meta">
-                        <span className="event-meta-venue">
-                          <MapPin size={14} aria-hidden="true" />
-                          {venueName}
-                        </span>
-                        {durationText ? (
-                          <span className="event-meta-venue">
-                            <Clock size={14} aria-hidden="true" />
-                            {durationText}
-                          </span>
-                        ) : null}
-                      </div>
-                      <span className="event-card-cta">{viewDetailsLabel}</span>
-                    </a>
+                  <div className="events-timeline-list">
+                    {group.items.map((ev) => {
+                      const venueName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
+                      const isSaved = savedSet.has(ev.id);
+                      const { main: timeMain, period: timePeriod } = splitEventTime(ev.startTime, 'TBA');
+                      const catSlug = categorySlug(ev.category) || 'miscellaneous';
+                      const catLabel = formatCategory(prefs.lang, ev.category);
+                      const durationText = isCompetitionEvent(ev)
+                        ? formatBrochureTiming(ev, '')
+                        : ev.durationMin > 0
+                          ? formatDuration(prefs.lang, ev.durationMin)
+                          : '';
+                      const eventHref = `/events/${encodeURIComponent(ev.id)}`;
+                      const primaryTitle = isHi && ev.hindiName ? ev.hindiName : ev.title;
+                      const secondaryTitle = isHi ? ev.title : ev.hindiName;
+                      const isLiveNow = liveEventIds.has(ev.id);
+                      const liveNowLabel = isHi ? 'अभी लाइव' : 'Live now';
+
+                      return (
+                        <div key={ev.slotKey} className={`events-timeline-item cat-tone-${catSlug}`}>
+                          <span className="events-timeline-node" aria-hidden="true" />
+                          <article className={`event-card cat-tone-${catSlug}`}>
+                            <div className="event-time-badge">
+                              <span className="event-time-main">{timeMain}</span>
+                              {timePeriod ? <span className="event-time-period">{timePeriod}</span> : null}
+                              <span className="event-time-day">{heading}</span>
+                              {dateLabel ? <span className="event-time-date">{dateLabel}</span> : null}
+                            </div>
+
+                            <div className="event-card-body">
+                              <div className="event-card-top">
+                                <span className="event-cat-kicker">
+                                  <CategoryIcon category={ev.category} size={14} />
+                                  {catLabel}
+                                </span>
+                                {isLiveNow ? (
+                                  <span className="event-live-badge">
+                                    <span className="event-live-dot" aria-hidden="true" />
+                                    {liveNowLabel}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  className={isSaved ? 'icon-btn event-save-btn saved' : 'icon-btn event-save-btn'}
+                                  aria-label={isSaved ? s.saved_in_schedule : s.save_to_schedule}
+                                  aria-pressed={isSaved}
+                                  onClick={() => toggleSavedEvent(ev.id)}
+                                >
+                                  {isSaved ? (
+                                    <BookmarkCheck size={20} aria-hidden="true" />
+                                  ) : (
+                                    <Bookmark size={20} aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
+
+                              <a
+                                href={eventHref}
+                                className="event-card-link"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  navigate(eventHref);
+                                }}
+                              >
+                                <h4 className="event-card-title">{primaryTitle}</h4>
+                                {ev.slotLabel ? (
+                                  <div className="event-card-hindi">{ev.slotLabel}</div>
+                                ) : secondaryTitle && secondaryTitle !== primaryTitle ? (
+                                  <div className="event-card-hindi">{secondaryTitle}</div>
+                                ) : null}
+                                <div className="event-card-meta">
+                                  <span className="event-meta-venue">
+                                    <MapPin size={14} aria-hidden="true" />
+                                    {venueName}
+                                  </span>
+                                  {durationText ? (
+                                    <span className="event-meta-venue">
+                                      <Clock size={14} aria-hidden="true" />
+                                      {durationText}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <span className="event-card-cta">{viewDetailsLabel}</span>
+                              </a>
+                            </div>
+                          </article>
+                        </div>
+                      );
+                    })}
                   </div>
-                </article>
+                </section>
               );
             })}
           </div>
@@ -625,174 +803,184 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
         backFallback="/events"
       />
 
-      <section className="fest-card fest-card-primary fest-card-pad stack-sm">
-        <div className="chip-row">
-          <CategoryBadge category={ev.category} label={catLabel} />
-          <span className="pill pill-primary">{schedulePill}</span>
-          <span className="pill pill-secondary">{durationPill}</span>
-        </div>
-
-        <h2 className="m-0 font-display text-xl">
-          {prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title}
-        </h2>
-        {ev.hindiName && prefs.lang !== 'hi' ? (
-          <div className="text-primary font-semibold">{ev.hindiName}</div>
-        ) : null}
-
-        {ev.description ? (
-          <p className="m-0 text-sm leading-relaxed prose-measure">{ev.description}</p>
-        ) : null}
-
-        <div className="mt-xs row-wrap">
-          <button
-            type="button"
-            className={isSaved ? 'btn btn-secondary' : 'btn btn-primary'}
-            onClick={() => toggleSavedEvent(ev.id)}
-          >
-            {isSaved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
-            {isSaved ? s.saved_in_schedule : s.save_to_schedule}
-          </button>
-          <ShareButton
-            title={ev.title}
-            text={`${ev.title} — ${schedulePill} at ${venueName} (Kashi Yuva Mahotsav 2027)`}
-            path={`/events/${encodeURIComponent(ev.id)}`}
-          />
-          {staff && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => openAdminPanel({ tab: 'live_status', eventId: ev.id })}
-            >
-              {prefs.lang === 'hi' ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
-            </button>
-          ) : null}
-          {staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => openAdminPanel({ tab: 'events', editId: ev.id })}
-            >
-              Edit Event
-            </button>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title={s.venue_heading} icon={<MapPin size={18} aria-hidden="true" />} />
-        <InfoLine label={prefs.lang === 'hi' ? 'दिन व दिनांक' : 'Day & Date'} value={schedulePill} />
-        <InfoLine label="Time" value={ev.startTime || s.to_be_announced} />
-        {(ev.additionalSlots || []).map((slot, idx) => {
-          const extraDate = slot.day > 0 ? formatEventDate(slot.day, prefs.lang) : '';
-          const extraDay = slot.day > 0 ? formatDay(prefs.lang, slot.day) : '';
-          const extraText = [
-            `${extraDay}${extraDate ? ` (${extraDate})` : ''}`,
-            slot.startTime,
-            slot.label,
-          ]
-            .filter(Boolean)
-            .join(' · ');
-          return <InfoLine key={`${slot.day}-${idx}`} label="Also on" value={extraText} />;
-        })}
-        <InfoLine label={s.venue_heading} value={venueName} />
-        {venue ? (
-          <div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => navigate(`/venues/${encodeURIComponent(venue.id)}`)}
-            >
-              {s.view_details}
-            </button>
+      <div className="editorial-doc">
+        <section className="editorial-doc-section editorial-doc-highlight">
+          <div className="chip-row">
+            <CategoryBadge category={ev.category} label={catLabel} />
+            <span className="editorial-tag">{schedulePill}</span>
+            <span className="editorial-tag">{durationPill}</span>
           </div>
-        ) : null}
-      </section>
 
-      <section className="fest-card fest-card-pad stack-sm" aria-label={s.live_lineup_heading}>
-        <div className="row-between-wrap">
-          <SectionHeader
-            title={s.live_lineup_heading}
-            count={performances.length > 0 ? String(performances.length) : undefined}
-          />
-          {performances.length > 0 ? (
-            <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+          <div className="stack-xs">
+            <h2 className="editorial-detail-title">
+              {prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title}
+            </h2>
+            {ev.hindiName && prefs.lang !== 'hi' ? (
+              <div className="editorial-detail-subtitle">{ev.hindiName}</div>
+            ) : null}
+          </div>
+
+          {ev.description ? (
+            <p className="editorial-prose-p prose-measure">{ev.description}</p>
           ) : null}
-        </div>
-        {performances.length === 0 ? (
-          <p className="m-0 text-sm muted-text">{s.live_lineup_empty}</p>
-        ) : (
-          <div className="perf-list">
-            {performances.map((team, idx) => {
-              const rowCls =
-                team.status === 'live'
-                  ? 'perf-row perf-row-live'
-                  : team.status === 'done'
-                    ? 'perf-row perf-row-done'
-                    : 'perf-row';
-              return (
-                <div key={team.id} className={rowCls}>
-                  <div className="perf-row-main">
-                    <span className="perf-pos">#{idx + 1}</span>
-                    <div className="stack-xs flex-1 min-w-0">
-                      <div className="font-bold">{team.universityName}</div>
-                      {team.notes ? <div className="text-xs muted-text">{team.notes}</div> : null}
-                    </div>
-                    <span className={`perf-badge perf-badge-${team.status}`}>
-                      {team.status === 'live' ? (
-                        <span className="perf-live-dot" aria-hidden="true" />
-                      ) : null}
-                      {statusLabel(team.status)}
-                    </span>
-                  </div>
-                </div>
-              );
+
+          <div className="mt-xs row-wrap">
+            <button
+              type="button"
+              className={isSaved ? 'btn btn-secondary' : 'btn btn-primary'}
+              onClick={() => toggleSavedEvent(ev.id)}
+            >
+              {isSaved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
+              {isSaved ? s.saved_in_schedule : s.save_to_schedule}
+            </button>
+            <ShareButton
+              title={ev.title}
+              text={`${ev.title} — ${schedulePill} at ${venueName} (Kashi Yuva Mahotsav 2027)`}
+              path={`/events/${encodeURIComponent(ev.id)}`}
+            />
+            {staff && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => openAdminPanel({ tab: 'live_status', eventId: ev.id })}
+              >
+                {prefs.lang === 'hi' ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
+              </button>
+            ) : null}
+            {staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => openAdminPanel({ tab: 'events', editId: ev.id })}
+              >
+                Edit Event
+              </button>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="editorial-doc-section">
+          <SectionHeader title={s.venue_heading} icon={<MapPin size={18} aria-hidden="true" />} />
+          <div className="editorial-kv-block prose-measure">
+            <InfoLine label={prefs.lang === 'hi' ? 'दिन व दिनांक' : 'Day & Date'} value={schedulePill} />
+            <InfoLine label="Time" value={ev.startTime || s.to_be_announced} />
+            {(ev.additionalSlots || []).map((slot, idx) => {
+              const extraDate = slot.day > 0 ? formatEventDate(slot.day, prefs.lang) : '';
+              const extraDay = slot.day > 0 ? formatDay(prefs.lang, slot.day) : '';
+              const extraText = [
+                `${extraDay}${extraDate ? ` (${extraDate})` : ''}`,
+                slot.startTime,
+                slot.label,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return <InfoLine key={`${slot.day}-${idx}`} label="Also on" value={extraText} />;
             })}
+            <InfoLine label={s.venue_heading} value={venueName} />
           </div>
-        )}
-      </section>
-
-      {isCompetitionEvent(ev) ? (
-        <section className="fest-card fest-card-pad stack-sm">
-          <SectionHeader title={s.participation_heading} icon={<Users size={18} aria-hidden="true" />} />
-          <InfoLine label="Max Participants" value={ev.maxParticipants > 0 ? ev.maxParticipants : 'TBA'} />
-          <InfoLine label="Max Accompanists" value={ev.maxAccompanists} />
-          <InfoLine label="Max Total" value={ev.maxTotal > 0 ? ev.maxTotal : 'TBA'} />
-          <InfoLine label="Duration" value={durationPill} />
-          {ev.setupMinutes != null && ev.setupMinutes > 0 ? (
-            <InfoLine label="Setup Time" value={formatDuration(prefs.lang, ev.setupMinutes)} />
-          ) : null}
-          <InfoLine label="Entries per University" value={ev.entriesPerUniversity} />
-        </section>
-      ) : null}
-
-      {ev.rules ? (
-        <section className="fest-card fest-card-pad stack-sm">
-          <SectionHeader title={s.rules_heading} />
-          <p className="m-0 pre-wrap text-sm leading-relaxed prose-measure">{ev.rules}</p>
-        </section>
-      ) : null}
-
-      {ev.judgingCriteria ? (
-        <section className="fest-card fest-card-pad stack-sm">
-          <SectionHeader title={s.judging_heading} />
-          <p className="m-0 pre-wrap text-sm leading-relaxed prose-measure">{ev.judgingCriteria}</p>
-        </section>
-      ) : null}
-
-      {ev.coordinatorName || ev.coordinatorPhone ? (
-        <section className="fest-card fest-card-pad stack-sm">
-          <SectionHeader title={s.coordinator_heading} />
-          {ev.coordinatorName ? <div className="font-bold">{ev.coordinatorName}</div> : null}
-          {ev.coordinatorPhone ? (
+          {venue ? (
             <div>
-              <a href={safeTelHref(ev.coordinatorPhone)} className="btn btn-outline btn-sm">
-                <Phone size={15} aria-hidden="true" />
-                {s.call_now} · {ev.coordinatorPhone}
-              </a>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => navigate(`/venues/${encodeURIComponent(venue.id)}`)}
+              >
+                {s.view_details}
+              </button>
             </div>
           ) : null}
         </section>
-      ) : null}
+
+        <section className="editorial-doc-section" aria-label={s.live_lineup_heading}>
+          <div className="row-between-wrap">
+            <SectionHeader
+              title={s.live_lineup_heading}
+              count={performances.length > 0 ? String(performances.length) : undefined}
+            />
+            {performances.length > 0 ? (
+              <span className="text-xs muted-text">{s.live_refreshing_hint}</span>
+            ) : null}
+          </div>
+          {performances.length === 0 ? (
+            <p className="editorial-prose-p editorial-prose-muted prose-measure">
+              {s.live_lineup_empty}
+            </p>
+          ) : (
+            <div className="perf-list">
+              {performances.map((team, idx) => {
+                const rowCls =
+                  team.status === 'live'
+                    ? 'perf-row perf-row-live'
+                    : team.status === 'done'
+                      ? 'perf-row perf-row-done'
+                      : 'perf-row';
+                return (
+                  <div key={team.id} className={rowCls}>
+                    <div className="perf-row-main">
+                      <span className="perf-pos">#{idx + 1}</span>
+                      <div className="stack-xs flex-1 min-w-0">
+                        <div className="font-bold">{team.universityName}</div>
+                        {team.notes ? <div className="text-xs muted-text">{team.notes}</div> : null}
+                      </div>
+                      <span className={`perf-badge perf-badge-${team.status}`}>
+                        {team.status === 'live' ? (
+                          <span className="perf-live-dot" aria-hidden="true" />
+                        ) : null}
+                        {statusLabel(team.status)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {isCompetitionEvent(ev) ? (
+          <section className="editorial-doc-section">
+            <SectionHeader title={s.participation_heading} icon={<Users size={18} aria-hidden="true" />} />
+            <div className="editorial-kv-block prose-measure">
+              <InfoLine label="Max Participants" value={ev.maxParticipants > 0 ? ev.maxParticipants : 'TBA'} />
+              <InfoLine label="Max Accompanists" value={ev.maxAccompanists} />
+              <InfoLine label="Max Total" value={ev.maxTotal > 0 ? ev.maxTotal : 'TBA'} />
+              <InfoLine label="Duration" value={durationPill} />
+              {ev.setupMinutes != null && ev.setupMinutes > 0 ? (
+                <InfoLine label="Setup Time" value={formatDuration(prefs.lang, ev.setupMinutes)} />
+              ) : null}
+              <InfoLine label="Entries per University" value={ev.entriesPerUniversity} />
+            </div>
+          </section>
+        ) : null}
+
+        {ev.rules ? (
+          <section className="editorial-doc-section">
+            <SectionHeader title={s.rules_heading} />
+            <p className="editorial-prose-p pre-wrap prose-measure">{ev.rules}</p>
+          </section>
+        ) : null}
+
+        {ev.judgingCriteria ? (
+          <section className="editorial-doc-section">
+            <SectionHeader title={s.judging_heading} />
+            <p className="editorial-prose-p pre-wrap prose-measure">{ev.judgingCriteria}</p>
+          </section>
+        ) : null}
+
+        {ev.coordinatorName || ev.coordinatorPhone ? (
+          <section className="editorial-doc-section">
+            <SectionHeader title={s.coordinator_heading} />
+            {ev.coordinatorName ? <div className="font-bold">{ev.coordinatorName}</div> : null}
+            {ev.coordinatorPhone ? (
+              <div>
+                <a href={safeTelHref(ev.coordinatorPhone)} className="btn btn-outline btn-sm">
+                  <Phone size={15} aria-hidden="true" />
+                  {s.call_now} · {ev.coordinatorPhone}
+                </a>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
     </div>
   );
 }

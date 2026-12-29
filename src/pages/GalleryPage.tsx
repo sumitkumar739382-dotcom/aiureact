@@ -4,21 +4,15 @@ import { formatDay } from '../i18n/strings';
 import { resolveGalleryImage } from '../data/staticContent';
 import { fetchDriveImages, getCachedDriveImages } from '../services/api';
 import type { GalleryItem } from '../types';
+import { combineApprovedGalleryItems, mapDriveImagesToGallery } from '../utils/gallery';
 import { getDriveThumbnailUrl } from '../utils/helpers';
 import { LightboxModal, PageBanner, ResilientImg } from '../components/ui';
 
 export function GalleryPage() {
   const { s, gallery, events, driveUrl, prefs, filters, setFilters, refreshGallery } = useApp();
+  const isHi = prefs.lang === 'hi';
   const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
-    getCachedDriveImages('gallery').map((im, idx) => ({
-      id: `gdrive_${im.fileId}`,
-      title: im.caption || im.name || 'Festival Photo',
-      caption: im.caption || im.name || '',
-      day: Number(im.day || 1),
-      imageKey: im.imageUrl,
-      eventId: null,
-      order: 1000 + idx,
-    })),
+    mapDriveImagesToGallery(getCachedDriveImages('gallery')),
   );
   const [driveLoading, setDriveLoading] = useState(false);
   const [driveError, setDriveError] = useState('');
@@ -37,17 +31,7 @@ export function GalleryPage() {
       }
       fetchDriveImages(driveUrl, 'gallery')
         .then((imgs) => {
-          setDriveItems(
-            imgs.map((im, idx) => ({
-              id: `gdrive_${im.fileId}`,
-              title: im.caption || im.name || 'Festival Photo',
-              caption: im.caption || im.name || '',
-              day: Number(im.day || 1),
-              imageKey: im.imageUrl,
-              eventId: null,
-              order: 1000 + idx,
-            })),
-          );
+          setDriveItems(mapDriveImagesToGallery(imgs));
           if (!quiet) setDriveLoading(false);
         })
         .catch(() => {
@@ -102,11 +86,7 @@ export function GalleryPage() {
   );
 
   const dayPhotos = useMemo(() => {
-    const seen = new Set(approvedGallery.map((g) => resolveGalleryImage(g.imageKey) || g.imageKey));
-    const combined = [
-      ...approvedGallery,
-      ...driveItems.filter((d) => !seen.has(resolveGalleryImage(d.imageKey) || d.imageKey)),
-    ];
+    const combined = combineApprovedGalleryItems(approvedGallery, driveItems);
     return (
       filters.galleryDay === 0 ? combined : combined.filter((g) => g.day === filters.galleryDay)
     ).sort((a, b) => a.day - b.day || a.order - b.order);
@@ -149,6 +129,16 @@ export function GalleryPage() {
     [filtered, eventMap, prefs.lang],
   );
 
+  const allEventsLabel = isHi ? 'सभी कार्यक्रम' : 'All events';
+  const photoCountLabel =
+    filtered.length === 1
+      ? isHi
+        ? '1 फ़ोटो'
+        : '1 photograph'
+      : isHi
+        ? `${filtered.length} फ़ोटो`
+        : `${filtered.length} photographs`;
+
   return (
     <div className="stack-md">
       <PageBanner
@@ -172,7 +162,7 @@ export function GalleryPage() {
         </div>
       ) : null}
 
-      <div className="stack-xs">
+      <div className="gallery-filter-bar stack-xs">
         <div className="chip-row" role="group" aria-label={s.all_days}>
           <button
             type="button"
@@ -195,27 +185,33 @@ export function GalleryPage() {
           ))}
         </div>
 
-        <div className="chip-row" role="group" aria-label="Filter photos by event">
-          <button
-            type="button"
-            className={effectiveEventId === '' ? 'chip active' : 'chip'}
-            aria-pressed={effectiveEventId === ''}
-            onClick={() => setFilters((f) => ({ ...f, galleryEvent: '' }))}
+        {availableEvents.length > 0 ? (
+          <div
+            className="chip-row"
+            role="group"
+            aria-label={isHi ? 'कार्यक्रम के अनुसार फ़िल्टर करें' : 'Filter photos by event'}
           >
-            All events
-          </button>
-          {availableEvents.map((ev) => (
             <button
-              key={ev.id}
               type="button"
-              className={effectiveEventId === ev.id ? 'chip active' : 'chip'}
-              aria-pressed={effectiveEventId === ev.id}
-              onClick={() => setFilters((f) => ({ ...f, galleryEvent: ev.id }))}
+              className={effectiveEventId === '' ? 'chip active' : 'chip'}
+              aria-pressed={effectiveEventId === ''}
+              onClick={() => setFilters((f) => ({ ...f, galleryEvent: '' }))}
             >
-              {ev.title}
+              {allEventsLabel}
             </button>
-          ))}
-        </div>
+            {availableEvents.map((ev) => (
+              <button
+                key={ev.id}
+                type="button"
+                className={effectiveEventId === ev.id ? 'chip active' : 'chip'}
+                aria-pressed={effectiveEventId === ev.id}
+                onClick={() => setFilters((f) => ({ ...f, galleryEvent: ev.id }))}
+              >
+                {ev.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {filtered.length === 0 ? (
@@ -223,42 +219,62 @@ export function GalleryPage() {
           <p className="m-0 muted-text">{s.gallery_empty}</p>
         </div>
       ) : (
-        <div className="gallery-grid">
-          {filtered.map((item, idx) => {
-            const fullSrc = resolveGalleryImage(item.imageKey);
-            const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
-            const dayLabel = formatDay(prefs.lang, item.day);
-            const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
-            const show = () => setLightboxIndex(idx);
-            return (
-              <article
-                key={item.id}
-                className="fest-card fest-card-clickable gallery-card"
-                role="button"
-                tabIndex={0}
-                onClick={show}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    show();
-                  }
-                }}
-              >
-                <div className="gallery-card-media">
-                  <ResilientImg src={thumbSrc} alt={item.title} width={800} height={600} />
-                  <span className="pill pill-saffron-solid gallery-day-badge">{dayLabel}</span>
-                </div>
-                <div className="fest-card-pad stack-xs">
-                  {eventName ? (
-                    <span className="text-xs font-semibold text-primary">{eventName}</span>
-                  ) : null}
-                  <h2 className="m-0 font-display text-base">{item.title}</h2>
-                  {item.caption ? <p className="m-0 text-xs muted-text">{item.caption}</p> : null}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        <section className="stack-sm" aria-label={s.gallery_title}>
+          <div className="gallery-editorial-meta">{photoCountLabel}</div>
+          <div
+            className={
+              filtered.length <= 2
+                ? 'gallery-editorial-masonry gallery-editorial-few'
+                : 'gallery-editorial-masonry'
+            }
+          >
+            {filtered.map((item, idx) => {
+              const fullSrc = resolveGalleryImage(item.imageKey);
+              const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
+              const dayLabel = formatDay(prefs.lang, item.day);
+              const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
+              const show = () => setLightboxIndex(idx);
+              const showCaption =
+                item.caption && item.caption.trim().toLowerCase() !== item.title.trim().toLowerCase();
+              const ratioClass = `gallery-ratio-${idx % 6}`;
+
+              return (
+                <article
+                  key={item.id}
+                  className={`gallery-editorial-card ${ratioClass}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={show}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      show();
+                    }
+                  }}
+                >
+                  <div className="gallery-editorial-media">
+                    <ResilientImg
+                      src={thumbSrc}
+                      alt={item.title}
+                      width={800}
+                      height={600}
+                      loading={idx < 6 ? 'eager' : 'lazy'}
+                    />
+                  </div>
+                  <div className="gallery-editorial-caption">
+                    <div className="gallery-editorial-kicker">
+                      <span>{dayLabel}</span>
+                      {eventName ? <span aria-hidden="true">·</span> : null}
+                      {eventName ? <span className="gallery-editorial-event">{eventName}</span> : null}
+                    </div>
+                    <h2 className="gallery-editorial-title">{item.title}</h2>
+                    {showCaption ? <p className="gallery-editorial-note">{item.caption}</p> : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {lightboxIndex !== null ? (

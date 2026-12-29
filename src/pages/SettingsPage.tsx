@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Database, Monitor, Moon, RefreshCw, SlidersHorizontal, Sun, Trash2 } from 'lucide-react';
+import { BookmarkCheck, Database, Monitor, Moon, RefreshCw, SlidersHorizontal, Sun, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatDay } from '../i18n/strings';
 import { formatBytes } from '../services/storageConsent';
 import { InstallCard, PageBanner, SectionHeader } from '../components/ui';
 
@@ -9,10 +8,8 @@ export function SettingsPage() {
   const {
     s,
     events,
-    venues,
     prefs,
     setTheme,
-    toggleSavedEvent,
     navigate,
     consent,
     setConsentModalOpen,
@@ -27,8 +24,7 @@ export function SettingsPage() {
   const [refreshingCache, setRefreshingCache] = useState(false);
   const isHi = prefs.lang === 'hi';
 
-  const venueMap = new Map(venues.map((v) => [v.id, v]));
-  const savedEvents = events.filter((ev) => prefs.savedEventIds.includes(ev.id));
+  const savedCount = events.filter((ev) => prefs.savedEventIds.includes(ev.id)).length;
 
   return (
     <div className="stack-md">
@@ -43,54 +39,31 @@ export function SettingsPage() {
       </div>
 
       <section className="fest-card fest-card-pad stack-sm">
-        <SectionHeader title={s.my_schedule_title} count={String(savedEvents.length)} />
-        {savedEvents.length === 0 ? (
-          <div className="fest-card fest-card-muted empty-state stack-sm">
-            <p className="m-0 muted-text">{s.no_saved_events}</p>
-            <div>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => navigate('/events')}
-              >
-                {s.browse_events}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="stack-sm">
-            {savedEvents.map((ev) => {
-              const vName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
-              const dayText = ev.day > 0 ? formatDay(prefs.lang, ev.day) : s.to_be_announced;
-              return (
-                <div key={ev.id} className="fest-card fest-card-muted fest-card-pad row-between">
-                  <button
-                    type="button"
-                    className="stack-xs flex-1 text-left btn-ghost"
-                    onClick={() => navigate(`/events/${encodeURIComponent(ev.id)}`)}
-                  >
-                    <div className="font-bold text-sm">
-                      {prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title}
-                    </div>
-                    <div className="text-xs muted-text">
-                      {[dayText, ev.startTime || s.to_be_announced, vName].join(' · ')}
-                    </div>
-                  </button>
-                  <div className="row-center">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={s.remove_from_schedule}
-                      onClick={() => toggleSavedEvent(ev.id)}
-                    >
-                      <Trash2 size={18} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <SectionHeader title={s.my_schedule_title} count={String(savedCount)} />
+        <p className="m-0 text-sm muted-text">
+          {savedCount === 0
+            ? s.no_saved_events
+            : isHi
+              ? `आपने ${savedCount} कार्यक्रम सहेजे हैं। उन्हें दिन-वार समय-सारणी में देखें या प्रबंधित करें।`
+              : `You have ${savedCount} saved ${savedCount === 1 ? 'event' : 'events'}. View and manage them on the dedicated day-wise schedule page.`}
+        </p>
+        <div className="row-wrap">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => navigate('/schedule')}
+          >
+            <BookmarkCheck size={15} aria-hidden="true" />
+            {isHi ? 'मेरी समय-सारणी खोलें' : 'Open My Schedule'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => navigate('/events')}
+          >
+            {s.browse_events}
+          </button>
+        </div>
       </section>
 
       <InstallCard compact />

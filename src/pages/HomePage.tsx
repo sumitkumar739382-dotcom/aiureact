@@ -33,6 +33,7 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { CategoryIcon, InstallCard, LightboxModal, ResilientImg } from '../components/ui';
+import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
@@ -211,7 +212,7 @@ export function HomePage() {
       sub: s.tile_about_sub,
     },
     {
-      path: '/settings',
+      path: '/schedule',
       Icon: BookmarkCheck,
       tone: 'ganga',
       title: s.tile_schedule,
@@ -227,29 +228,6 @@ export function HomePage() {
   ];
 
   const isHi = prefs.lang === 'hi';
-  const showcaseItems = [
-    {
-      href: '/events',
-      src: '/images/venues/venue_onkar_nath.jpg',
-      alt: isHi ? 'पंडित ओंकार नाथ ठाकुर सभागार, बीएचयू' : 'Pt. Onkar Nath Thakur Auditorium, BHU',
-      title: s.fest_showcase_music_title,
-      sub: s.fest_showcase_music_sub,
-    },
-    {
-      href: '/events',
-      src: '/images/venues/venue_visual_arts.jpg',
-      alt: isHi ? 'दृश्य कला संकाय, बीएचयू' : 'Faculty of Visual Arts, BHU',
-      title: s.fest_showcase_arts_title,
-      sub: s.fest_showcase_arts_sub,
-    },
-    {
-      href: '/venues',
-      src: '/images/venues/venue_swatantrata_bhawan.jpg',
-      alt: isHi ? 'स्वतंत्रता भवन, बीएचयू' : 'Swatantrata Bhawan, BHU',
-      title: s.fest_showcase_campus_title,
-      sub: s.fest_showcase_campus_sub,
-    },
-  ];
 
   const featuredGallery =
     dataSource === 'supabase' || !isSupabaseConfigured()
@@ -430,50 +408,8 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 1. Festival Spirit Showcase — authentic BHU campus & venue photography */}
-      <section className="home-section stack-sm" aria-label={s.fest_showcase_heading}>
-        <div className="section-header">
-          <h2 className="section-title">{s.fest_showcase_heading}</h2>
-          <a
-            href="/gallery"
-            className="text-link text-sm"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/gallery');
-            }}
-          >
-            {s.nav_gallery}
-          </a>
-        </div>
-        <div className="fest-showcase-grid">
-          {showcaseItems.map((card) => (
-            <a
-              key={card.title}
-              href={card.href}
-              className="fest-showcase-card"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(card.href);
-              }}
-            >
-              <img
-                src={card.src}
-                alt={card.alt}
-                className="fest-showcase-img"
-                width={1024}
-                height={512}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-              />
-              <div className="fest-showcase-overlay">
-                <span className="fest-showcase-title">{card.title}</span>
-                <span className="fest-showcase-sub">{card.sub}</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
+      {/* 1. Festival Spirit — dynamic auto-scrolling gallery powered by existing Gallery data */}
+      <FestivalSpiritCarousel />
 
       {/* 2. Featured Gallery Highlights (selected by Super Admin) */}
       {featuredGallery.length > 0 ? (

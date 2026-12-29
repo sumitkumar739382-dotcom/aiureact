@@ -213,6 +213,7 @@ export function getActiveNavId(path: string): string | null {
   if (matchesRoutePrefix(p, '/gallery')) return 'gallery';
   if (matchesRoutePrefix(p, '/lost-found')) return 'lost-found';
   if (matchesRoutePrefix(p, '/accommodation')) return 'accommodation';
+  if (matchesRoutePrefix(p, '/schedule')) return 'schedule';
   if (matchesRoutePrefix(p, '/settings')) return 'settings';
   if (matchesRoutePrefix(p, '/help')) return 'help';
   return null;

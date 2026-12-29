@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  BookmarkCheck,
   Building2,
   Calendar,
   Compass,
@@ -71,6 +72,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { id: 'gallery', path: '/gallery', label: s.nav_gallery, Icon: Images },
     { id: 'lost-found', path: '/lost-found', label: s.nav_lost_found, Icon: Package },
     { id: 'accommodation', path: '/accommodation', label: s.tile_accommodation, Icon: Building2 },
+    { id: 'schedule', path: '/schedule', label: s.tile_schedule, Icon: BookmarkCheck },
     { id: 'settings', path: '/settings', label: s.nav_settings, Icon: Settings },
   ];
 
