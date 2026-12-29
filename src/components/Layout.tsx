@@ -302,47 +302,59 @@ export function Layout({ children }: { children: React.ReactNode }) {
               decoding="async"
             />
             <div className="footer-inner">
-              <nav className="footer-nav-pills" aria-label="Footer links">
-                <a
-                  href="/events"
-                  className="footer-pill-btn"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/events');
-                  }}
-                >
-                  {s.nav_events}
-                </a>
-                <a
-                  href="/venues"
-                  className="footer-pill-btn"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/venues');
-                  }}
-                >
-                  {s.nav_venues}
-                </a>
-                <a
-                  href="/accommodation"
-                  className="footer-pill-btn"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/accommodation');
-                  }}
-                >
-                  {s.tile_accommodation}
-                </a>
-                <a
-                  href="/help"
-                  className="footer-pill-btn"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/help');
-                  }}
-                >
-                  {s.nav_help}
-                </a>
+              <nav className="footer-nav-bullets" aria-label="Footer links">
+                <ul className="footer-bullet-col">
+                  <li>
+                    <a
+                      href="/events"
+                      className="footer-bullet-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/events');
+                      }}
+                    >
+                      {s.nav_events}
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/venues"
+                      className="footer-bullet-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/venues');
+                      }}
+                    >
+                      {s.nav_venues}
+                    </a>
+                  </li>
+                </ul>
+                <ul className="footer-bullet-col">
+                  <li>
+                    <a
+                      href="/accommodation"
+                      className="footer-bullet-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/accommodation');
+                      }}
+                    >
+                      {s.tile_accommodation}
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/help"
+                      className="footer-bullet-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/help');
+                      }}
+                    >
+                      {s.nav_help}
+                    </a>
+                  </li>
+                </ul>
               </nav>
               <div className="footer-legal-links">
                 <a
