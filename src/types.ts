@@ -1,4 +1,5 @@
 export type Language = 'en' | 'hi';
+export type ThemeMode = 'system' | 'light' | 'dark';
 
 export type StaffRole = 'super_admin' | 'organiser' | 'tech_volunteer' | 'volunteer';
 
@@ -269,6 +270,7 @@ export interface OfficialContent {
 
 export interface UserPrefs {
   lang: Language;
+  theme?: ThemeMode;
   savedEventIds: string[];
   readNoticeIds: string[];
 }

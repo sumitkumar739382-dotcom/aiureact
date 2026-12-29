@@ -145,6 +145,185 @@
   --shadow-modal: 0 16px 40px rgba(36, 20, 21, 0.42);
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bhu-cream: #0b0a0a;
+  --bhu-ivory: #131112;
+  --bhu-sand: #1c191a;
+  --bhu-sand-border: #332c2e;
+  --bhu-header-bg: #100e0f;
+
+  --bhu-ink: #ebe4da;
+  --bhu-ink-muted: #a69b90;
+  --bhu-white: #f5f0ea;
+  --overlay-backdrop: rgba(4, 3, 4, 0.86);
+
+  --bhu-maroon: #b56568;
+  --bhu-maroon-dark: #964c50;
+  --bhu-maroon-container: #2a1617;
+  --bhu-on-maroon-container: #e6c5c6;
+
+  --bhu-indigo: #7688c2;
+  --bhu-indigo-container: #161d33;
+  --bhu-on-indigo-container: #c7d1ed;
+  --bhu-ganga-blue: #5894b3;
+  --bhu-ganga-deep: #78adc9;
+  --bhu-ganga-container: #10202a;
+  --bhu-gold: #b89d64;
+
+  --bhu-saffron: #c98842;
+  --bhu-saffron-hover: #d69854;
+  --bhu-saffron-border: #9c672c;
+  --bhu-saffron-deep: #cfa06b;
+  --bhu-saffron-container: #291b12;
+  --bhu-on-saffron-container: #e6cdb5;
+
+  --fest-rani-container: #2b141e;
+  --fest-violet-container: #20152e;
+  --fest-marigold-ink: #cfa959;
+  --fest-marigold-container: #29210e;
+  --fest-teal-container: #102421;
+  --fest-saffron-tile-ink: #cf976b;
+  --fest-saffron-tile-bg: #291b12;
+  --fest-plum-container: #24152b;
+  --fest-gold-container: #261f10;
+  --fest-gold-ink: #cbb06e;
+  --fest-glow: radial-gradient(ellipse 80% 42% at 50% 0%, rgba(181, 101, 104, 0.08) 0%, rgba(184, 157, 100, 0.05) 36%, rgba(184, 157, 100, 0.02) 62%, transparent 100%);
+
+  --color-success: #62b090;
+  --color-success-bg: #11241c;
+  --color-error: #cc7a7a;
+  --color-error-bg: #2b1315;
+  --color-warning: #c9a753;
+  --color-warning-bg: #291f0e;
+  --color-info: #789bc7;
+  --color-info-bg: #131e2e;
+
+  --status-crowded-ink: #cc9566;
+  --status-crowded-bg: #2b1a10;
+
+  --alert-crimson: #c96161;
+  --alert-crimson-dark: #ab4b4b;
+  --alert-crimson-container: #2b1314;
+  --on-alert-crimson-container: #e8c5c5;
+  --alert-border: rgba(201, 97, 97, 0.35);
+
+  --bg: var(--bhu-cream);
+  --surface: var(--bhu-ivory);
+  --surface-variant: var(--bhu-sand);
+  --border: rgba(184, 157, 100, 0.18);
+  --border-strong: var(--bhu-sand-border);
+  --primary: var(--bhu-maroon);
+  --on-primary: #14090a;
+  --primary-container: var(--bhu-maroon-container);
+  --on-primary-container: var(--bhu-on-maroon-container);
+  --secondary: var(--bhu-indigo);
+  --on-secondary: #0a0f1f;
+  --secondary-container: var(--bhu-indigo-container);
+  --on-secondary-container: var(--bhu-on-indigo-container);
+  --text: var(--bhu-ink);
+  --text-muted: var(--bhu-ink-muted);
+  --focus-ring: var(--bhu-indigo);
+  --link-color: var(--bhu-gold);
+  --danger: var(--alert-crimson);
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.55);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.7);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="dark"] body {
+  background-color: var(--bg);
+}
+
+[data-theme="dark"] body::before,
+[data-theme="dark"] body::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(72px);
+  will-change: transform, border-radius;
+}
+
+[data-theme="dark"] body::before {
+  top: -18vmax;
+  left: -14vmax;
+  width: 68vmax;
+  height: 56vmax;
+  border-radius: 42% 58% 70% 30% / 45% 35% 65% 55%;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(150, 32, 36, 0.28) 0%, transparent 65%),
+    radial-gradient(circle at 75% 70%, rgba(184, 157, 100, 0.16) 0%, transparent 60%);
+  animation: kym-blob-drift-a 22s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] body::after {
+  right: -16vmax;
+  bottom: -18vmax;
+  width: 64vmax;
+  height: 62vmax;
+  border-radius: 63% 37% 34% 66% / 58% 62% 38% 42%;
+  background:
+    radial-gradient(circle at 60% 45%, rgba(156, 103, 44, 0.22) 0%, transparent 64%),
+    radial-gradient(circle at 25% 75%, rgba(128, 24, 27, 0.2) 0%, transparent 62%);
+  animation: kym-blob-drift-b 28s ease-in-out infinite alternate;
+}
+
+@keyframes kym-blob-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    border-radius: 42% 58% 70% 30% / 45% 35% 65% 55%;
+  }
+  50% {
+    transform: translate3d(12vmax, 10vmax, 0) rotate(22deg) scale(1.08);
+    border-radius: 58% 42% 38% 62% / 35% 65% 40% 60%;
+  }
+  100% {
+    transform: translate3d(20vmax, 4vmax, 0) rotate(40deg) scale(0.95);
+    border-radius: 34% 66% 52% 48% / 62% 38% 58% 42%;
+  }
+}
+
+@keyframes kym-blob-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    border-radius: 63% 37% 34% 66% / 58% 62% 38% 42%;
+  }
+  50% {
+    transform: translate3d(-14vmax, -10vmax, 0) rotate(-25deg) scale(1.1);
+    border-radius: 38% 62% 66% 34% / 44% 36% 64% 56%;
+  }
+  100% {
+    transform: translate3d(-22vmax, -4vmax, 0) rotate(-42deg) scale(0.94);
+    border-radius: 52% 48% 40% 60% / 66% 34% 52% 48%;
+  }
+}
+
+[data-theme="dark"] .app-shell {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+[data-theme="dark"] .fest-card,
+[data-theme="dark"] .home-tile,
+[data-theme="dark"] .upnext-card {
+  background: rgba(22, 16, 17, 0.22);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border-color: rgba(255, 245, 235, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .fest-card-muted {
+  background: rgba(28, 22, 23, 0.18);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+}
+
 *,
 *::before,
 *::after {
@@ -1537,7 +1716,7 @@ img {
   border-radius: var(--fest-radius-hero);
   border: 1.5px solid var(--bhu-gold);
   background: var(--bhu-maroon-dark);
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 2.4 / 1;
   text-decoration: none;
   color: var(--bhu-ivory);
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease;
@@ -1576,7 +1755,7 @@ img {
   font-size: var(--fs-h3);
   font-weight: 700;
   line-height: 1.2;
-  color: var(--bhu-ivory);
+  color: #fffdf6;
 }
 
 .fest-showcase-sub {
@@ -5591,3 +5770,133 @@ img {
   border-top: 1px solid var(--border);
 }
 
+
+/* Dark mode: muted gray top accent lines on all tiles & cards */
+[data-theme="dark"] .fest-card,
+[data-theme="dark"] [class*="tile"],
+[data-theme="dark"] [class*="card"],
+[data-theme="dark"] .home-section > div > * {
+  border-top-color: rgba(195, 190, 186, 0.26) !important;
+}
+
+[data-theme="dark"] .fest-card::before,
+[data-theme="dark"] [class*="tile"]::before,
+[data-theme="dark"] [class*="card"]::before,
+[data-theme="dark"] .home-section > div > *::before {
+  background: rgba(195, 190, 186, 0.26) !important;
+  border-color: rgba(195, 190, 186, 0.26) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 1),
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 1),
+[data-theme="dark"] [class*="card"]:nth-child(4n + 1),
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 1) {
+  border-top-color: rgba(225, 220, 216, 0.34) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 1)::before,
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 1)::before,
+[data-theme="dark"] [class*="card"]:nth-child(4n + 1)::before,
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 1)::before {
+  background: rgba(225, 220, 216, 0.34) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 2),
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 2),
+[data-theme="dark"] [class*="card"]:nth-child(4n + 2),
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 2) {
+  border-top-color: rgba(175, 170, 166, 0.26) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 2)::before,
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 2)::before,
+[data-theme="dark"] [class*="card"]:nth-child(4n + 2)::before,
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 2)::before {
+  background: rgba(175, 170, 166, 0.26) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 3),
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 3),
+[data-theme="dark"] [class*="card"]:nth-child(4n + 3),
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 3) {
+  border-top-color: rgba(140, 136, 133, 0.28) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 3)::before,
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 3)::before,
+[data-theme="dark"] [class*="card"]:nth-child(4n + 3)::before,
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 3)::before {
+  background: rgba(140, 136, 133, 0.28) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 4),
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 4),
+[data-theme="dark"] [class*="card"]:nth-child(4n + 4),
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 4) {
+  border-top-color: rgba(205, 200, 196, 0.24) !important;
+}
+
+[data-theme="dark"] .fest-card:nth-child(4n + 4)::before,
+[data-theme="dark"] [class*="tile"]:nth-child(4n + 4)::before,
+[data-theme="dark"] [class*="card"]:nth-child(4n + 4)::before,
+[data-theme="dark"] .home-section > div > *:nth-child(4n + 4)::before {
+  background: rgba(205, 200, 196, 0.24) !important;
+}
+
+/* Dark mode: crisp white headings */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] .section-title {
+  color: var(--bhu-white);
+}
+
+/* Equal-width call/contact buttons in emergency/help grids */
+.home-emergency-grid .row-wrap > a.btn {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+
+[data-theme="dark"] .home-emergency-grid .btn-danger {
+  background: var(--surface-variant);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .home-emergency-grid .btn-danger:hover {
+  background: var(--bhu-maroon-container);
+  color: var(--bhu-on-maroon-container);
+  border-color: var(--primary);
+}
+
+
+
+
+
+/* Remove multiply blend mode and header background so page background is common */
+.official-header,
+.official-page-header,
+.official-header-slim,
+.official-header-slim-wrap,
+.official-header-picture {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom: none !important;
+}
+
+[data-theme="dark"] .official-header-slim {
+  mix-blend-mode: normal;
+}
+
+/* Dark mode: glassmorphic Events filter panel */
+[data-theme="dark"] .events-filters {
+  background: rgba(22, 16, 17, 0.42);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border-color: rgba(255, 245, 235, 0.14);
+}
+
+[data-theme="dark"] .events-filter-divider {
+  background: rgba(255, 245, 235, 0.1);
+}

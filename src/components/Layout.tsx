@@ -260,7 +260,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 <img
                   className="official-header-slim"
-                  src="/images/official_header.png"
+                  src="/images/untitled-design-transparent.png"
                   width={1024}
                   height={197}
                   alt="Kashi Yuva Mahotsav 2027 — AIU 40th Inter-University North Central Zone Youth Festival, Banaras Hindu University"

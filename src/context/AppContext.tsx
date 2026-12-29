@@ -36,6 +36,7 @@ import type {
   FestivalEvent,
   GalleryItem,
   Language,
+  ThemeMode,
   Notice,
   OfficialContent,
   StaffProfile,
@@ -138,18 +139,23 @@ function readPrefs(): UserPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) {
-      return { lang: 'en', savedEventIds, readNoticeIds: [] };
+      return { lang: 'en', theme: 'system', savedEventIds, readNoticeIds: [] };
     }
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
+    const theme: ThemeMode =
+      parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+        ? parsed.theme
+        : 'system';
     return {
       lang: 'en',
+      theme,
       savedEventIds,
       readNoticeIds: Array.isArray(parsed.readNoticeIds)
         ? parsed.readNoticeIds.filter((id): id is string => typeof id === 'string')
         : [],
     };
   } catch {
-    return { lang: 'en', savedEventIds, readNoticeIds: [] };
+    return { lang: 'en', theme: 'system', savedEventIds, readNoticeIds: [] };
   }
 }
 
@@ -192,6 +198,7 @@ export interface AppContextValue {
   prefs: UserPrefs;
   s: AppStrings;
   setLanguage: (lang: Language) => void;
+  setTheme: (theme: ThemeMode) => void;
   toggleSavedEvent: (eventId: string) => void;
   markNoticeRead: (noticeId: string) => void;
   markAllNoticesRead: () => void;
@@ -878,6 +885,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [prefs, persistPrefs],
   );
 
+  const setTheme = useCallback(
+    (theme: ThemeMode) => {
+      persistPrefs({ ...prefs, theme });
+    },
+    [prefs, persistPrefs],
+  );
+
+  useEffect(() => {
+    const mode: ThemeMode = prefs.theme ?? 'system';
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+      document.documentElement.setAttribute('data-theme', resolved);
+      const themeMeta = document.head.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', resolved === 'dark' ? '#140e0f' : '#80181b');
+      }
+    };
+    apply();
+    if (mode !== 'system') return;
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [prefs.theme]);
+
   const toggleSavedEvent = useCallback(
     (eventId: string) => {
       const exists = prefs.savedEventIds.includes(eventId);
@@ -916,6 +947,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       prefs,
       s,
       setLanguage,
+      setTheme,
       toggleSavedEvent,
       markNoticeRead,
       markAllNoticesRead,
@@ -971,6 +1003,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       prefs,
       s,
       setLanguage,
+      setTheme,
       toggleSavedEvent,
       markNoticeRead,
       markAllNoticesRead,

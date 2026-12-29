@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Database, RefreshCw, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Database, Monitor, Moon, RefreshCw, SlidersHorizontal, Sun, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { formatBytes } from '../services/storageConsent';
@@ -11,6 +11,7 @@ export function SettingsPage() {
     events,
     venues,
     prefs,
+    setTheme,
     toggleSavedEvent,
     navigate,
     consent,
@@ -93,6 +94,46 @@ export function SettingsPage() {
       </section>
 
       <InstallCard compact />
+
+      <section className="fest-card fest-card-pad stack-sm">
+        <div className="row-between-wrap">
+          <div className="row-center">
+            <Moon size={17} className="text-primary" aria-hidden="true" />
+            <h2 className="m-0 font-display text-base">
+              {isHi ? 'थीम और दिखावट' : 'Appearance'}
+            </h2>
+          </div>
+        </div>
+        <div className="row-wrap" role="group" aria-label={isHi ? 'थीम चुनें' : 'Select theme'}>
+          <button
+            type="button"
+            className={(prefs.theme ?? 'system') === 'system' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
+            onClick={() => setTheme('system')}
+            aria-pressed={(prefs.theme ?? 'system') === 'system'}
+          >
+            <Monitor size={14} aria-hidden="true" />
+            {isHi ? 'सिस्टम' : 'System'}
+          </button>
+          <button
+            type="button"
+            className={prefs.theme === 'light' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
+            onClick={() => setTheme('light')}
+            aria-pressed={prefs.theme === 'light'}
+          >
+            <Sun size={14} aria-hidden="true" />
+            {isHi ? 'लाइट' : 'Light'}
+          </button>
+          <button
+            type="button"
+            className={prefs.theme === 'dark' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
+            onClick={() => setTheme('dark')}
+            aria-pressed={prefs.theme === 'dark'}
+          >
+            <Moon size={14} aria-hidden="true" />
+            {isHi ? 'डार्क' : 'Dark'}
+          </button>
+        </div>
+      </section>
 
       <section className="fest-card fest-card-pad stack-sm">
         <div className="row-between-wrap">
