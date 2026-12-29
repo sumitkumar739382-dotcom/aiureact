@@ -673,6 +673,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void refreshCacheStats();
   }, [applyPublicBundle, refreshRemoteData, refreshCacheStats]);
 
+  // Auto-refresh live festival data every 30 seconds while tab is visible and online
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const AUTO_REFRESH_MS = 30_000;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void refreshRemoteData();
+      }
+    }, AUTO_REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void refreshRemoteData();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refreshRemoteData]);
+
   const applyConsent = useCallback(
     async (next: StorageConsent) => {
       writeStoredConsent(next);
