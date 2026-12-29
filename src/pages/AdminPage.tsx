@@ -428,7 +428,7 @@ export function AdminPage() {
     return (
       <div className="admin-login-shell stack-md">
         <PageTopBar title={s.staff_login_title} />
-        <form className="fest-card fest-card-pad stack-sm" onSubmit={handleLogin}>
+        <form className="fest-card fest-card-primary fest-card-pad admin-login-card stack-sm" onSubmit={handleLogin}>
           <div className="row-center">
             <img
               src="/images/launcher_emblem.jpg"
@@ -442,6 +442,7 @@ export function AdminPage() {
                 <Shield size={16} className="text-primary" aria-hidden="true" />
                 <h2 className="m-0 font-display text-lg">Authorised Staff Sign-In</h2>
               </div>
+              <p className="m-0 text-xs muted-text">Sign in with your assigned festival staff credentials.</p>
             </div>
           </div>
           <div className="field-group">
@@ -479,7 +480,7 @@ export function AdminPage() {
           ) : null}
           <button
             type="submit"
-            className={signingIn ? 'btn btn-primary btn-loading' : 'btn btn-primary'}
+            className={signingIn ? 'btn btn-primary btn-full btn-loading' : 'btn btn-primary btn-full'}
             disabled={signingIn}
           >
             {signingIn ? 'Signing in…' : 'Sign In'}
@@ -808,15 +809,15 @@ export function AdminPage() {
 
   return (
     <div className="stack-lg">
-      <div className="fest-card fest-card-primary fest-card-pad row-between-wrap">
+      <div className="fest-card fest-card-primary fest-card-pad admin-topbar">
         <div className="stack-xs">
           <PageTopBar title={s.tile_admin} showBack={false} />
           <div className="row-wrap text-xs muted-text">
             <span>Signed in as <strong>{staff.displayName}</strong></span>
-            <span className="pill pill-primary">{staff.role}</span>
+            <span className="pill pill-primary">{ROLE_LABELS[staff.role] || staff.role}</span>
           </div>
         </div>
-        <div className="row-wrap">
+        <div className="admin-topbar-actions">
           {canChangeOwnPw ? (
             <button
               type="button"
@@ -889,38 +890,54 @@ export function AdminPage() {
       ) : null}
 
       {overviewCounts ? (
-        <section className="quick-access-grid" aria-label="Admin overview">
-          <div className="fest-card fest-card-pad stack-xs">
-            <span className="text-xs muted-text font-semibold uppercase">Push Subscribers</span>
-            <span className="font-display text-xl text-primary">{overviewCounts.pushSubscribers}</span>
+        <section className="admin-overview-grid" aria-label="Admin overview">
+          <div className="fest-card admin-kpi-card">
+            <span className="admin-kpi-label">Push Subscribers</span>
+            <span className="admin-kpi-value">{overviewCounts.pushSubscribers}</span>
           </div>
-          <div className="fest-card fest-card-pad stack-xs">
-            <span className="text-xs muted-text font-semibold uppercase">Pending Gallery</span>
-            <span className="font-display text-xl text-primary">{overviewCounts.pendingGallery}</span>
-          </div>
-          <div className="fest-card fest-card-pad stack-xs">
-            <span className="text-xs muted-text font-semibold uppercase">Open Lost &amp; Found</span>
-            <span className="font-display text-xl text-primary">{overviewCounts.openLostFound}</span>
-          </div>
-          <div className="fest-card fest-card-pad stack-xs">
-            <span className="text-xs muted-text font-semibold uppercase">Live Stages</span>
-            <span className="font-display text-xl text-primary">{overviewCounts.livePerformances}</span>
-          </div>
-          <div className="fest-card fest-card-pad stack-xs">
-            <span className="text-xs muted-text font-semibold uppercase">Open Queries</span>
-            <span className="font-display text-xl text-primary">{overviewCounts.openQueries}</span>
-          </div>
+          <button
+            type="button"
+            className="fest-card admin-kpi-card admin-kpi-btn"
+            onClick={() => allowedTabs.includes('gallery') && setActiveTab('gallery')}
+          >
+            <span className="admin-kpi-label">Pending Gallery</span>
+            <span className="admin-kpi-value">{overviewCounts.pendingGallery}</span>
+          </button>
+          <button
+            type="button"
+            className="fest-card admin-kpi-card admin-kpi-btn"
+            onClick={() => allowedTabs.includes('lost_found') && setActiveTab('lost_found')}
+          >
+            <span className="admin-kpi-label">Open Lost &amp; Found</span>
+            <span className="admin-kpi-value">{overviewCounts.openLostFound}</span>
+          </button>
+          <button
+            type="button"
+            className="fest-card admin-kpi-card admin-kpi-btn"
+            onClick={() => allowedTabs.includes('live_status') && setActiveTab('live_status')}
+          >
+            <span className="admin-kpi-label">Live Stages</span>
+            <span className="admin-kpi-value">{overviewCounts.livePerformances}</span>
+          </button>
+          <button
+            type="button"
+            className="fest-card admin-kpi-card admin-kpi-btn"
+            onClick={() => allowedTabs.includes('queries') && setActiveTab('queries')}
+          >
+            <span className="admin-kpi-label">Open Queries</span>
+            <span className="admin-kpi-value">{overviewCounts.openQueries}</span>
+          </button>
         </section>
       ) : null}
 
-      <div className="chip-row" role="tablist" aria-label="Admin sections">
+      <div className="admin-tab-bar" role="tablist" aria-label="Admin sections">
         {allowedTabs.map((tab) => (
           <button
             key={tab}
             type="button"
             role="tab"
             aria-selected={activeTab === tab}
-            className={activeTab === tab ? 'chip active' : 'chip'}
+            className={activeTab === tab ? 'admin-tab-btn active' : 'admin-tab-btn'}
             onClick={() => setActiveTab(tab)}
           >
             {tab === 'live_status' ? s.live_status_tab : TAB_LABELS[tab] || tab}
@@ -1705,7 +1722,7 @@ export function AdminPage() {
           {lfItems.length === 0 ? (
             <div className="fest-card fest-card-muted empty-state">No reports submitted yet.</div>
           ) : (
-            <div className="stack-sm">
+            <div className="admin-cards-grid">
               {lfItems.map((it) => (
                 <div key={it.id} className="fest-card fest-card-pad stack-xs">
                   <div className="row-between-wrap">
@@ -1791,7 +1808,7 @@ export function AdminPage() {
           {helpQueries.length === 0 ? (
             <div className="fest-card fest-card-muted empty-state">No helpdesk queries submitted yet.</div>
           ) : (
-            <div className="stack-sm">
+            <div className="admin-cards-grid">
               {helpQueries.map((q) => (
                 <div key={q.id} className="fest-card fest-card-pad stack-xs">
                   <div className="row-between-wrap">
