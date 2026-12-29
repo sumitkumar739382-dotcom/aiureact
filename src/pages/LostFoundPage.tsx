@@ -298,7 +298,7 @@ export function LostFoundPage() {
         title={s.lost_found_title}
         subtitle={s.lost_found_banner_sub}
         kicker={s.date_pill}
-        image="/images/img_theatre_literary_arts.webp"
+        image="/images/venues/venue_k_n_udupa.webp"
         tone="maroon"
       />
       <div className="row-wrap">

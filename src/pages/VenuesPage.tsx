@@ -35,7 +35,7 @@ export function VenuesPage() {
         title={s.nav_venues}
         subtitle={s.venues_banner_sub}
         kicker={venueCountLabel}
-        image="/images/img_bhu_hero_banner.webp"
+        image="/images/venues/venue_swatantrata_bhawan.jpg"
         tone="teal"
         actions={
           staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
@@ -165,7 +165,7 @@ export function VenuesPage() {
               >
                 <div className="venue-photo-box venue-photo-hero">
                   <ResilientImg
-                    src={photo || '/images/img_bhu_hero_banner.webp'}
+                    src={photo || '/images/venues/venue_swatantrata_bhawan.jpg'}
                     alt={v.name}
                     width={800}
                     height={450}
@@ -233,7 +233,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
         <PageBanner
           title={s.nav_venues}
           subtitle={s.venues_banner_sub}
-          image="/images/img_bhu_hero_banner.webp"
+          image="/images/venues/venue_swatantrata_bhawan.jpg"
           tone="teal"
           showBack
           backFallback="/venues"
@@ -263,7 +263,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
             : s.nav_venues
         }
         kicker={venue.qrOnBrochure ? s.brochure_qr_badge : s.nav_venues}
-        image={photo || '/images/img_bhu_hero_banner.webp'}
+        image={photo || '/images/venues/venue_swatantrata_bhawan.jpg'}
         tone="teal"
         showBack
         backFallback="/venues"

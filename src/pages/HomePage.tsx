@@ -226,31 +226,31 @@ export function HomePage() {
     },
   ];
 
+  const isHi = prefs.lang === 'hi';
   const showcaseItems = [
     {
       href: '/events',
-      src: '/images/img_cultural_music_dance.webp',
-      alt: s.fest_showcase_music_title,
+      src: '/images/venues/venue_onkar_nath.jpg',
+      alt: isHi ? 'पंडित ओंकार नाथ ठाकुर सभागार, बीएचयू' : 'Pt. Onkar Nath Thakur Auditorium, BHU',
       title: s.fest_showcase_music_title,
       sub: s.fest_showcase_music_sub,
     },
     {
       href: '/events',
-      src: '/images/img_theatre_literary_arts.webp',
-      alt: s.fest_showcase_arts_title,
+      src: '/images/venues/venue_visual_arts.jpg',
+      alt: isHi ? 'दृश्य कला संकाय, बीएचयू' : 'Faculty of Visual Arts, BHU',
       title: s.fest_showcase_arts_title,
       sub: s.fest_showcase_arts_sub,
     },
     {
       href: '/venues',
-      src: '/images/img_bhu_hero_banner.webp',
-      alt: s.fest_showcase_campus_title,
+      src: '/images/venues/venue_swatantrata_bhawan.jpg',
+      alt: isHi ? 'स्वतंत्रता भवन, बीएचयू' : 'Swatantrata Bhawan, BHU',
       title: s.fest_showcase_campus_title,
       sub: s.fest_showcase_campus_sub,
     },
   ];
 
-  const isHi = prefs.lang === 'hi';
   const featuredGallery =
     dataSource === 'supabase' || !isSupabaseConfigured()
       ? gallery.filter((g) => g.status !== 'pending' && g.featured)
@@ -430,7 +430,99 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 1. Explore — Admin Panel (own full-width row), Events & Venues lead row, 8-tile grid */}
+      {/* 1. Festival Spirit Showcase — authentic BHU campus & venue photography */}
+      <section className="home-section stack-sm" aria-label={s.fest_showcase_heading}>
+        <div className="section-header">
+          <h2 className="section-title">{s.fest_showcase_heading}</h2>
+          <a
+            href="/gallery"
+            className="text-link text-sm"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/gallery');
+            }}
+          >
+            {s.nav_gallery}
+          </a>
+        </div>
+        <div className="fest-showcase-grid">
+          {showcaseItems.map((card) => (
+            <a
+              key={card.title}
+              href={card.href}
+              className="fest-showcase-card"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(card.href);
+              }}
+            >
+              <img
+                src={card.src}
+                alt={card.alt}
+                className="fest-showcase-img"
+                width={1024}
+                height={512}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
+              <div className="fest-showcase-overlay">
+                <span className="fest-showcase-title">{card.title}</span>
+                <span className="fest-showcase-sub">{card.sub}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* 2. Featured Gallery Highlights (selected by Super Admin) */}
+      {featuredGallery.length > 0 ? (
+        <section className="home-section stack-sm" aria-label={s.gallery_title}>
+          <div className="section-header">
+            <h2 className="section-title">
+              {prefs.lang === 'hi' ? 'प्रमुख झलकियाँ' : 'Featured Photos'}
+            </h2>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => navigate('/gallery')}
+            >
+              {s.nav_gallery}
+            </button>
+          </div>
+          <div className="gallery-grid">
+            {featuredGallery.map((item) => (
+              <article key={item.id} className="fest-card gallery-card">
+                <button
+                  type="button"
+                  className="gallery-thumb-btn"
+                  onClick={() =>
+                    setLightboxItem({
+                      badge: `Day ${item.day}`,
+                      imgSrc: item.imageKey,
+                      title: item.title,
+                      caption: item.caption || item.title,
+                    })
+                  }
+                >
+                  <ResilientImg
+                    src={item.imageKey}
+                    alt={item.caption || item.title}
+                    className="gallery-thumb"
+                    loading="lazy"
+                  />
+                </button>
+                <div className="fest-card-pad stack-xs">
+                  <span className="pill pill-primary">Day {item.day}</span>
+                  <div className="text-sm font-semibold">{item.caption || item.title}</div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 3. Explore — Admin Panel (own full-width row), Events & Venues lead row, compact secondary grid */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>
         <div className="section-header">
           <h2 className="section-title">{s.quick_access}</h2>
@@ -496,7 +588,7 @@ export function HomePage() {
                 >
                   <span className="quick-tile-top">
                     <span className="quick-tile-icon" aria-hidden="true">
-                      <Icon size={20} />
+                      <Icon size={18} />
                     </span>
                   </span>
                   <span className="quick-tile-body">
@@ -507,87 +599,6 @@ export function HomePage() {
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* 2. Featured Gallery Highlights (selected by Super Admin) */}
-      {featuredGallery.length > 0 ? (
-        <section className="home-section stack-sm" aria-label={s.gallery_title}>
-          <div className="section-header">
-            <h2 className="section-title">
-              {prefs.lang === 'hi' ? 'प्रमुख झलकियाँ' : 'Featured Photos'}
-            </h2>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => navigate('/gallery')}
-            >
-              {s.nav_gallery}
-            </button>
-          </div>
-          <div className="gallery-grid">
-            {featuredGallery.map((item) => (
-              <article key={item.id} className="fest-card gallery-card">
-                <button
-                  type="button"
-                  className="gallery-thumb-btn"
-                  onClick={() =>
-                    setLightboxItem({
-                      badge: `Day ${item.day}`,
-                      imgSrc: item.imageKey,
-                      title: item.title,
-                      caption: item.caption || item.title,
-                    })
-                  }
-                >
-                  <ResilientImg
-                    src={item.imageKey}
-                    alt={item.caption || item.title}
-                    className="gallery-thumb"
-                    loading="lazy"
-                  />
-                </button>
-                <div className="fest-card-pad stack-xs">
-                  <span className="pill pill-primary">Day {item.day}</span>
-                  <div className="text-sm font-semibold">{item.caption || item.title}</div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {/* 2. Festival Spirit Showcase */}
-      <section className="home-section stack-sm" aria-label={s.fest_showcase_heading}>
-        <div className="section-header">
-          <h2 className="section-title">{s.fest_showcase_heading}</h2>
-        </div>
-        <div className="fest-showcase-grid">
-          {showcaseItems.map((card) => (
-            <a
-              key={card.title}
-              href={card.href}
-              className="fest-showcase-card"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(card.href);
-              }}
-            >
-              <img
-                src={card.src}
-                alt={card.alt}
-                className="fest-showcase-img"
-                width={1200}
-                height={900}
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="fest-showcase-overlay">
-                <span className="fest-showcase-title">{card.title}</span>
-                <span className="fest-showcase-sub">{card.sub}</span>
-              </div>
-            </a>
-          ))}
         </div>
       </section>
 

@@ -200,7 +200,7 @@ export function HelpPage() {
         title={s.nav_help}
         subtitle={s.help_banner_sub}
         kicker={s.date_pill}
-        image="/images/img_bhu_hero_banner.webp"
+        image="/images/venues/venue_k_n_udupa.webp"
         tone="maroon"
       />
 

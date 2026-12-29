@@ -155,7 +155,7 @@ export function GalleryPage() {
         title={s.gallery_title}
         subtitle={s.gallery_banner_sub}
         kicker={s.date_pill}
-        image="/images/img_cultural_music_dance.webp"
+        image="/images/venues/venue_visual_arts.jpg"
         tone="teal"
       />
 

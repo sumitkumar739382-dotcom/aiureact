@@ -13,7 +13,7 @@ export function AccommodationPage() {
         title={s.accommodation_title}
         subtitle={s.accommodation_banner_sub}
         kicker={`${HOSTELS.length} · BHU`}
-        image="/images/img_bhu_hero_banner.webp"
+        image="/images/hostels/hostel_new_intl_boys.webp"
         tone="marigold"
       />
       <SectionHeader title={s.accommodation_subtitle} count={String(HOSTELS.length)} />

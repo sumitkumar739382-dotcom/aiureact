@@ -92,7 +92,7 @@ export function NoticesPage() {
         title={s.nav_notices}
         subtitle={s.notices_banner_sub}
         kicker={notices.length > 0 ? `${notices.length} · ${s.date_pill}` : s.date_pill}
-        image="/images/img_theatre_literary_arts.webp"
+        image="/images/venues/venue_swatantrata_bhawan.jpg"
         tone="plum"
         actions={
           <>
@@ -227,7 +227,7 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
         <PageBanner
           title={s.nav_notices}
           subtitle={s.notices_banner_sub}
-          image="/images/img_theatre_literary_arts.webp"
+          image="/images/venues/venue_swatantrata_bhawan.jpg"
           tone="plum"
           showBack
           backFallback="/notices"
@@ -245,7 +245,7 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
         kicker={[notice.pinned ? s.pinned_badge : '', noticeTypeLabel(notice.type, s)]
           .filter(Boolean)
           .join(' · ')}
-        image="/images/img_theatre_literary_arts.webp"
+        image="/images/venues/venue_swatantrata_bhawan.jpg"
         tone={notice.type === 'alert' ? 'maroon' : notice.type === 'event' ? 'teal' : 'plum'}
         showBack
         backFallback="/notices"
