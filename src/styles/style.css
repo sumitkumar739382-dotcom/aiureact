@@ -3496,6 +3496,10 @@ img {
   min-width: 0;
 }
 
+.about-card-copy .prose-measure {
+  max-width: none;
+}
+
 .about-card-media {
   display: block;
   border-radius: var(--radius-md);
@@ -3523,23 +3527,24 @@ img {
 @media (min-width: 768px) {
   .about-card-split {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 30%, 360px);
+    align-items: start;
     gap: 24px;
   }
 
   .about-card-logo {
-    width: 100%;
-    height: 100%;
-    min-height: 190px;
+    width: 190px;
+    height: 190px;
+    justify-self: end;
+    padding: 14px;
   }
 
   .about-card-photo {
     width: 100%;
-    max-width: none;
-    height: 100%;
-    min-height: 240px;
-    aspect-ratio: auto;
+    max-width: 360px;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    justify-self: end;
   }
 }
 
