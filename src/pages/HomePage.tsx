@@ -474,26 +474,48 @@ export function HomePage() {
           <h2 className="section-title">{s.quick_access}</h2>
         </div>
         <div className="quick-access-grid">
-          <a
-            href="/events"
-            className="quick-tile quick-tile-lead quick-tone-rani"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/events');
-            }}
-          >
-            <div className="quick-tile-top">
-              <span className="quick-tile-icon" aria-hidden="true">
-                <Calendar size={28} />
-              </span>
-            </div>
-            <div className="quick-tile-body">
-              <span className="quick-tile-title">{s.tile_events}</span>
-              <span className="quick-tile-sub">
-                {eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub}
-              </span>
-            </div>
-          </a>
+          <div className="quick-lead-pair">
+            <a
+              href="/events"
+              className="quick-tile quick-tile-lead quick-tone-rani"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/events');
+              }}
+            >
+              <div className="quick-tile-top">
+                <span className="quick-tile-icon" aria-hidden="true">
+                  <Calendar size={26} />
+                </span>
+              </div>
+              <div className="quick-tile-body">
+                <span className="quick-tile-title">{s.tile_events}</span>
+                <span className="quick-tile-sub">
+                  {eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub}
+                </span>
+              </div>
+            </a>
+            <a
+              href="/venues"
+              className="quick-tile quick-tile-lead quick-tone-violet"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/venues');
+              }}
+            >
+              <div className="quick-tile-top">
+                <span className="quick-tile-icon" aria-hidden="true">
+                  <Compass size={26} />
+                </span>
+              </div>
+              <div className="quick-tile-body">
+                <span className="quick-tile-title">{s.tile_venues}</span>
+                <span className="quick-tile-sub">
+                  {venuesCount > 0 ? `${venuesCount} · ${s.tile_venues_sub}` : s.tile_venues_sub}
+                </span>
+              </div>
+            </a>
+          </div>
           {staff && !staff.disabled ? (
             <button
               type="button"
