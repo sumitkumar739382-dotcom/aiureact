@@ -9,11 +9,9 @@ import {
   Images,
   Info,
   MapPin,
-  Megaphone,
   Package,
   Phone,
   Settings,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -45,7 +43,6 @@ export function HomePage() {
     officialContent,
     events,
     venues,
-    notices,
     gallery,
     prefs,
     navigate,
@@ -56,8 +53,6 @@ export function HomePage() {
     dataSource,
   } = useApp();
 
-  const readSet = new Set(prefs.readNoticeIds);
-  const unreadNotices = notices.filter((n) => !readSet.has(n.id)).length;
   const contacts = officialContent?.contacts || [];
   const fest = officialContent?.festival;
   const eventsCount = events.length;
@@ -154,8 +149,8 @@ export function HomePage() {
       .slice(0, 3);
   }, [events, nowMinuteKey]);
 
-  // 12-colour Quick Access grid (Official Messages tile intentionally excluded per user preference; Messages section & /messages route remain)
-  const quickAccessItems = [
+  // Explore grid: Events & Venues lead row + 8 secondary tiles (Messages, Notices & Help stay in nav/sections)
+  const leadQuickItems = [
     {
       path: '/events',
       Icon: Calendar,
@@ -170,6 +165,9 @@ export function HomePage() {
       title: s.tile_venues,
       sub: venuesCount > 0 ? `${venuesCount} · ${s.tile_venues_sub}` : s.tile_venues_sub,
     },
+  ];
+
+  const secondaryQuickItems = [
     {
       path: '/accommodation',
       Icon: Building2,
@@ -211,22 +209,6 @@ export function HomePage() {
       tone: 'emerald',
       title: s.tile_about,
       sub: s.tile_about_sub,
-    },
-    {
-      path: '/notices',
-      Icon: Megaphone,
-      tone: 'plum',
-      title: s.tile_notices,
-      sub: s.tile_notices_sub,
-      badge: unreadNotices > 0 ? String(unreadNotices) : '',
-    },
-    {
-      path: '/help',
-      Icon: Shield,
-      tone: 'maroon',
-      title: s.tile_emergency,
-      sub: s.tile_emergency_sub,
-      emergency: true,
     },
     {
       path: '/settings',
@@ -448,21 +430,21 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 1. Explore — 12-colour Quick Access grid */}
+      {/* 1. Explore — Admin Panel (own full-width row), Events & Venues lead row, 8-tile grid */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>
         <div className="section-header">
           <h2 className="section-title">{s.quick_access}</h2>
         </div>
-        <div className="quick-access-grid">
+        <div className="quick-access-stack">
           {staff && !staff.disabled ? (
             <button
               type="button"
-              className="quick-tile quick-tile-tone-maroon"
+              className="quick-tile quick-tile-lead quick-tile-admin quick-tile-tone-maroon"
               onClick={openAdminPanel}
             >
               <span className="quick-tile-top">
                 <span className="quick-tile-icon" aria-hidden="true">
-                  <ShieldCheck size={20} />
+                  <ShieldCheck size={22} />
                 </span>
               </span>
               <span className="quick-tile-body">
@@ -473,32 +455,58 @@ export function HomePage() {
               </span>
             </button>
           ) : null}
-          {quickAccessItems.map((item) => {
-            const Icon = item.Icon;
-            const emergencyCls = item.emergency ? ' quick-tile-emergency' : '';
-            return (
-              <a
-                key={`${item.path}-${item.title}`}
-                href={item.path}
-                className={`quick-tile quick-tile-tone-${item.tone}${emergencyCls}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.path);
-                }}
-              >
-                <span className="quick-tile-top">
-                  <span className="quick-tile-icon" aria-hidden="true">
-                    <Icon size={20} />
+          <div className="quick-lead-grid">
+            {leadQuickItems.map((item) => {
+              const Icon = item.Icon;
+              return (
+                <a
+                  key={`${item.path}-${item.title}`}
+                  href={item.path}
+                  className={`quick-tile quick-tile-lead quick-tile-tone-${item.tone}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(item.path);
+                  }}
+                >
+                  <span className="quick-tile-top">
+                    <span className="quick-tile-icon" aria-hidden="true">
+                      <Icon size={22} />
+                    </span>
                   </span>
-                  {item.badge ? <span className="quick-tile-badge">{item.badge}</span> : null}
-                </span>
-                <span className="quick-tile-body">
-                  <span className="quick-tile-title">{item.title}</span>
-                  <span className="quick-tile-sub">{item.sub}</span>
-                </span>
-              </a>
-            );
-          })}
+                  <span className="quick-tile-body">
+                    <span className="quick-tile-title">{item.title}</span>
+                    <span className="quick-tile-sub">{item.sub}</span>
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+          <div className="quick-access-grid">
+            {secondaryQuickItems.map((item) => {
+              const Icon = item.Icon;
+              return (
+                <a
+                  key={`${item.path}-${item.title}`}
+                  href={item.path}
+                  className={`quick-tile quick-tile-tone-${item.tone}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(item.path);
+                  }}
+                >
+                  <span className="quick-tile-top">
+                    <span className="quick-tile-icon" aria-hidden="true">
+                      <Icon size={20} />
+                    </span>
+                  </span>
+                  <span className="quick-tile-body">
+                    <span className="quick-tile-title">{item.title}</span>
+                    <span className="quick-tile-sub">{item.sub}</span>
+                  </span>
+                </a>
+              );
+            })}
+          </div>
         </div>
       </section>
 

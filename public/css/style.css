@@ -2444,7 +2444,52 @@ img {
   cursor: not-allowed;
 }
 
-/* 12-colour Quick Access Grid */
+/* Quick Access Grid — Admin full-width row, Events & Venues lead row, 4-col secondary grid */
+.quick-access-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quick-lead-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .quick-lead-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+.quick-tile-lead {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 96px;
+  padding: 18px 20px;
+}
+
+.quick-tile-lead .quick-tile-top {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.quick-tile-lead .quick-tile-icon {
+  width: 46px;
+  height: 46px;
+}
+
+.quick-tile-lead .quick-tile-title {
+  font-size: clamp(1.05rem, 0.35vw + 0.98rem, 1.2rem);
+}
+
+.quick-tile-admin {
+  width: 100%;
+}
+
 .quick-access-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2453,14 +2498,8 @@ img {
 
 @media (min-width: 768px) {
   .quick-access-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-}
-
-@media (min-width: 1080px) {
-  .quick-access-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
   }
 }
 
