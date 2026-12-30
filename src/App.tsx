@@ -58,6 +58,9 @@ const SchedulePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const UniversitiesPage = lazy(() =>
+  import('./pages/UniversitiesPage').then((m) => ({ default: m.UniversitiesPage })),
+);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
@@ -100,6 +103,7 @@ function RouteView() {
       'help',
       'messages',
       'committee',
+      'universities',
       'rules-info',
       'about',
       'schedule',
@@ -166,6 +170,9 @@ function RouteView() {
     } else if (seg0 === 'committee') {
       title = `${s.committee_title} — ${base}`;
       desc = 'Organising committee, core committee, and developer team for Kashi Yuva Mahotsav 2027.';
+    } else if (seg0 === 'universities') {
+      title = `${s.universities_title} — ${base}`;
+      desc = 'Provisional alphabetical list of universities participating in Kashi Yuva Mahotsav 2027 at BHU Varanasi.';
     } else if (seg0 === 'rules-info') {
       title = `${s.rules_info_title} — ${base}`;
       desc = 'Eligibility, contingent rules, accommodation, medical, discipline, and appeals for UNIFEST 2027.';
@@ -218,6 +225,7 @@ function RouteView() {
     if (seg0 === 'help') return <HelpPage />;
     if (seg0 === 'messages') return <MessagesPage />;
     if (seg0 === 'committee') return <CommitteePage />;
+    if (seg0 === 'universities') return <UniversitiesPage />;
     if (seg0 === 'rules-info') return <RulesInfoPage />;
     if (seg0 === 'about') return <AboutPage />;
     if (seg0 === 'schedule') return <SchedulePage />;

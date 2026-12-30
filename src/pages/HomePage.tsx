@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Compass,
   Gavel,
+  GraduationCap,
   Images,
   Info,
   MapPin,
@@ -19,6 +20,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
+import { PARTICIPATING_UNIVERSITIES } from '../data/universities';
 import { fetchLivePerformances, isSupabaseConfigured } from '../services/api';
 import type { PerformanceItem } from '../types';
 import {
@@ -57,6 +59,7 @@ export function HomePage() {
   const fest = officialContent?.festival;
   const eventsCount = events.length;
   const venuesCount = venues.length;
+  const universitiesCount = PARTICIPATING_UNIVERSITIES.length;
   const savedCount = prefs.savedEventIds.length;
 
   const liveEmbedUrl = youtubeLiveEmbedUrl(youtubeLiveUrl);
@@ -160,14 +163,15 @@ export function HomePage() {
       .slice(0, 3);
   }, [events, nowMinuteKey]);
 
-  // Explore grid: Events & Venues lead row + 8 secondary tiles (Messages, Notices & Help stay in nav/sections)
-  const leadQuickItems = [
+  // Explore grid: 4x3 on desktop (Events spans 2 cols), Events full width + 2 cols on mobile
+  const exploreItems = [
     {
       path: '/events',
       Icon: Calendar,
       tone: 'rani',
       title: s.tile_events,
       sub: eventsCount > 0 ? `${eventsCount} ${s.events_count_suffix} · ${s.tile_events_sub}` : s.tile_events_sub,
+      lead: true,
     },
     {
       path: '/venues',
@@ -175,16 +179,15 @@ export function HomePage() {
       tone: 'violet',
       title: s.tile_venues,
       sub: venuesCount > 0 ? `${venuesCount} · ${s.tile_venues_sub}` : s.tile_venues_sub,
+      lead: false,
     },
-  ];
-
-  const secondaryQuickItems = [
     {
       path: '/accommodation',
       Icon: Building2,
       tone: 'marigold',
       title: s.tile_accommodation,
       sub: s.tile_accommodation_sub,
+      lead: false,
     },
     {
       path: '/gallery',
@@ -192,6 +195,7 @@ export function HomePage() {
       tone: 'teal',
       title: s.tile_gallery,
       sub: s.tile_gallery_sub,
+      lead: false,
     },
     {
       path: '/lost-found',
@@ -199,6 +203,7 @@ export function HomePage() {
       tone: 'maroon',
       title: s.tile_lost_found,
       sub: s.tile_lost_found_sub,
+      lead: false,
     },
     {
       path: '/committee',
@@ -206,6 +211,15 @@ export function HomePage() {
       tone: 'indigo',
       title: s.tile_committee,
       sub: s.tile_committee_sub,
+      lead: false,
+    },
+    {
+      path: '/universities',
+      Icon: GraduationCap,
+      tone: 'plum',
+      title: s.tile_universities,
+      sub: universitiesCount > 0 ? `${universitiesCount} · ${s.tile_universities_sub}` : s.tile_universities_sub,
+      lead: false,
     },
     {
       path: '/rules-info',
@@ -213,6 +227,7 @@ export function HomePage() {
       tone: 'saffron',
       title: s.tile_rules_info,
       sub: s.tile_rules_info_sub,
+      lead: false,
     },
     {
       path: '/about',
@@ -220,6 +235,7 @@ export function HomePage() {
       tone: 'emerald',
       title: s.tile_about,
       sub: s.tile_about_sub,
+      lead: false,
     },
     {
       path: '/schedule',
@@ -227,6 +243,7 @@ export function HomePage() {
       tone: 'ganga',
       title: s.tile_schedule,
       sub: savedCount > 0 ? `${savedCount} · ${s.tile_schedule_sub}` : s.tile_schedule_sub,
+      lead: false,
     },
     {
       path: '/settings',
@@ -234,6 +251,7 @@ export function HomePage() {
       tone: 'gold',
       title: s.tile_settings,
       sub: s.tile_settings_sub,
+      lead: false,
     },
   ];
 
@@ -416,7 +434,7 @@ export function HomePage() {
       {/* 1. Festival Spirit — dynamic auto-scrolling gallery powered by existing Gallery data */}
       <FestivalSpiritCarousel />
 
-      {/* 2. Explore — Admin Panel (own full-width row), Events & Venues lead row, compact secondary grid */}
+      {/* 2. Explore — Admin Panel (own full-width row), unified 4x3 Explore grid on desktop */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>
         <div className="section-header">
           <h2 className="section-title">{s.quick_access}</h2>
@@ -441,40 +459,17 @@ export function HomePage() {
               </span>
             </button>
           ) : null}
-          <div className="quick-lead-grid">
-            {leadQuickItems.map((item) => {
-              const Icon = item.Icon;
-              return (
-                <a
-                  key={`${item.path}-${item.title}`}
-                  href={item.path}
-                  className={`quick-tile quick-tile-lead quick-tile-tone-${item.tone}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(item.path);
-                  }}
-                >
-                  <span className="quick-tile-top">
-                    <span className="quick-tile-icon" aria-hidden="true">
-                      <Icon size={22} />
-                    </span>
-                  </span>
-                  <span className="quick-tile-body">
-                    <span className="quick-tile-title">{item.title}</span>
-                    <span className="quick-tile-sub">{item.sub}</span>
-                  </span>
-                </a>
-              );
-            })}
-          </div>
           <div className="quick-access-grid">
-            {secondaryQuickItems.map((item) => {
+            {exploreItems.map((item) => {
               const Icon = item.Icon;
+              const tileClass = item.lead
+                ? `quick-tile quick-tile-lead quick-tile-events quick-tile-tone-${item.tone}`
+                : `quick-tile quick-tile-tone-${item.tone}`;
               return (
                 <a
                   key={`${item.path}-${item.title}`}
                   href={item.path}
-                  className={`quick-tile quick-tile-tone-${item.tone}`}
+                  className={tileClass}
                   onClick={(e) => {
                     e.preventDefault();
                     navigate(item.path);
@@ -482,7 +477,7 @@ export function HomePage() {
                 >
                   <span className="quick-tile-top">
                     <span className="quick-tile-icon" aria-hidden="true">
-                      <Icon size={18} />
+                      <Icon size={item.lead ? 22 : 18} />
                     </span>
                   </span>
                   <span className="quick-tile-body">
