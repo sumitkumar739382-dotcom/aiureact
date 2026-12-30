@@ -2,6 +2,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { isStrongStaffPassword } from '../src/utils/helpers.ts';
+import {
+  combineApprovedGalleryItems,
+  selectFestivalSpiritPhotos,
+} from '../src/utils/gallery.ts';
 
 describe('Launch audit hardening (React/TypeScript app)', () => {
   it('migration 0012 hardens default privileges, adds atomic rate-limit RPC, and auto-stamps updates', () => {
@@ -239,10 +243,11 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(admin, /confirmLabel:\s*'Reject'/);
   });
 
-  it('supports super_admin featured homepage photos and Drive subfolder routing for Gallery & Lost/Found', () => {
+  it('supports super_admin featured photos inside Festival Spirit carousel and Drive subfolder routing for Gallery & Lost/Found', () => {
     const sql = fs.readFileSync('supabase/migrations/0018_gallery_featured.sql', 'utf8');
     const gs = fs.readFileSync('scripts/google_drive_gallery_script.gs', 'utf8');
     const home = fs.readFileSync('src/pages/HomePage.tsx', 'utf8');
+    const spirit = fs.readFileSync('src/components/FestivalSpiritCarousel.tsx', 'utf8');
     const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
     const api = fs.readFileSync('src/services/api.ts', 'utf8');
     assert.match(sql, /add column if not exists featured boolean/i);
@@ -250,7 +255,97 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(gs, /getTargetSubfolder_/);
     assert.match(api, /export async function setGalleryImageFeatured/);
     assert.match(admin, /setGalleryImageFeatured/);
-    assert.match(home, /featuredGallery/);
+    assert.match(admin, /Feature in Festival Spirit/);
+    assert.match(admin, /Photo featured in Festival Spirit\./);
+    assert.match(admin, /Photo removed from Festival Spirit\./);
+    assert.doesNotMatch(admin, /Feature on Home/);
+    assert.doesNotMatch(home, /featuredGallery|प्रमुख झलकियाँ|Featured Photos/);
+    assert.match(spirit, /selectFestivalSpiritPhotos/);
+    assert.match(spirit, /isHi \? 'प्रमुख' : 'Featured'/);
+    assert.match(spirit, /spirit-featured-badge/);
+
+    // Verify featured survives deduplicating Supabase + Drive items regardless of order
+    const combined = combineApprovedGalleryItems(
+      [
+        {
+          id: 'dup-nonfeat',
+          title: 'Shared Non-Featured',
+          caption: '',
+          day: 1,
+          imageKey: 'https://example.com/shared.jpg',
+          eventId: null,
+          order: 1,
+          featured: false,
+        },
+        {
+          id: 'dup-feat',
+          title: 'Shared Featured',
+          caption: '',
+          day: 1,
+          imageKey: 'https://example.com/shared.jpg',
+          eventId: null,
+          order: 2,
+          featured: true,
+        },
+      ],
+      [
+        {
+          id: 'gdrive_1',
+          title: 'Shared Drive Copy',
+          caption: '',
+          day: 1,
+          imageKey: 'https://example.com/shared.jpg',
+          eventId: null,
+          order: 1000,
+        },
+        {
+          id: 'gdrive_2',
+          title: 'Drive Photo',
+          caption: '',
+          day: 2,
+          imageKey: 'https://example.com/drive.jpg',
+          eventId: null,
+          order: 1001,
+        },
+      ],
+    );
+    assert.equal(combined.length, 2);
+    assert.equal(combined[0].featured, true);
+
+    // Verify 18-photo cap keeps featured first and fills remaining slots up to 18
+    const makeItem = (i, featured) => ({
+      id: `item-${featured ? 'f' : 'r'}-${i}`,
+      title: `Photo ${i}`,
+      caption: '',
+      day: 1,
+      imageKey: `https://example.com/${featured ? 'f' : 'r'}-${i}.jpg`,
+      eventId: null,
+      order: i,
+      featured,
+    });
+    const mixed = selectFestivalSpiritPhotos(
+      [
+        ...Array.from({ length: 4 }, (_, i) => makeItem(i, true)),
+        ...Array.from({ length: 20 }, (_, i) => makeItem(i, false)),
+      ],
+      [],
+      18,
+    );
+    assert.equal(mixed.length, 18);
+    assert.equal(mixed.filter((item) => item.featured).length, 4);
+    assert.equal(mixed.slice(0, 4).every((item) => item.featured), true);
+
+    // Verify >18 featured photos are NEVER dropped by the 18-photo limit
+    const overFeatured = selectFestivalSpiritPhotos(
+      [
+        ...Array.from({ length: 22 }, (_, i) => makeItem(i, true)),
+        ...Array.from({ length: 5 }, (_, i) => makeItem(i, false)),
+      ],
+      [],
+      18,
+    );
+    assert.equal(overFeatured.length, 22);
+    assert.equal(overFeatured.every((item) => item.featured), true);
   });
 
   it('implements ShareButton, PWA shortcuts, Helpdesk query desk, and Admin overview counts', () => {

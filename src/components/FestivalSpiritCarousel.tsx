@@ -5,7 +5,7 @@ import { formatDay } from '../i18n/strings';
 import { resolveGalleryImage } from '../data/staticContent';
 import { fetchDriveImages, getCachedDriveImages } from '../services/api';
 import type { GalleryItem } from '../types';
-import { combineApprovedGalleryItems, mapDriveImagesToGallery } from '../utils/gallery';
+import { mapDriveImagesToGallery, selectFestivalSpiritPhotos } from '../utils/gallery';
 import { getDriveThumbnailUrl } from '../utils/helpers';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 import { LightboxModal, ResilientImg, type LightboxItem } from './ui';
@@ -105,18 +105,12 @@ export function FestivalSpiritCarousel() {
 
   const eventMap = useMemo(() => new Map(events.map((ev) => [ev.id, ev])), [events]);
 
-  const spiritPhotos = useMemo(() => {
-    const combined = combineApprovedGalleryItems(gallery, driveItems);
-    return combined
-      .sort((a, b) => {
-        const featDiff = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
-        if (featDiff !== 0) return featDiff;
-        const dayDiff = (b.day || 0) - (a.day || 0);
-        if (dayDiff !== 0) return dayDiff;
-        return (a.order || 0) - (b.order || 0);
-      })
-      .slice(0, MAX_SPIRIT_PHOTOS);
-  }, [gallery, driveItems]);
+  const spiritPhotos = useMemo(
+    () => selectFestivalSpiritPhotos(gallery, driveItems, MAX_SPIRIT_PHOTOS),
+    [gallery, driveItems],
+  );
+
+  const featuredLabel = isHi ? 'प्रमुख' : 'Featured';
 
   const lightboxItems = useMemo<LightboxItem[]>(
     () =>
@@ -124,14 +118,15 @@ export function FestivalSpiritCarousel() {
         const fullSrc = resolveGalleryImage(item.imageKey);
         const dayLabel = formatDay(prefs.lang, item.day);
         const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
+        const baseBadge = eventName ? `${dayLabel} · ${eventName}` : dayLabel;
         return {
-          badge: eventName ? `${dayLabel} · ${eventName}` : dayLabel,
+          badge: item.featured ? `${featuredLabel} · ${baseBadge}` : baseBadge,
           imgSrc: fullSrc,
           title: item.title,
           caption: item.caption || item.title,
         };
       }),
-    [spiritPhotos, eventMap, prefs.lang],
+    [spiritPhotos, eventMap, prefs.lang, featuredLabel],
   );
 
   // Authentic BHU campus & venue highlights shown only when no gallery photos have been uploaded yet
@@ -186,10 +181,19 @@ export function FestivalSpiritCarousel() {
         className="spirit-slide-card"
         tabIndex={isClone ? -1 : 0}
         aria-hidden={isClone ? 'true' : undefined}
-        aria-label={isClone ? undefined : `${item.title} (${dayLabel})`}
+        aria-label={
+          isClone
+            ? undefined
+            : item.featured
+              ? `${featuredLabel} — ${item.title} (${dayLabel})`
+              : `${item.title} (${dayLabel})`
+        }
         onClick={() => setLightboxIndex(idx)}
       >
         <div className="spirit-slide-media">
+          {item.featured ? (
+            <span className="spirit-featured-badge">{featuredLabel}</span>
+          ) : null}
           <ResilientImg
             src={thumbSrc}
             alt={isClone ? '' : item.title}

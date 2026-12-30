@@ -32,7 +32,7 @@ import {
   youtubeLiveEmbedUrl,
   youtubeWatchUrl,
 } from '../utils/helpers';
-import { CategoryIcon, InstallCard, LightboxModal, ResilientImg } from '../components/ui';
+import { CategoryIcon, InstallCard, ResilientImg } from '../components/ui';
 import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
@@ -45,14 +45,12 @@ export function HomePage() {
     officialContent,
     events,
     venues,
-    gallery,
     prefs,
     navigate,
     isStandalone,
     youtubeLiveUrl,
     staff,
     openAdminPanel,
-    dataSource,
   } = useApp();
 
   const contacts = officialContent?.contacts || [];
@@ -65,12 +63,6 @@ export function HomePage() {
   const liveWatchUrl = youtubeWatchUrl(youtubeLiveUrl);
 
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
-  const [lightboxItem, setLightboxItem] = useState<{
-    badge?: string;
-    imgSrc: string;
-    title: string;
-    caption?: string;
-  } | null>(null);
 
   const lastLiveHashRef = useRef('');
 
@@ -246,11 +238,6 @@ export function HomePage() {
   ];
 
   const isHi = prefs.lang === 'hi';
-
-  const featuredGallery =
-    dataSource === 'supabase' || !isSupabaseConfigured()
-      ? gallery.filter((g) => g.status !== 'pending' && g.featured)
-      : [];
 
   return (
     <div className="home-layout">
@@ -429,54 +416,7 @@ export function HomePage() {
       {/* 1. Festival Spirit — dynamic auto-scrolling gallery powered by existing Gallery data */}
       <FestivalSpiritCarousel />
 
-      {/* 2. Featured Gallery Highlights (selected by Super Admin) */}
-      {featuredGallery.length > 0 ? (
-        <section className="home-section stack-sm" aria-label={s.gallery_title}>
-          <div className="section-header">
-            <h2 className="section-title">
-              {prefs.lang === 'hi' ? 'प्रमुख झलकियाँ' : 'Featured Photos'}
-            </h2>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => navigate('/gallery')}
-            >
-              {s.nav_gallery}
-            </button>
-          </div>
-          <div className="gallery-grid">
-            {featuredGallery.map((item) => (
-              <article key={item.id} className="fest-card gallery-card">
-                <button
-                  type="button"
-                  className="gallery-thumb-btn"
-                  onClick={() =>
-                    setLightboxItem({
-                      badge: `Day ${item.day}`,
-                      imgSrc: item.imageKey,
-                      title: item.title,
-                      caption: item.caption || item.title,
-                    })
-                  }
-                >
-                  <ResilientImg
-                    src={item.imageKey}
-                    alt={item.caption || item.title}
-                    className="gallery-thumb"
-                    loading="lazy"
-                  />
-                </button>
-                <div className="fest-card-pad stack-xs">
-                  <span className="pill pill-primary">Day {item.day}</span>
-                  <div className="text-sm font-semibold">{item.caption || item.title}</div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {/* 3. Explore — Admin Panel (own full-width row), Events & Venues lead row, compact secondary grid */}
+      {/* 2. Explore — Admin Panel (own full-width row), Events & Venues lead row, compact secondary grid */}
       <section className="home-section stack-sm" aria-label={s.quick_access}>
         <div className="section-header">
           <h2 className="section-title">{s.quick_access}</h2>
@@ -757,7 +697,6 @@ export function HomePage() {
           </div>
         </details>
       </section>
-      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 }

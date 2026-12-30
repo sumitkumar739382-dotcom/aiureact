@@ -1615,8 +1615,8 @@ export function AdminPage() {
                                   await setGalleryImageFeatured(accessToken, g.id, !g.featured);
                                   showToast(
                                     !g.featured
-                                      ? 'Photo featured on Home page.'
-                                      : 'Photo removed from Home page.',
+                                      ? 'Photo featured in Festival Spirit.'
+                                      : 'Photo removed from Festival Spirit.',
                                     'success',
                                   );
                                   await loadTabData('gallery');
@@ -1627,7 +1627,7 @@ export function AdminPage() {
                               }}
                             >
                               <Star size={14} aria-hidden="true" />
-                              {g.featured ? 'Featured' : 'Feature on Home'}
+                              {g.featured ? 'Featured' : 'Feature in Festival Spirit'}
                             </button>
                             <button
                               type="button"
