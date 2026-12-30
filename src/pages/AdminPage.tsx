@@ -1442,25 +1442,33 @@ export function AdminPage() {
                         />
                       ) : null}
                       <div className="fest-card-pad stack-xs">
-                        <span className="pill pill-primary">Day {item.day}</span>
+                        <div className="row-wrap">
+                          <span className={item.approved ? 'pill pill-primary' : 'pill pill-saffron-solid'}>
+                            {item.approved ? 'Approved' : 'Pending'}
+                          </span>
+                          <span className="pill pill-primary">Day {item.day}</span>
+                          {item.featured ? <span className="pill pill-saffron-solid">Featured</span> : null}
+                        </div>
                         <div className="text-sm font-semibold">{item.caption || item.name}</div>
                         <div className="row-wrap">
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            onClick={async () => {
-                              try {
-                                await approveDriveItem(driveUrl, item.fileId);
-                                showToast('Drive photo approved.', 'success');
-                                await loadTabData('gallery');
-                              } catch (err) {
-                                handleErr(err);
-                              }
-                            }}
-                          >
-                            <Check size={14} aria-hidden="true" />
-                            Approve
-                          </button>
+                          {!item.approved ? (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={async () => {
+                                try {
+                                  await approveDriveItem(driveUrl, item.fileId);
+                                  showToast('Drive photo approved.', 'success');
+                                  await loadTabData('gallery');
+                                } catch (err) {
+                                  handleErr(err);
+                                }
+                              }}
+                            >
+                              <Check size={14} aria-hidden="true" />
+                              Approve
+                            </button>
+                          ) : null}
                           {canDeleteGallery ? (
                             <button
                               type="button"

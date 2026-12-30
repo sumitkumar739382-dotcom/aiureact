@@ -19,11 +19,12 @@ var DEFAULT_FOLDER_NAME = 'Kashi_Yuva_Mahotsav_Gallery';
 var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 var RATE_LIMIT_MAX = 20;
 var RATE_LIMIT_WINDOW_SEC = 600;
+// Matches active DB staff roles after migration 0011 (developer migrated to super_admin).
 var ALLOWED_STAFF_ROLES = {
   organiser: true,
-  developer: true,
   super_admin: true,
   tech_volunteer: true,
+  volunteer: true,
 };
 
 function getConfig_() {
@@ -153,12 +154,13 @@ function buildAdminItem_(file, meta) {
 }
 
 function verifyStaffToken_(token) {
+  var unauthorized = { ok: false, userId: '', role: '' };
   var cleanToken = String(token || '').trim();
-  if (!cleanToken) return false;
+  if (!cleanToken) return unauthorized;
   var cfg = getConfig_();
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
     console.error('Missing SUPABASE_URL or SUPABASE_ANON_KEY script property');
-    return false;
+    return unauthorized;
   }
 
   var authHeaders = {
@@ -172,12 +174,12 @@ function verifyStaffToken_(token) {
     muteHttpExceptions: true,
   });
   if (userRes.getResponseCode() !== 200) {
-    return false;
+    return unauthorized;
   }
   var userJson = JSON.parse(userRes.getContentText() || '{}');
   var userId = String(userJson.id || '').trim();
   if (!userId) {
-    return false;
+    return unauthorized;
   }
 
   var staffUrl = cfg.supabaseUrl + '/rest/v1/staff?id=eq.' + encodeURIComponent(userId) + '&select=role,disabled';
@@ -187,15 +189,18 @@ function verifyStaffToken_(token) {
     muteHttpExceptions: true,
   });
   if (staffRes.getResponseCode() !== 200) {
-    return false;
+    return unauthorized;
   }
   var rows = JSON.parse(staffRes.getContentText() || '[]');
   if (!Array.isArray(rows) || rows.length === 0) {
-    return false;
+    return unauthorized;
   }
   var staff = rows[0] || {};
-  var role = String(staff.role || '').toLowerCase();
-  return Boolean(ALLOWED_STAFF_ROLES[role]) && staff.disabled === false;
+  var role = String(staff.role || '').trim().toLowerCase();
+  if (!ALLOWED_STAFF_ROLES[role] || staff.disabled !== false) {
+    return unauthorized;
+  }
+  return { ok: true, userId: userId, role: role };
 }
 
 function detectImageType_(bytes) {
@@ -378,18 +383,25 @@ function doPost(e) {
     }
 
     // All remaining actions require valid Supabase staff token
-    if (!verifyStaffToken_(payload.token)) {
+    var staffAuth = verifyStaffToken_(payload.token);
+    if (!staffAuth.ok) {
       return jsonOut_({ ok: false, error: 'Unauthorized' });
     }
+    var isSuperAdmin = staffAuth.role === 'super_admin';
+    var isTechVolunteer = staffAuth.role === 'tech_volunteer';
 
     if (action === 'upload_gallery') {
+      if (!isSuperAdmin && !isTechVolunteer) {
+        return jsonOut_({ ok: false, error: 'Forbidden' });
+      }
       var galleryImg = validateAndDecodeImage_(payload.base64);
       if (galleryImg.error) {
         return jsonOut_({ ok: false, error: galleryImg.error });
       }
       var day = Math.min(5, Math.max(1, parseInt(payload.day, 10) || 1));
       var caption = String(payload.caption || '').trim().slice(0, 120);
-      var featured = Boolean(payload.featured);
+      var approved = isSuperAdmin;
+      var featured = isSuperAdmin ? Boolean(payload.featured) : false;
 
       var gStamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyyMMdd_HHmmss');
       var gRand = Utilities.getUuid().slice(0, 8);
@@ -400,10 +412,11 @@ function doPost(e) {
       gFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       gFile.setDescription(JSON.stringify({
         category: 'gallery',
-        approved: true,
+        approved: approved,
         day: day,
         caption: caption,
         featured: featured,
+        uploadedBy: staffAuth.userId,
       }));
 
       var gId = gFile.getId();
@@ -416,7 +429,7 @@ function doPost(e) {
         day: day,
         caption: caption || gFile.getName().replace(/\.[^.]+$/, ''),
         featured: featured,
-        approved: true,
+        approved: approved,
       });
     }
 
@@ -440,6 +453,9 @@ function doPost(e) {
     }
 
     if (action === 'approve') {
+      if (!isSuperAdmin) {
+        return jsonOut_({ ok: false, error: 'Forbidden' });
+      }
       var approveFile = getFolderFileById_(folder, payload.fileId);
       if (!approveFile) {
         return jsonOut_({ ok: false, error: 'File not found' });
@@ -451,6 +467,9 @@ function doPost(e) {
     }
 
     if (action === 'delete') {
+      if (!isSuperAdmin) {
+        return jsonOut_({ ok: false, error: 'Forbidden' });
+      }
       var deleteFile = getFolderFileById_(folder, payload.fileId);
       if (!deleteFile) {
         return jsonOut_({ ok: false, error: 'File not found' });

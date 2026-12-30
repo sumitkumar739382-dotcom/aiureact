@@ -118,6 +118,8 @@ create table if not exists public.gallery_images (
   event_id text references public.events(id) on delete set null,
   caption text,
   position int not null default 0,
+  status text not null default 'pending' check (status in ('pending', 'approved')),
+  featured boolean not null default false,
   created_by uuid,
   created_at timestamptz not null default now()
 );
@@ -260,7 +262,7 @@ create policy "Public read performances" on public.performances for select to an
 create policy "Public read notices" on public.notices for select to anon, authenticated using (true);
 create policy "Public read festival_contacts" on public.festival_contacts for select to anon, authenticated using (true);
 create policy "Public read highlights" on public.highlights for select to anon, authenticated using (true);
-create policy "Public read gallery_images" on public.gallery_images for select to anon, authenticated using (true);
+-- gallery_images read policies are defined in synced migration 0022 below
 create policy "Public read app_config" on public.app_config for select to anon, authenticated using (true);
 
 -- Organiser / Developer / Super Admin writes
@@ -1546,14 +1548,37 @@ drop policy if exists "Admin delete notices" on public.notices;
 create policy "Super admin delete notices" on public.notices for delete to authenticated
   using (public.is_staff_with(array['super_admin']));
 
--- Gallery images: public SELECT; tech_volunteer + super_admin INSERT; super_admin UPDATE/DELETE only
+-- Gallery images: approved SELECT for public; pending SELECT for super_admin or tech_volunteer owner;
+-- tech_volunteer INSERT restricted to pending + created_by = auth.uid(); super_admin UPDATE/DELETE only
+drop policy if exists "Public read gallery_images" on public.gallery_images;
+drop policy if exists "Read approved gallery_images" on public.gallery_images;
+drop policy if exists "Staff read pending gallery_images" on public.gallery_images;
 drop policy if exists "Admin write gallery_images" on public.gallery_images;
 drop policy if exists "Staff insert gallery_images" on public.gallery_images;
 drop policy if exists "Super admin update gallery_images" on public.gallery_images;
 drop policy if exists "Super admin delete gallery_images" on public.gallery_images;
 
-create policy "Staff insert gallery_images" on public.gallery_images for insert to authenticated
-  with check (public.is_staff_with(array['tech_volunteer', 'super_admin']));
+create policy "Read approved gallery_images" on public.gallery_images
+  for select to anon, authenticated
+  using (status = 'approved');
+
+create policy "Staff read pending gallery_images" on public.gallery_images
+  for select to authenticated
+  using (
+    public.is_staff_with(array['super_admin'])
+    or (created_by = auth.uid() and public.is_staff_with(array['tech_volunteer']))
+  );
+
+create policy "Staff insert gallery_images" on public.gallery_images
+  for insert to authenticated
+  with check (
+    public.is_staff_with(array['super_admin'])
+    or (
+      public.is_staff_with(array['tech_volunteer'])
+      and status = 'pending'
+      and created_by = auth.uid()
+    )
+  );
 
 create policy "Super admin update gallery_images" on public.gallery_images for update to authenticated
   using (public.is_staff_with(array['super_admin']))
@@ -1945,3 +1970,44 @@ revoke all on function public.create_staff_account(text, text, text, text) from 
 grant execute on function public.create_staff_account(text, text, text, text) to authenticated;
 revoke all on function public.reset_staff_password(uuid, text) from public, anon;
 grant execute on function public.reset_staff_password(uuid, text) to authenticated;
+
+-- ============================================================================
+-- Synced migration: 0018_gallery_featured.sql
+-- ============================================================================
+alter table public.gallery_images
+  add column if not exists status text not null default 'pending' check (status in ('pending', 'approved')),
+  add column if not exists featured boolean not null default false;
+
+create index if not exists idx_gallery_images_featured_approved
+  on public.gallery_images (day, position)
+  where status = 'approved' and featured = true;
+
+-- ============================================================================
+-- Synced migration: 0022_gallery_images_rls.sql
+-- ============================================================================
+drop policy if exists "Public read gallery_images" on public.gallery_images;
+drop policy if exists "Read approved gallery_images" on public.gallery_images;
+drop policy if exists "Staff read pending gallery_images" on public.gallery_images;
+drop policy if exists "Staff insert gallery_images" on public.gallery_images;
+
+create policy "Read approved gallery_images" on public.gallery_images
+  for select to anon, authenticated
+  using (status = 'approved');
+
+create policy "Staff read pending gallery_images" on public.gallery_images
+  for select to authenticated
+  using (
+    public.is_staff_with(array['super_admin'])
+    or (created_by = auth.uid() and public.is_staff_with(array['tech_volunteer']))
+  );
+
+create policy "Staff insert gallery_images" on public.gallery_images
+  for insert to authenticated
+  with check (
+    public.is_staff_with(array['super_admin'])
+    or (
+      public.is_staff_with(array['tech_volunteer'])
+      and status = 'pending'
+      and created_by = auth.uid()
+    )
+  );

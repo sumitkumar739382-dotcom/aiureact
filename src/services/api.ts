@@ -71,6 +71,8 @@ export interface DriveImageItem {
   caption: string;
   day: number;
   imageUrl: string;
+  approved?: boolean;
+  featured?: boolean;
 }
 
 export interface PublicDataBundle {
@@ -426,8 +428,8 @@ function mapNoticeRow(row: Record<string, unknown>): Notice {
 }
 
 function mapGalleryRow(row: Record<string, unknown>): GalleryItem {
-  const rawStatus = String(row.status || 'approved').toLowerCase();
-  const status: 'pending' | 'approved' = rawStatus === 'pending' ? 'pending' : 'approved';
+  const rawStatus = String(row.status || 'pending').toLowerCase();
+  const status: 'pending' | 'approved' = rawStatus === 'approved' ? 'approved' : 'pending';
   return {
     id: String(row.id || ''),
     title: String(row.caption || 'Festival Photo'),
@@ -1143,6 +1145,8 @@ export async function listAdminDrive(
       caption: String(im.caption || im.name || ''),
       day: Number(im.day || 1),
       imageUrl: safeHttpsUrl(String(im.imageUrl || im.url || '')),
+      approved: im.approved === true,
+      featured: Boolean(im.featured),
     }))
     .filter((im) => Boolean(im.fileId));
 }
