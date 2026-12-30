@@ -77,6 +77,10 @@ export function DailyBitesSection() {
     }
   }, [initialDay, userPickedDay]);
 
+  if (bitesByDay.size === 0) {
+    return null;
+  }
+
   const activeBite = bitesByDay.get(selectedDay) || null;
   const activeDateLabel = formatEventDate(selectedDay, 'en');
   const updatedLabel = activeBite ? formatUpdatedLabel(activeBite.updatedAt) : '';

@@ -46,6 +46,7 @@ describe('Daily Bites newsletter', () => {
     const css = fs.readFileSync('src/styles/style.css', 'utf8');
     const sw = fs.readFileSync('public/sw.js', 'utf8');
 
+    assert.match(section, /if \(bitesByDay\.size === 0\) \{\s*return null;\s*\}/);
     assert.match(section, /RoleGuard\.canManageDailyBites/);
     assert.match(section, /openAdminPanel\(\{ tab: 'daily_bites' \}\)/);
     assert.match(section, /role="tablist"/);
