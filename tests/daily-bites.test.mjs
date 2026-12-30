@@ -46,6 +46,13 @@ describe('Daily Bites newsletter', () => {
     const css = fs.readFileSync('src/styles/style.css', 'utf8');
     const sw = fs.readFileSync('public/sw.js', 'utf8');
 
+    assert.match(section, /if \(bitesByDay\.size === 0\) \{\s*return null;\s*\}/);
+    assert.match(section, /const SUMMARY_PREVIEW_WORDS = 6;/);
+    assert.match(section, /summaryExpanded \? 'Show less' : 'Read more'/);
+    assert.ok(
+      section.indexOf('daily-bites-highlights') < section.indexOf('daily-bites-summary-wrap'),
+      'Highlights must appear before the collapsed summary',
+    );
     assert.match(section, /RoleGuard\.canManageDailyBites/);
     assert.match(section, /openAdminPanel\(\{ tab: 'daily_bites' \}\)/);
     assert.match(section, /role="tablist"/);
