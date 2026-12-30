@@ -1,94 +1,73 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { resolveGalleryImage } from '../data/staticContent';
-import { fetchDriveImages, getCachedDriveImages } from '../services/api';
+import { isSupabaseConfigured } from '../services/api';
 import type { GalleryItem } from '../types';
-import { mapDriveImagesToGallery, selectFestivalSpiritPhotos } from '../utils/gallery';
+import { selectFestivalSpiritPhotos } from '../utils/gallery';
 import { getDriveThumbnailUrl } from '../utils/helpers';
-import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
+import { isTabActiveAndOnline } from '../utils/polling';
 import { LightboxModal, ResilientImg, type LightboxItem } from './ui';
 
 const MAX_SPIRIT_PHOTOS = 18;
 const MIN_MARQUEE_ITEMS = 3;
 
 export function FestivalSpiritCarousel() {
-  const { s, gallery, events, driveUrl, prefs, navigate, refreshGallery } = useApp();
+  const { s, gallery, events, prefs, navigate, refreshGallery } = useApp();
   const isHi = prefs.lang === 'hi';
 
-  const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
-    mapDriveImagesToGallery(getCachedDriveImages('gallery')),
-  );
-  const [driveLoading, setDriveLoading] = useState(false);
-  const [driveError, setDriveError] = useState(false);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+  const [galleryError, setGalleryError] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const lastDriveHashRef = useRef('');
-
-  const loadDrive = useCallback(
+  const loadSupabaseGallery = useCallback(
     (quiet = false, force = false) => {
-      if (!driveUrl || !isTabActiveAndOnline()) {
-        setDriveLoading(false);
-        setDriveError(false);
+      if (!isSupabaseConfigured() || !isTabActiveAndOnline()) {
+        setGalleryLoading(false);
+        setGalleryError(false);
         return;
       }
       if (!quiet) {
-        setDriveLoading(true);
-        setDriveError(false);
+        setGalleryLoading(true);
+        setGalleryError(false);
       }
-      dedupePoll(
-        `drive-gallery:${driveUrl}`,
-        () => fetchDriveImages(driveUrl, 'gallery'),
-        { minIntervalMs: 15_000, force },
-      )
-        .then((imgs) => {
-          if (imgs) {
-            const mapped = mapDriveImagesToGallery(imgs);
-            const nextHash = serializeForCompare(mapped);
-            if (!nextHash || lastDriveHashRef.current !== nextHash) {
-              if (nextHash) lastDriveHashRef.current = nextHash;
-              setDriveItems(mapped);
-            }
-          }
-          setDriveError(false);
-          if (!quiet) setDriveLoading(false);
+      refreshGallery(force, !quiet)
+        .then(() => {
+          setGalleryError(false);
+          if (!quiet) setGalleryLoading(false);
         })
         .catch(() => {
           if (!quiet) {
-            setDriveLoading(false);
-            setDriveError(true);
+            setGalleryLoading(false);
+            setGalleryError(true);
           }
         });
     },
-    [driveUrl],
+    [refreshGallery],
   );
 
   useEffect(() => {
     if (isTabActiveAndOnline()) {
-      void refreshGallery();
-      if (driveUrl) loadDrive();
+      loadSupabaseGallery();
     }
 
     const triggerLiveRefresh = () => {
       if (isTabActiveAndOnline()) {
-        void refreshGallery();
-        if (driveUrl) loadDrive(true);
+        loadSupabaseGallery(true);
       }
     };
 
     const intervalId = window.setInterval(triggerLiveRefresh, 60_000);
     const onOnline = () => {
       if (document.visibilityState === 'visible') {
-        void refreshGallery();
-        if (driveUrl) loadDrive(true, true);
+        loadSupabaseGallery(true, true);
       }
     };
     const onVisibilityOrFocus = () => {
       if (isTabActiveAndOnline()) {
-        void refreshGallery();
-        if (driveUrl) loadDrive(true);
+        loadSupabaseGallery(true);
       }
     };
 
@@ -101,13 +80,13 @@ export function FestivalSpiritCarousel() {
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [driveUrl, loadDrive, refreshGallery]);
+  }, [loadSupabaseGallery]);
 
   const eventMap = useMemo(() => new Map(events.map((ev) => [ev.id, ev])), [events]);
 
   const spiritPhotos = useMemo(
-    () => selectFestivalSpiritPhotos(gallery, driveItems, MAX_SPIRIT_PHOTOS),
-    [gallery, driveItems],
+    () => selectFestivalSpiritPhotos(gallery, [], MAX_SPIRIT_PHOTOS),
+    [gallery],
   );
 
   const featuredLabel = isHi ? 'प्रमुख' : 'Featured';
@@ -158,7 +137,7 @@ export function FestivalSpiritCarousel() {
   );
 
   const canAutoScroll = spiritPhotos.length >= MIN_MARQUEE_ITEMS;
-  const isInitialLoading = driveLoading && spiritPhotos.length === 0;
+  const isInitialLoading = galleryLoading && spiritPhotos.length === 0;
   const pauseLabel = isPaused
     ? isHi
       ? 'स्क्रॉल चलाएं'
@@ -315,7 +294,7 @@ export function FestivalSpiritCarousel() {
               </a>
             ))}
           </div>
-          {driveError ? (
+          {galleryError ? (
             <p className="m-0 text-xs muted-text">
               {isHi
                 ? 'गैलरी की नई फ़ोटो अभी लोड नहीं हो सकीं। कृपया बाद में पुनः प्रयास करें।'

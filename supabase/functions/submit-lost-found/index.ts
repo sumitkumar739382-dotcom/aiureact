@@ -490,11 +490,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const driveUrl = await getDriveUploadUrl(supabaseUrl, serviceKey);
     if (driveUrl) {
+      const lnfSharedSecret = (Deno.env.get('LNF_SHARED_SECRET') || '').trim();
+      if (!lnfSharedSecret) {
+        return jsonResponse({ ok: false, error: 'Could not store photo in Google Drive. Please try again.' }, 502, cors);
+      }
       const driveRes = await fetch(driveUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'submit_lost_found',
+          lnfSecret: lnfSharedSecret,
           status: kind === 'found' ? 'Found' : 'Lost',
           description: description || item || 'Lost & Found item',
           contactName: reporterName || 'Visitor',

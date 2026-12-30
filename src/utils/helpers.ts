@@ -295,16 +295,24 @@ export function maskPhone(phone: string | null | undefined): string {
   return `${clean.slice(0, 2)}${'*'.repeat(clean.length - 4)}${clean.slice(-2)}`;
 }
 
+export function extractDriveFileId(url: string | null | undefined): string {
+  const safe = safeHttpsUrl(String(url || '').trim());
+  if (!safe || !/drive\.google\.com|googleusercontent\.com/i.test(safe)) return '';
+  const idMatch =
+    safe.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    safe.match(/\/d\/([a-zA-Z0-9_-]+)/) ||
+    safe.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return idMatch?.[1] || '';
+}
+
 export function getDriveThumbnailUrl(url: string | null | undefined, size = 800): string {
   const raw = String(url || '').trim();
   if (!raw) return '';
   const safe = safeHttpsUrl(raw);
   if (!safe) return raw.startsWith('/') ? raw : '';
-  const idMatch =
-    safe.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
-    safe.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-  if (idMatch && /drive\.google\.com|googleusercontent\.com/i.test(safe)) {
-    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(idMatch[1])}&sz=w${Math.max(200, Math.min(1600, size))}`;
+  const fileId = extractDriveFileId(safe);
+  if (fileId) {
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${Math.max(200, Math.min(1600, size))}`;
   }
   return safe;
 }

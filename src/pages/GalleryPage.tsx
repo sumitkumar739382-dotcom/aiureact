@@ -1,87 +1,71 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { resolveGalleryImage } from '../data/staticContent';
-import { fetchDriveImages, getCachedDriveImages } from '../services/api';
-import type { GalleryItem } from '../types';
-import { combineApprovedGalleryItems, mapDriveImagesToGallery } from '../utils/gallery';
+import { isSupabaseConfigured } from '../services/api';
 import { getDriveThumbnailUrl } from '../utils/helpers';
-import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
+import { isTabActiveAndOnline } from '../utils/polling';
 import { LightboxModal, PageBanner, ResilientImg } from '../components/ui';
 
+const GALLERY_PAGE_SIZE = 24;
+
 export function GalleryPage() {
-  const { s, gallery, events, driveUrl, prefs, filters, setFilters, refreshGallery } = useApp();
+  const { s, gallery, events, prefs, filters, setFilters, refreshGallery } = useApp();
   const isHi = prefs.lang === 'hi';
-  const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
-    mapDriveImagesToGallery(getCachedDriveImages('gallery')),
-  );
-  const [driveLoading, setDriveLoading] = useState(false);
-  const [driveError, setDriveError] = useState('');
+  const [galleryLoading, setGalleryLoading] = useState(false);
+  const [galleryError, setGalleryError] = useState('');
+  const [visibleCount, setVisibleCount] = useState(GALLERY_PAGE_SIZE);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const lastDriveHashRef = useRef('');
-
-  const loadDrive = useCallback(
+  const loadSupabaseGallery = useCallback(
     (quiet = false, force = false) => {
-      if (!driveUrl || !isTabActiveAndOnline()) {
-        setDriveLoading(false);
-        setDriveError('');
+      if (!isSupabaseConfigured() || !isTabActiveAndOnline()) {
+        setGalleryLoading(false);
+        setGalleryError('');
         return;
       }
       if (!quiet) {
-        setDriveLoading(true);
-        setDriveError('');
+        setGalleryLoading(true);
+        setGalleryError('');
       }
-      dedupePoll(
-        `drive-gallery:${driveUrl}`,
-        () => fetchDriveImages(driveUrl, 'gallery'),
-        { minIntervalMs: 15_000, force },
-      )
-        .then((imgs) => {
-          if (imgs) {
-            const mapped = mapDriveImagesToGallery(imgs);
-            const nextHash = serializeForCompare(mapped);
-            if (!nextHash || lastDriveHashRef.current !== nextHash) {
-              if (nextHash) lastDriveHashRef.current = nextHash;
-              setDriveItems(mapped);
-            }
-          }
-          if (!quiet) setDriveLoading(false);
+      refreshGallery(force, !quiet)
+        .then(() => {
+          if (!quiet) setGalleryLoading(false);
         })
         .catch(() => {
           if (!quiet) {
-            setDriveLoading(false);
-            setDriveError(s.gallery_drive_error);
+            setGalleryLoading(false);
+            setGalleryError(
+              isHi
+                ? 'गैलरी फ़ोटो लोड नहीं हो सके। कृपया पुनः प्रयास करें।'
+                : 'Could not load gallery photos. Please try again.',
+            );
           }
         });
     },
-    [driveUrl, s.gallery_drive_error],
+    [isHi, refreshGallery],
   );
 
   useEffect(() => {
     if (isTabActiveAndOnline()) {
-      void refreshGallery();
-      if (driveUrl) loadDrive();
+      loadSupabaseGallery();
     }
 
     const triggerLiveRefresh = () => {
       if (isTabActiveAndOnline()) {
-        void refreshGallery();
-        if (driveUrl) loadDrive(true);
+        loadSupabaseGallery(true);
       }
     };
 
     const intervalId = window.setInterval(triggerLiveRefresh, 60_000);
     const onOnline = () => {
       if (document.visibilityState === 'visible') {
-        void refreshGallery();
-        if (driveUrl) loadDrive(true, true);
+        loadSupabaseGallery(true, true);
       }
     };
     const onVisibilityOrFocus = () => {
       if (isTabActiveAndOnline()) {
-        void refreshGallery();
-        if (driveUrl) loadDrive(true);
+        loadSupabaseGallery(true);
       }
     };
 
@@ -94,7 +78,7 @@ export function GalleryPage() {
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [driveUrl, loadDrive, refreshGallery]);
+  }, [loadSupabaseGallery]);
 
   const eventMap = useMemo(() => new Map(events.map((ev) => [ev.id, ev])), [events]);
 
@@ -104,11 +88,12 @@ export function GalleryPage() {
   );
 
   const dayPhotos = useMemo(() => {
-    const combined = combineApprovedGalleryItems(approvedGallery, driveItems);
     return (
-      filters.galleryDay === 0 ? combined : combined.filter((g) => g.day === filters.galleryDay)
+      filters.galleryDay === 0
+        ? approvedGallery
+        : approvedGallery.filter((g) => g.day === filters.galleryDay)
     ).sort((a, b) => a.day - b.day || a.order - b.order);
-  }, [approvedGallery, driveItems, filters.galleryDay]);
+  }, [approvedGallery, filters.galleryDay]);
 
   const availableEvents = useMemo(() => {
     const ids = new Set<string>();
@@ -130,6 +115,16 @@ export function GalleryPage() {
       effectiveEventId ? dayPhotos.filter((g) => g.eventId === effectiveEventId) : dayPhotos,
     [dayPhotos, effectiveEventId],
   );
+
+  useEffect(() => {
+    setVisibleCount(GALLERY_PAGE_SIZE);
+  }, [filters.galleryDay, effectiveEventId]);
+
+  const visiblePhotos = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount],
+  );
+  const hasMorePhotos = visibleCount < filtered.length;
 
   const lightboxItems = useMemo(
     () =>
@@ -167,14 +162,18 @@ export function GalleryPage() {
         tone="teal"
       />
 
-      {driveUrl && driveLoading ? (
+      {galleryLoading && approvedGallery.length === 0 ? (
         <p className="m-0 text-sm muted-text" aria-live="polite">
           {s.gallery_loading_more}
         </p>
-      ) : driveUrl && driveError ? (
+      ) : galleryError && approvedGallery.length === 0 ? (
         <div className="inline-alert row-between-wrap" role="alert">
-          <span className="text-sm flex-1">{driveError}</span>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => loadDrive()}>
+          <span className="text-sm flex-1">{galleryError}</span>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => loadSupabaseGallery(false, true)}
+          >
             {s.retry_button}
           </button>
         </div>
@@ -241,12 +240,12 @@ export function GalleryPage() {
           <div className="gallery-editorial-meta">{photoCountLabel}</div>
           <div
             className={
-              filtered.length <= 2
+              visiblePhotos.length <= 2
                 ? 'gallery-editorial-masonry gallery-editorial-few'
                 : 'gallery-editorial-masonry'
             }
           >
-            {filtered.map((item, idx) => {
+            {visiblePhotos.map((item, idx) => {
               const fullSrc = resolveGalleryImage(item.imageKey);
               const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
               const dayLabel = formatDay(prefs.lang, item.day);
@@ -292,6 +291,19 @@ export function GalleryPage() {
               );
             })}
           </div>
+          {hasMorePhotos ? (
+            <div className="row-center">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setVisibleCount((c) => c + GALLERY_PAGE_SIZE)}
+              >
+                {isHi
+                  ? `और लोड करें (${filtered.length - visiblePhotos.length})`
+                  : `Load more (${filtered.length - visiblePhotos.length} remaining)`}
+              </button>
+            </div>
+          ) : null}
         </section>
       )}
 

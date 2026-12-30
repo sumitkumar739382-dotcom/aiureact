@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
-import { trackPageView } from './services/analytics';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
@@ -214,7 +213,6 @@ function RouteView() {
     setMetaTag('name', 'twitter:image', previewImage);
     setMetaTag('name', 'twitter:image:alt', previewImageAlt);
     setMetaTag('name', 'robots', seg0 === 'admin' || seg0 === 'staff-login' || !isKnownRoute ? 'noindex' : 'index, follow');
-    trackPageView(route.path, title);
   }, [route.path, seg0, seg1, s, events, venues, notices, isKnownRoute]);
 
   const renderRoute = () => {

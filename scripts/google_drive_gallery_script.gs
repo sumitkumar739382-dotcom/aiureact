@@ -6,6 +6,7 @@
  * 2. Open Project Settings -> Script Properties and add:
  *      - SUPABASE_URL       : https://<your-project-ref>.supabase.co
  *      - SUPABASE_ANON_KEY  : Your project's Supabase anon / publishable key
+ *      - LNF_SHARED_SECRET  : Strong random shared secret matching Supabase Edge Function secret
  *      - FOLDER_ID          : (Optional) Google Drive folder ID (if omitted, uses "Kashi_Yuva_Mahotsav_Gallery")
  * 3. Click Deploy -> New deployment -> Web app:
  *      - Execute as: Me
@@ -32,11 +33,24 @@ function getConfig_() {
   var supabaseUrl = String(props.getProperty('SUPABASE_URL') || '').trim().replace(/\/+$/, '');
   var supabaseAnonKey = String(props.getProperty('SUPABASE_ANON_KEY') || '').trim();
   var folderId = String(props.getProperty('FOLDER_ID') || '').trim();
+  var lnfSharedSecret = String(props.getProperty('LNF_SHARED_SECRET') || '').trim();
   return {
     supabaseUrl: supabaseUrl,
     supabaseAnonKey: supabaseAnonKey,
     folderId: folderId,
+    lnfSharedSecret: lnfSharedSecret,
   };
+}
+
+function constantTimeEqual_(a, b) {
+  var sa = String(a || '');
+  var sb = String(b || '');
+  if (!sa || !sb || sa.length !== sb.length) return false;
+  var diff = 0;
+  for (var i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 function getGalleryFolder_() {
@@ -331,6 +345,10 @@ function doPost(e) {
     var folder = getGalleryFolder_();
 
     if (action === 'submit_lost_found') {
+      var lnfCfg = getConfig_();
+      if (!lnfCfg.lnfSharedSecret || !constantTimeEqual_(payload.lnfSecret, lnfCfg.lnfSharedSecret)) {
+        return jsonOut_({ ok: false, error: 'Unauthorized' });
+      }
       if (!checkSubmitRateLimit_()) {
         return jsonOut_({ ok: false, error: 'Try again later' });
       }

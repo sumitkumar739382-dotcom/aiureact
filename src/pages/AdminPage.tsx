@@ -32,10 +32,8 @@ import {
   adminUpdateNotice,
   adminUpdateStaffAccount,
   adminUpdateVenueStatus,
-  approveDriveItem,
   approveGalleryImage,
   changeOwnStaffPassword,
-  deleteDriveItem,
   deleteGalleryImage,
   isSupabaseConfigured,
   listAdminDrive,
@@ -65,7 +63,6 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
-import { AdminAnalyticsPanel } from '../components/AdminAnalyticsPanel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageTopBar, ResilientImg, SectionHeader, Modal } from '../components/ui';
 
@@ -989,8 +986,6 @@ export function AdminPage() {
         </section>
       ) : null}
 
-      <AdminAnalyticsPanel accessToken={accessToken} />
-
       <div className="admin-tab-bar" role="tablist" aria-label="Admin sections">
         {allowedTabs.map((tab) => (
           <button
@@ -1453,50 +1448,6 @@ export function AdminPage() {
                           {item.featured ? <span className="pill pill-saffron-solid">Featured</span> : null}
                         </div>
                         <div className="text-sm font-semibold">{item.caption || item.name}</div>
-                        <div className="row-wrap">
-                          {!item.approved ? (
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              onClick={async () => {
-                                try {
-                                  await approveDriveItem(driveUrl, item.fileId);
-                                  showToast('Drive photo approved.', 'success');
-                                  await loadTabData('gallery');
-                                } catch (err) {
-                                  handleErr(err);
-                                }
-                              }}
-                            >
-                              <Check size={14} aria-hidden="true" />
-                              Approve
-                            </button>
-                          ) : null}
-                          {canDeleteGallery ? (
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              onClick={() =>
-                                setPendingConfirm({
-                                  message: `Delete Drive photo "${item.caption || item.name}"? This cannot be undone.`,
-                                  confirmLabel: 'Delete',
-                                  action: async () => {
-                                    try {
-                                      await deleteDriveItem(driveUrl, item.fileId);
-                                      showToast('Drive photo deleted.', 'success');
-                                      await loadTabData('gallery');
-                                    } catch (err) {
-                                      handleErr(err);
-                                    }
-                                  },
-                                })
-                              }
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              Delete
-                            </button>
-                          ) : null}
-                        </div>
                       </div>
                     </article>
                   ))}
@@ -1572,8 +1523,18 @@ export function AdminPage() {
                                       confirmLabel: 'Reject',
                                       action: async () => {
                                         try {
-                                          await deleteGalleryImage(accessToken, g.id, g.storagePath);
-                                          showToast('Pending photo rejected and deleted.', 'success');
+                                          const result = await deleteGalleryImage(
+                                            accessToken,
+                                            g.id,
+                                            g.storagePath,
+                                            g.imageKey,
+                                            driveUrl,
+                                          );
+                                          if (result?.driveWarning) {
+                                            showToast(result.driveWarning, 'warning');
+                                          } else {
+                                            showToast('Pending photo rejected and deleted.', 'success');
+                                          }
                                           await loadTabData('gallery');
                                           await refreshRemoteData();
                                         } catch (err) {
@@ -1658,8 +1619,18 @@ export function AdminPage() {
                                     confirmLabel: 'Delete',
                                     action: async () => {
                                       try {
-                                        await deleteGalleryImage(accessToken, g.id, g.storagePath);
-                                        showToast('Gallery photo deleted.', 'success');
+                                        const result = await deleteGalleryImage(
+                                          accessToken,
+                                          g.id,
+                                          g.storagePath,
+                                          g.imageKey,
+                                          driveUrl,
+                                        );
+                                        if (result?.driveWarning) {
+                                          showToast(result.driveWarning, 'warning');
+                                        } else {
+                                          showToast('Gallery photo deleted.', 'success');
+                                        }
                                         await loadTabData('gallery');
                                         await refreshRemoteData();
                                       } catch (err) {

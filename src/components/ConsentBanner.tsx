@@ -113,8 +113,8 @@ export function ConsentPreferencesModal() {
       <div className="stack-sm">
         <p className="m-0 text-xs muted-text leading-relaxed">
           {isHi
-            ? 'चुनें कि यह वेबसाइट आपके डिवाइस पर कौन-सी जानकारी और कैश सहेज सकती है। कोई विज्ञापन कुकी उपयोग नहीं होती; केवल समग्र विज़िट सांख्यिकी (Google और Vercel Analytics) उपयोग की जाती है।'
-            : 'Choose what this website may store and cache on your device. No advertising cookies are used; aggregate traffic analytics (Google & Vercel Analytics) help us monitor festival portal usage.'}
+            ? 'चुनें कि यह वेबसाइट आपके डिवाइस पर कौन-सी जानकारी और कैश सहेज सकती है। कोई विज्ञापन या एनालिटिक्स कुकी उपयोग नहीं होती (केवल कुकी-रहित Vercel Web Analytics उपयोग होता है)।'
+            : 'Choose what this website may store and cache on your device. No advertising or analytics cookies are used (only cookieless Vercel Web Analytics).'}
         </p>
 
         <div className="fest-card fest-card-muted fest-card-pad consent-option">

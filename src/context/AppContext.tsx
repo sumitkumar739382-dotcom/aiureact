@@ -218,7 +218,7 @@ export interface AppContextValue {
   fallbackReason: '' | 'unconfigured' | 'offline';
   isOnline: boolean;
   refreshRemoteData: () => Promise<void>;
-  refreshGallery: () => Promise<void>;
+  refreshGallery: (force?: boolean, throwOnError?: boolean) => Promise<void>;
   staff: StaffProfile | null;
   accessToken: string | null;
   setStaffSession: (session: StoredSession | null, profile: StaffProfile | null) => void;
@@ -723,7 +723,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const refreshGallery = useCallback(async (force = false) => {
+  const refreshGallery = useCallback(async (force = false, throwOnError = false) => {
     if (!isSupabaseConfigured()) return;
     try {
       const approved = await dedupePoll(
@@ -737,8 +737,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (nextHash && lastSliceHashesRef.current.gallery === nextHash) return;
       if (nextHash) lastSliceHashesRef.current.gallery = nextHash;
       setGallery(clean);
-    } catch {
-      // Keep last known approved photos on transient network errors
+    } catch (err) {
+      if (throwOnError) throw err;
     }
   }, []);
 

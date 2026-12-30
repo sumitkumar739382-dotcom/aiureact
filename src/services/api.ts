@@ -25,7 +25,7 @@ import type {
   Venue,
   VenueDirection,
 } from '../types';
-import { safeAppsScriptUrl, safeHttpsUrl, sortEvents } from '../utils/helpers';
+import { extractDriveFileId, safeAppsScriptUrl, safeHttpsUrl, sortEvents } from '../utils/helpers';
 import { isOfflineCacheAllowed } from './storageConsent';
 
 export interface StoredSession {
@@ -1185,14 +1185,30 @@ export async function deleteGalleryImage(
   accessToken: string,
   id: string,
   storagePath: string,
-): Promise<void> {
+  imageUrl?: string,
+  driveUrl?: string,
+): Promise<{ driveWarning?: string }> {
   await supabaseFetch(`/rest/v1/gallery_images?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
     accessToken,
   });
   if (storagePath && !storagePath.startsWith('http')) {
     await deleteStorageObject(accessToken, 'gallery', storagePath);
+    return {};
   }
+  const driveFileId = extractDriveFileId(imageUrl || storagePath);
+  const safeDrive = safeAppsScriptUrl(driveUrl || '');
+  if (driveFileId && safeDrive) {
+    try {
+      await deleteDriveItem(safeDrive, driveFileId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown Google Drive error.';
+      return {
+        driveWarning: `Photo removed from Supabase gallery, but could not trash the Google Drive file: ${msg}`,
+      };
+    }
+  }
+  return {};
 }
 
 export async function updateGalleryImage(
@@ -1859,47 +1875,4 @@ export async function adminFetchOverviewCounts(accessToken: string): Promise<Adm
   };
 }
 
-export interface GaAnalyticsReport {
-  ok: boolean;
-  configured: boolean;
-  reason?: string;
-  fetchedAt?: string;
-  realtimeActiveUsers: number;
-  today: {
-    activeUsers: number;
-    pageViews: number;
-  };
-  last7Days: {
-    activeUsers: number;
-    pageViews: number;
-    sessions: number;
-  };
-  topPages: Array<{ path: string; views: number }>;
-  devices: Array<{ device: string; users: number }>;
-}
 
-export async function fetchGaAnalytics(accessToken: string): Promise<GaAnalyticsReport> {
-  const res = await supabaseFetch<GaAnalyticsReport>('/functions/v1/get-ga-analytics', {
-    method: 'GET',
-    accessToken,
-    cache: 'no-store',
-  });
-  return {
-    ok: Boolean(res?.ok),
-    configured: Boolean(res?.configured),
-    reason: res?.reason,
-    fetchedAt: res?.fetchedAt,
-    realtimeActiveUsers: Number(res?.realtimeActiveUsers || 0),
-    today: {
-      activeUsers: Number(res?.today?.activeUsers || 0),
-      pageViews: Number(res?.today?.pageViews || 0),
-    },
-    last7Days: {
-      activeUsers: Number(res?.last7Days?.activeUsers || 0),
-      pageViews: Number(res?.last7Days?.pageViews || 0),
-      sessions: Number(res?.last7Days?.sessions || 0),
-    },
-    topPages: Array.isArray(res?.topPages) ? res.topPages : [],
-    devices: Array.isArray(res?.devices) ? res.devices : [],
-  };
-}

@@ -367,12 +367,28 @@ describe('Gallery RLS migrations, setup_all.sql, and Google Drive role enforceme
       /function mapGalleryRow[\s\S]*?String\(row\.status \|\| 'pending'\)\.toLowerCase\(\);[\s\S]*?rawStatus === 'approved' \? 'approved' : 'pending'/,
     );
 
-    // Admin Drive moderation queue shows Pending/Approved badge and hides Approve once approved
+    // Admin Drive moderation queue shows Pending/Approved badge and has no duplicate approve/delete buttons
     assert.match(
       admin,
       /item\.approved \? 'pill pill-primary' : 'pill pill-saffron-solid'[\s\S]*?item\.approved \? 'Approved' : 'Pending'/,
     );
-    assert.match(admin, /\{!item\.approved \? \([\s\S]*?approveDriveItem\(driveUrl, item\.fileId\)/);
+    assert.doesNotMatch(admin, /approveDriveItem|deleteDriveItem/);
+
+    // Public gallery serves from Supabase only (no public Drive fetching) and paginates at 24
+    const galleryPage = fs.readFileSync('src/pages/GalleryPage.tsx', 'utf8');
+    const spirit = fs.readFileSync('src/components/FestivalSpiritCarousel.tsx', 'utf8');
+    assert.doesNotMatch(galleryPage, /fetchDriveImages|getCachedDriveImages|loadDrive/);
+    assert.doesNotMatch(spirit, /fetchDriveImages|getCachedDriveImages|loadDrive/);
+    assert.match(galleryPage, /GALLERY_PAGE_SIZE\s*=\s*24/);
+    assert.match(galleryPage, /Load more/);
+
+    // LNF_SHARED_SECRET is enforced in Apps Script + Edge Function and never exposed in src/
+    const gs = fs.readFileSync('scripts/google_drive_gallery_script.gs', 'utf8');
+    const lnfFn = fs.readFileSync('supabase/functions/submit-lost-found/index.ts', 'utf8');
+    assert.match(gs, /LNF_SHARED_SECRET/);
+    assert.match(lnfFn, /LNF_SHARED_SECRET/);
+    assert.doesNotMatch(api, /LNF_SHARED_SECRET/);
+    assert.doesNotMatch(admin, /LNF_SHARED_SECRET/);
 
     // Tech volunteer uploads via Drive remain pending
     assert.match(admin, /const uploadStatus: 'pending' \| 'approved' = canEditGallery \? 'approved' : 'pending';/);
