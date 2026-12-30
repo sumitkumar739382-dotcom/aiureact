@@ -65,6 +65,7 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
+import { AdminVercelAnalytics } from '../components/AdminVercelAnalytics';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageTopBar, ResilientImg, SectionHeader, Modal } from '../components/ui';
 
@@ -1037,6 +1038,8 @@ export function AdminPage() {
           </button>
         </section>
       ) : null}
+
+      <AdminVercelAnalytics accessToken={accessToken} />
 
       <div className="admin-tab-bar" role="tablist" aria-label="Admin sections">
         {allowedTabs.map((tab) => (
