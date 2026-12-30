@@ -96,6 +96,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://youthfestbhu.vercel.app/venues/seminar_hall_institute_of_science</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://youthfestbhu.vercel.app/events/cultural-procession</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

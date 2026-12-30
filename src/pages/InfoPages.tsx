@@ -76,7 +76,7 @@ export function MessagesPage() {
 }
 
 export function CommitteePage() {
-  const { s, officialContent, filters, setFilters } = useApp();
+  const { s, officialContent, filters, setFilters, navigate } = useApp();
   const oc = officialContent.organisingCommittee;
   const q = filters.committeeSearch.trim().toLowerCase();
 
@@ -93,6 +93,16 @@ export function CommitteePage() {
   const core = (oc.coreCommittee || []).filter(
     (m) => !q || `${m.name} ${m.department} ${m.responsibility}`.toLowerCase().includes(q),
   );
+  const venueCommittees = (officialContent.venueCommittees || []).filter((vc) => {
+    if (!q) return true;
+    const chairText = `${vc.chairperson.name} ${vc.chairperson.department} ${vc.chairperson.role}`;
+    const membersText = (vc.members || [])
+      .map((m) => `${m.name} ${m.department} ${m.role}`)
+      .join(' ');
+    return `${vc.venueName} ${vc.eventsNote || ''} ${chairText} ${membersText}`
+      .toLowerCase()
+      .includes(q);
+  });
   const devs = (officialContent.developerTeam || []).filter(
     (d) => !q || `${d.name} ${d.details}`.toLowerCase().includes(q),
   );
@@ -205,6 +215,77 @@ export function CommitteePage() {
           </details>
         ) : null}
 
+        {venueCommittees.length > 0 ? (
+          <section className="stack-sm venue-committees-section" aria-labelledby="venue-committees-heading">
+            <div className="section-header">
+              <div className="stack-xs">
+                <h2 id="venue-committees-heading" className="section-header-title">
+                  Venue Committees
+                </h2>
+              </div>
+              <span className="pill pill-primary">{venueCommittees.length}</span>
+            </div>
+            <div className="committee-accordion-list">
+              {venueCommittees.map((vc) => {
+                const venueHref = `/venues/${encodeURIComponent(vc.venueId)}`;
+                return (
+                  <details key={vc.venueId} className="committee-card-accordion" open={Boolean(q)}>
+                    <summary className="accordion-summary committee-accordion-summary">
+                      <div className="committee-summary-main">
+                        <span className="committee-summary-title">{vc.venueName}</span>
+                        {vc.eventsNote ? (
+                          <span className="committee-person-meta">{vc.eventsNote}</span>
+                        ) : null}
+                        <span className="committee-chair-pill">
+                          <span className="committee-chair-label">{vc.chairperson.role}:</span>
+                          <span>{vc.chairperson.name}</span>
+                        </span>
+                      </div>
+                      <span className="committee-chevron-wrap" aria-hidden="true">
+                        <ChevronRight size={17} />
+                      </span>
+                    </summary>
+                    <div className="committee-accordion-body stack-sm">
+                      <div className="venue-committee-top">
+                        <a
+                          href={venueHref}
+                          className="btn btn-outline btn-sm venue-committee-link"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigate(venueHref);
+                          }}
+                        >
+                          <span>View Venue</span>
+                          <ChevronRight size={14} aria-hidden="true" />
+                        </a>
+                      </div>
+                      <div className="venue-committee-chair">
+                        <span className="committee-role-tag">{vc.chairperson.role}</span>
+                        <span className="committee-person-name">{vc.chairperson.name}</span>
+                        <span className="committee-person-meta">{vc.chairperson.department}</span>
+                      </div>
+                      {vc.members.length > 0 ? (
+                        <ul className="committee-people-grid">
+                          {vc.members.map((m) => (
+                            <li
+                              key={`${vc.venueId}-${m.name}-${m.department}-${m.role}`}
+                              className="committee-person-item"
+                            >
+                              <span className="committee-person-name">{m.name}</span>
+                              <span className="committee-person-meta">{m.department}</span>
+                              <span className="venue-committee-role">{m.role}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
         {devs.length > 0 ? (
           <details className="committee-card-accordion" open={Boolean(q)}>
             <summary className="accordion-summary committee-accordion-summary">
@@ -231,7 +312,7 @@ export function CommitteePage() {
         ) : null}
       </div>
 
-      {members.length === 0 && core.length === 0 && devs.length === 0 ? (
+      {members.length === 0 && core.length === 0 && venueCommittees.length === 0 && devs.length === 0 ? (
         <div className="fest-card fest-card-muted empty-state">
           <p className="m-0 muted-text">{s.empty_results}</p>
         </div>

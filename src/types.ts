@@ -212,6 +212,20 @@ export interface FestCommittee {
   members: string[];
 }
 
+export interface VenueCommitteeMember {
+  name: string;
+  department: string;
+  role: string;
+}
+
+export interface VenueCommittee {
+  venueId: string;
+  venueName: string;
+  eventsNote?: string;
+  chairperson: VenueCommitteeMember;
+  members: VenueCommitteeMember[];
+}
+
 export interface OfficialContent {
   festival: {
     fullName: string;
@@ -275,6 +289,7 @@ export interface OfficialContent {
   };
   developerTeam: DeveloperMember[];
   festCommittees: FestCommittee[];
+  venueCommittees: VenueCommittee[];
 }
 
 export interface UserPrefs {

@@ -118,16 +118,16 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
 export const HOSTELS: Hostel[] = [
   { id: 'birla_c', name: 'Birla C Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+C+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
   { id: 'birla_a', name: 'Birla A Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+A+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'sarvepalli_radha_krishnan', name: 'Sarvepalli Radha Krishnan Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sarvepalli+Radha+Krishnan+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'bal_gangadhar_tilak', name: 'Bal Gangadhar Tilak Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bal+Gangadhar+Tilak+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'sarvepalli_radha_krishnan', name: 'Sarvepalli Radha Krishnan Hostel', imageUrl: '/assets/aistudio/srk_hostel_e61d6cac.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sarvepalli+Radha+Krishnan+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'bal_gangadhar_tilak', name: 'Bal Gangadhar Tilak Hostel', imageUrl: '/assets/aistudio/Bal_Gangadhar_Tilak_Hostel_00fed8a9.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bal+Gangadhar+Tilak+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
   { id: 'moona_devi', name: 'Smt. Moona Devi Hostel', imageUrl: '/images/hostels/hostel_moona_devi.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Smt+Moona+Devi+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'dr_i_n_gurtu', name: 'Dr. I. N. Gurtu Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dr+I+N+Gurtu+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'dr_i_n_gurtu', name: 'Dr. I. N. Gurtu Hostel', imageUrl: '/assets/aistudio/ingurtu_hostel_a2a345c3.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dr+I+N+Gurtu+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
   { id: 'bhabha', name: 'Bhabha Hostel', imageUrl: '/images/hostels/hostel_bhabha.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bhabha+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'dalmia', name: 'Dalmia Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dalmia+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'broacha', name: 'Broacha Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Broacha+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'lal_bahadur_shastri', name: 'Lal Bahadur Shastri Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lal+Bahadur+Shastri+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'dalmia', name: 'Dalmia Hostel', imageUrl: '/assets/aistudio/dalmia_hostel_f24ebdb1.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dalmia+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'broacha', name: 'Broacha Hostel', imageUrl: '/assets/aistudio/broacha_hostel_41a7b702.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Broacha+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'lal_bahadur_shastri', name: 'Lal Bahadur Shastri Hostel', imageUrl: '/assets/aistudio/lbs_hostel_5afa5321.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lal+Bahadur+Shastri+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
   { id: 'brajnath', name: 'Pt. Brajnath Hostel', imageUrl: '/images/hostels/hostel_brajnath.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pt+Brajnath+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
-  { id: 'rama_krishna', name: 'Rama Krishna Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Rama+Krishna+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'rama_krishna', name: 'Rama Krishna Hostel', imageUrl: '/assets/aistudio/ramakrishna_hostel_e16c8449.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Rama+Krishna+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
 ];
 
 export const VENUE_PHOTOS: Record<string, string> = {

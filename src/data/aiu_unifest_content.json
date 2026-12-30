@@ -59,6 +59,10 @@
   {
    "name": "K N Udupa Auditorium",
    "qrOnBrochure": true
+  },
+  {
+   "name": "Seminar Hall, Institute of Science",
+   "qrOnBrochure": false
   }
  ],
  "gates": [
@@ -1381,6 +1385,103 @@
     "Dr. Khursheed Ahmed",
     "Dr. Rajiv Kumar Singh",
     "Dr. Robin Singh"
+   ]
+  }
+ ],
+ "venueCommittees": [
+  {
+   "venueId": "swatantrata_bhawan",
+   "venueName": "Swatantrata Bhawan",
+   "eventsNote": "Inaugural, Valedictory, Drama, Folk Dance, Folk Orchestra",
+   "chairperson": {
+    "name": "Prof. Seema Tiwari",
+    "department": "Geography, MMV",
+    "role": "Chairperson"
+   },
+   "members": [
+    { "name": "Prof. Vidhi Nagar", "department": "Performing Arts", "role": "Member" },
+    { "name": "Prof. P.K. Sharma", "department": "Agricultural Science", "role": "Member" },
+    { "name": "Dr. Sunil Choudhary", "department": "IMS", "role": "Member" },
+    { "name": "Dr. Ratna Shankar Mishra", "department": "Arts", "role": "Member" },
+    { "name": "Dr. Arpita Chatterjee", "department": "Arts", "role": "Member" },
+    { "name": "Dr. Divya Bharti", "department": "Arts", "role": "Member" },
+    { "name": "Dr. Sachin Tiwari", "department": "Arts", "role": "Member" },
+    { "name": "Dr. Archana Tiwari", "department": "Science", "role": "Member" },
+    { "name": "Dr. Anuradha Singh", "department": "History", "role": "Member" },
+    { "name": "Dr. Somu Singh", "department": "Education", "role": "Student Advisor" }
+   ]
+  },
+  {
+   "venueId": "pt_onkar_nath_thakur_prekshagrih",
+   "venueName": "Pt. Onkar Nath Thakur Prekshagrih",
+   "eventsNote": "Music, Classical Dance",
+   "chairperson": {
+    "name": "Prof. Sangeeta Pandit",
+    "department": "Dean, Performing Arts",
+    "role": "Chairperson"
+   },
+   "members": [
+    { "name": "Prof. M.K. Singh", "department": "Agricultural Science", "role": "Member" },
+    { "name": "Dr. Gyanesh Chandra Pandey", "department": "Performing Arts", "role": "Member" },
+    { "name": "Dr. Krishanand Singh", "department": "SVDV", "role": "Member" },
+    { "name": "Dr. Sima Mishra", "department": "Social Science", "role": "Member" },
+    { "name": "Dr. Vandana Srivastava", "department": "Commerce", "role": "Member" },
+    { "name": "Dr. Neha Pandey", "department": "DJMC", "role": "Member" }
+   ]
+  },
+  {
+   "venueId": "faculty_of_visual_arts",
+   "venueName": "Faculty of Visual Arts",
+   "eventsNote": "Visual Arts events",
+   "chairperson": {
+    "name": "Prof. Jasminder Kaur",
+    "department": "Dean, Visual Arts",
+    "role": "Chairperson"
+   },
+   "members": [
+    { "name": "Prof. Manish Arora", "department": "Visual Arts", "role": "Member" },
+    { "name": "Prof. Amresh Kumar", "department": "Visual Arts", "role": "Member" },
+    { "name": "Dr. Anindita Chakraborty", "department": "Management", "role": "Member" },
+    { "name": "Dr. Ashish Gupta", "department": "Visual Arts", "role": "Member" },
+    { "name": "Dr. Suresh Chandra Jangid", "department": "Visual Arts", "role": "Member" },
+    { "name": "Dr. Rukmini Jaiswal", "department": "MMV", "role": "Member" }
+   ]
+  },
+  {
+   "venueId": "seminar_hall_institute_of_science",
+   "venueName": "Seminar Hall, Institute of Science",
+   "eventsNote": "",
+   "chairperson": {
+    "name": "Prof. Ashutosh Mohan",
+    "department": "Management Studies",
+    "role": "Chairperson"
+   },
+   "members": [
+    { "name": "Prof. Sruti Trivedi", "department": "Chemistry", "role": "Member" },
+    { "name": "Dr. Sudhakar Srivastava", "department": "ESD", "role": "Member" },
+    { "name": "Dr. Akhtar Ali", "department": "Science", "role": "Member" },
+    { "name": "Dr. Shailendra Kr. Singh", "department": "Arts", "role": "Member" },
+    { "name": "Dr. Yogendra Pandey", "department": "Education", "role": "Member" },
+    { "name": "Dr. Ashish Pathak", "department": "Institute of Science", "role": "Member" },
+    { "name": "Dr. Mayank Pratap", "department": "Law", "role": "Member" }
+   ]
+  },
+  {
+   "venueId": "k_n_udupa_auditorium",
+   "venueName": "K N Udupa Auditorium",
+   "eventsNote": "",
+   "chairperson": {
+    "name": "Prof. K.A. Chanchal",
+    "department": "Performing Arts",
+    "role": "Chairperson"
+   },
+   "members": [
+    { "name": "Prof. Madhumita Bhattacharya", "department": "Performing Arts", "role": "Member" },
+    { "name": "Dr. Rakesh Kumar", "department": "Performing Arts", "role": "Member" },
+    { "name": "Dr. Binayak Kumar Dubey", "department": "Arts", "role": "Member" },
+    { "name": "Dr. Hareesh Kumar", "department": "MMV", "role": "Member" },
+    { "name": "Dr. Niza Subramanian", "department": "College of Nursing", "role": "Member" },
+    { "name": "Dr. Sudama Singh Yadav", "department": "Ayurveda", "role": "Member" }
    ]
   }
  ]

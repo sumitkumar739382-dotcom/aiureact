@@ -4662,6 +4662,44 @@ img {
   line-height: 1.35;
 }
 
+.venue-committees-section {
+  margin-top: 8px;
+}
+
+.venue-committee-top {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.venue-committee-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+}
+
+.venue-committee-chair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--bhu-maroon);
+}
+
+.venue-committee-role {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--bhu-maroon);
+  line-height: 1.25;
+}
+
 .committees-table {
   min-width: 620px;
 }
@@ -6821,6 +6859,16 @@ img {
 [data-theme="dark"] .committee-member-item,
 [data-theme="dark"] .committee-person-item {
   border-bottom-color: rgba(215, 180, 107, 0.14);
+}
+
+[data-theme="dark"] .venue-committee-chair {
+  background: rgba(215, 180, 107, 0.06);
+  border-color: rgba(215, 180, 107, 0.18);
+  border-left-color: #e4c582;
+}
+
+[data-theme="dark"] .venue-committee-role {
+  color: #e4c582;
 }
 
 [data-theme="dark"] .committees-table-box {

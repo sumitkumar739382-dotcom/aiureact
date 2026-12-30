@@ -49,6 +49,16 @@
       "lng": 82.9997481,
       "mapsUrl": "https://maps.app.goo.gl/MXY7k2Uk7DqcmHtp6",
       "coordinatorName": ""
+    },
+    {
+      "id": "seminar_hall_institute_of_science",
+      "name": "Seminar Hall, Institute of Science",
+      "qrOnBrochure": false,
+      "hasCoordinates": false,
+      "lat": null,
+      "lng": null,
+      "mapsUrl": "",
+      "coordinatorName": ""
     }
   ],
   "events": [

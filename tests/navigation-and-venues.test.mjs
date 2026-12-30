@@ -61,9 +61,9 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.match(src, /selectedId === '__campus__'\s*\?\s*null/);
   });
 
-  it('builds Google Maps embed and directions URLs for BHU campus and all 5 official venues', () => {
+  it('builds Google Maps embed and directions URLs for BHU campus and all 6 official venues', () => {
     const data = JSON.parse(fs.readFileSync('src/data/official_fest_data.json', 'utf8'));
-    assert.equal(data.venues.length, 5);
+    assert.equal(data.venues.length, 6);
 
     assert.equal(venueEmbedSrc(null), BHU_CAMPUS_EMBED_URL);
     assert.equal(venueDirectionsHref(null), BHU_CAMPUS_MAPS_URL);
@@ -71,7 +71,17 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.match(BHU_CAMPUS_EMBED_URL, /output=embed/);
 
     const uniquePairs = new Set();
+    const unmappedIds = [];
     for (const v of data.venues) {
+      if (v.id === 'seminar_hall_institute_of_science') {
+        assert.equal(hasValidCoordinates(v.lat, v.lng), false);
+        assert.equal(v.mapsUrl, '');
+        assert.equal(venueDirectionsHref(v), '');
+        assert.match(venueEmbedSrc(v), /Seminar%20Hall/);
+        unmappedIds.push(v.id);
+        continue;
+      }
+
       assert.equal(hasValidCoordinates(v.lat, v.lng), true, `Missing coords for ${v.id}`);
       uniquePairs.add(`${v.lat},${v.lng}`);
 
@@ -82,6 +92,7 @@ describe('venue coordinates and Google Maps integration', () => {
       assert.equal(dir, v.mapsUrl);
     }
     assert.equal(uniquePairs.size, 5);
+    assert.deepEqual(unmappedIds, ['seminar_hall_institute_of_science']);
 
     assert.equal(
       venueDirectionsHref({ lat: 25.26, lng: 82.99 }),
