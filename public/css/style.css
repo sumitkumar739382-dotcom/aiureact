@@ -7890,6 +7890,13 @@ img {
   overflow-wrap: break-word;
 }
 
+.daily-bites-summary-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
 .daily-bites-summary {
   margin: 0;
   font-size: var(--fs-support);
@@ -7897,6 +7904,30 @@ img {
   color: var(--text);
   white-space: pre-wrap;
   overflow-wrap: break-word;
+}
+
+.daily-bites-summary-toggle {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--bhu-maroon);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.daily-bites-summary-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+[data-theme="dark"] .daily-bites-summary-toggle {
+  color: #e4c582;
 }
 
 .daily-bites-highlights {
