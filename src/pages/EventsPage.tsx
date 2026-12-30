@@ -269,28 +269,6 @@ export function EventsPage() {
 
   useEffect(() => {
     void loadLiveEvents();
-    const interval = window.setInterval(() => {
-      if (isTabActiveAndOnline()) {
-        void loadLiveEvents();
-      }
-    }, 25_000);
-    const onVisibility = () => {
-      if (isTabActiveAndOnline()) {
-        void loadLiveEvents();
-      }
-    };
-    const onOnline = () => {
-      if (document.visibilityState === 'visible') {
-        void loadLiveEvents(true);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('online', onOnline);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('online', onOnline);
-    };
   }, [loadLiveEvents]);
 
   const liveEventIds = new Set(livePerformances.map((p) => p.eventId));
@@ -733,28 +711,6 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
     lastPerfHashRef.current = '';
     setPerformances([]);
     void loadPerformances(true);
-    const interval = window.setInterval(() => {
-      if (isTabActiveAndOnline()) {
-        void loadPerformances();
-      }
-    }, 25_000);
-    const onVisibility = () => {
-      if (isTabActiveAndOnline()) {
-        void loadPerformances();
-      }
-    };
-    const onOnline = () => {
-      if (document.visibilityState === 'visible') {
-        void loadPerformances(true);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('online', onOnline);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('online', onOnline);
-    };
   }, [loadPerformances]);
 
   const statusLabel = (st: PerformanceStatus) => {

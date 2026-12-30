@@ -11,7 +11,7 @@ describe('Vercel Web Analytics Admin integration', () => {
     assert.match(admin, /<AdminVercelAnalytics accessToken=\{accessToken\} \/>/);
     assert.doesNotMatch(panel, /style=\{\{/);
     assert.match(panel, /fetchVercelAnalytics/);
-    assert.match(panel, /REFRESH_INTERVAL_MS = 60_000/);
+    assert.doesNotMatch(panel, /setInterval/);
   });
 
   it('keeps VERCEL_TOKEN server-side only inside the authenticated Edge Function', () => {

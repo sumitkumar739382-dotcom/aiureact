@@ -227,11 +227,10 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(api, /export async function approveGalleryImage/);
     assert.match(api, /cache:\s*'no-store'/);
 
-    // Public Gallery live refresh every 60s + reconnect/focus/visibility
-    assert.match(gallery, /window\.setInterval\(triggerLiveRefresh,\s*60_000\)/);
-    assert.match(gallery, /window\.addEventListener\('online'/);
-    assert.match(gallery, /window\.addEventListener\('focus'/);
-    assert.match(gallery, /document\.addEventListener\('visibilitychange'/);
+    // Public Gallery loads live approved rows with auto-refresh polling disabled
+    assert.doesNotMatch(gallery, /window\.setInterval\(/);
+    assert.doesNotMatch(gallery, /window\.addEventListener\('focus'/);
+    assert.doesNotMatch(gallery, /document\.addEventListener\('visibilitychange'/);
     assert.match(gallery, /g\.status !== 'pending'/);
 
     // Admin workflow: Sent for approval, Pending approval, Edit/Publish/Reject, Drive restricted to super_admin

@@ -84,28 +84,6 @@ export function HomePage() {
 
   useEffect(() => {
     void loadLiveNow();
-    const interval = window.setInterval(() => {
-      if (isTabActiveAndOnline()) {
-        void loadLiveNow();
-      }
-    }, 25_000);
-    const onVisibility = () => {
-      if (isTabActiveAndOnline()) {
-        void loadLiveNow();
-      }
-    };
-    const onOnline = () => {
-      if (document.visibilityState === 'visible') {
-        void loadLiveNow(true);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('online', onOnline);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('online', onOnline);
-    };
   }, [loadLiveNow]);
 
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));

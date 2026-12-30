@@ -51,34 +51,6 @@ export function FestivalSpiritCarousel() {
     if (isTabActiveAndOnline()) {
       loadSupabaseGallery();
     }
-
-    const triggerLiveRefresh = () => {
-      if (isTabActiveAndOnline()) {
-        loadSupabaseGallery(true);
-      }
-    };
-
-    const intervalId = window.setInterval(triggerLiveRefresh, 60_000);
-    const onOnline = () => {
-      if (document.visibilityState === 'visible') {
-        loadSupabaseGallery(true, true);
-      }
-    };
-    const onVisibilityOrFocus = () => {
-      if (isTabActiveAndOnline()) {
-        loadSupabaseGallery(true);
-      }
-    };
-
-    window.addEventListener('online', onOnline);
-    window.addEventListener('focus', onVisibilityOrFocus);
-    document.addEventListener('visibilitychange', onVisibilityOrFocus);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('focus', onVisibilityOrFocus);
-      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
-    };
   }, [loadSupabaseGallery]);
 
   const eventMap = useMemo(() => new Map(events.map((ev) => [ev.id, ev])), [events]);

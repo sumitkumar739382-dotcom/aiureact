@@ -562,23 +562,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [consent?.offlineCache]);
 
-  // Auto-apply waiting SW update outside form routes so half-filled forms aren't wiped
-  useEffect(() => {
-    if (!swUpdateReady) return;
-    // Don't wipe a half-filled form; update after the visitor leaves these pages
-    if (/^\/(admin|staff-login|help|lost-found)(?:\/|$)/.test(route.path)) return;
-    if (!('serviceWorker' in navigator)) return;
-    const waiting = swWaitingRef.current;
-    if (!waiting || swReloadTriggeredRef.current) return;
-    swReloadTriggeredRef.current = true;
-
-    navigator.serviceWorker.addEventListener(
-      'controllerchange',
-      () => window.location.reload(),
-      { once: true },
-    );
-    waiting.postMessage({ type: 'SKIP_WAITING' });
-  }, [swUpdateReady, route.path]);
+  // Auto-apply waiting SW update disabled; users apply updates manually via applySwUpdate.
 
   useEffect(() => {
     if (!events.length || !prefs.savedEventIds.length) return;
@@ -794,46 +778,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void refreshCacheStats();
   }, [applyPublicBundle, refreshRemoteData, refreshCacheStats]);
 
-  // Poll general public bundle every 90s and lightweight notices every 30s while visible and online
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    const GENERAL_REFRESH_MS = 90_000;
-    const NOTICES_REFRESH_MS = 30_000;
-
-    const generalInterval = window.setInterval(() => {
-      if (isTabActiveAndOnline()) {
-        void refreshRemoteData();
-      }
-    }, GENERAL_REFRESH_MS);
-
-    const noticesInterval = window.setInterval(() => {
-      if (isTabActiveAndOnline()) {
-        void refreshNotices();
-      }
-    }, NOTICES_REFRESH_MS);
-
-    const onVisible = () => {
-      if (isTabActiveAndOnline()) {
-        void refreshNotices();
-        void refreshRemoteData();
-      }
-    };
-
-    const onOnline = () => {
-      if (document.visibilityState === 'visible') {
-        void refreshRemoteData(true);
-      }
-    };
-
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', onOnline);
-    return () => {
-      window.clearInterval(generalInterval);
-      window.clearInterval(noticesInterval);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', onOnline);
-    };
-  }, [refreshRemoteData, refreshNotices]);
+  // Background polling and visibility/online auto-refresh are disabled; data loads once on mount and via manual refresh.
 
   const applyConsent = useCallback(
     async (next: StorageConsent) => {

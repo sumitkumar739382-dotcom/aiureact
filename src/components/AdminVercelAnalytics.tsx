@@ -7,15 +7,12 @@ import {
   type VercelAnalyticsRange,
   type VercelAnalyticsResponse,
 } from '../services/api';
-import { isTabActiveAndOnline } from '../utils/polling';
 
 const RANGE_OPTIONS: Array<{ value: VercelAnalyticsRange; label: string }> = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7 days' },
   { value: '30d', label: '30 days' },
 ];
-
-const REFRESH_INTERVAL_MS = 60_000;
 
 function formatShortTimeLabel(raw: string, granularity: 'hour' | 'day' | undefined): string {
   if (!raw) return '';
@@ -134,17 +131,6 @@ export function AdminVercelAnalytics({ accessToken }: { accessToken: string | nu
     void loadAnalytics();
   }, [loadAnalytics]);
 
-  useEffect(() => {
-    if (!configured || !accessToken) return;
-    const tick = () => {
-      if (isTabActiveAndOnline()) {
-        void loadAnalytics({ silent: true });
-      }
-    };
-    const id = window.setInterval(tick, REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [configured, accessToken, loadAnalytics]);
-
   if (!configured || !accessToken) return null;
 
   const series = data?.series ?? [];
@@ -169,7 +155,7 @@ export function AdminVercelAnalytics({ accessToken }: { accessToken: string | nu
           </div>
           {data?.fetchedAt ? (
             <span className="text-xs muted-text">
-              Updated {new Date(data.fetchedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · auto-refreshes every 60s
+              Updated {new Date(data.fetchedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </span>
           ) : (
             <span className="text-xs muted-text">Cookieless traffic stats from Vercel Web Analytics</span>
