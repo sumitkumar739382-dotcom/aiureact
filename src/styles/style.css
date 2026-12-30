@@ -7122,4 +7122,43 @@ img {
     transition: none !important;
   }
 }
+/* Phones: copyright text and links on top of the skyline */
+@media (max-width: 767px) {
+  .footer-bottom-bar {
+    position: relative;
+    margin-top: 14px;
+    padding: 22px 0 18px;
+    min-height: 116px;
+    justify-content: center;
+    gap: 10px;
+  }
 
+  .footer-bottom-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -16px;
+    right: -16px;
+    aspect-ratio: auto;
+    background: url('/images/official_footer.png') center bottom / auto 100% repeat-x;
+    opacity: 0.24;
+    filter: none;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  [data-theme="dark"] .footer-bottom-bar::before {
+    filter: brightness(1.1) saturate(1.2);
+    opacity: 0.28;
+  }
+}
+@media (max-width: 767px) {
+  .footer-bottom-bar::before {
+    background-position: left bottom;
+  }
+
+  [data-theme="dark"] .footer-bottom-bar::before {
+    opacity: 0.2;
+  }
+}
