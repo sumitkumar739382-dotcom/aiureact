@@ -5,6 +5,7 @@ import { formatDay } from '../i18n/strings';
 import { RoleGuard, formatEventDate } from '../utils/helpers';
 
 const FESTIVAL_DAYS = [1, 2, 3, 4, 5] as const;
+const SUMMARY_PREVIEW_WORDS = 6;
 
 const SHORT_DATES: Record<number, string> = {
   1: '6 Jan',
@@ -47,6 +48,18 @@ function formatUpdatedLabel(iso: string): string {
   }).format(dt);
 }
 
+function getSummaryPreview(text: string): { preview: string; truncated: boolean } {
+  const trimmed = text.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length <= SUMMARY_PREVIEW_WORDS) {
+    return { preview: trimmed, truncated: false };
+  }
+  return {
+    preview: `${words.slice(0, SUMMARY_PREVIEW_WORDS).join(' ')}…`,
+    truncated: true,
+  };
+}
+
 export function DailyBitesSection() {
   const { dailyBites, staff, openAdminPanel } = useApp();
 
@@ -70,12 +83,17 @@ export function DailyBitesSection() {
 
   const [selectedDay, setSelectedDay] = useState<number>(initialDay);
   const [userPickedDay, setUserPickedDay] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
 
   useEffect(() => {
     if (!userPickedDay) {
       setSelectedDay(initialDay);
     }
   }, [initialDay, userPickedDay]);
+
+  useEffect(() => {
+    setSummaryExpanded(false);
+  }, [selectedDay]);
 
   if (bitesByDay.size === 0) {
     return null;
@@ -84,6 +102,7 @@ export function DailyBitesSection() {
   const activeBite = bitesByDay.get(selectedDay) || null;
   const activeDateLabel = formatEventDate(selectedDay, 'en');
   const updatedLabel = activeBite ? formatUpdatedLabel(activeBite.updatedAt) : '';
+  const summaryPreview = activeBite ? getSummaryPreview(activeBite.summary) : null;
   const canEdit = Boolean(staff && RoleGuard.canManageDailyBites(staff.role, staff.disabled));
 
   return (
@@ -151,13 +170,32 @@ export function DailyBitesSection() {
                 {`${formatDay('en', activeBite.day)} Edition`}
               </div>
               <h3 className="daily-bites-headline">{activeBite.headline}</h3>
-              <p className="daily-bites-summary">{activeBite.summary}</p>
               {activeBite.highlights.length > 0 ? (
                 <ul className="daily-bites-highlights">
                   {activeBite.highlights.map((item, idx) => (
                     <li key={`${activeBite.day}-hl-${idx}`}>{item}</li>
                   ))}
                 </ul>
+              ) : null}
+              {summaryPreview ? (
+                <div className="daily-bites-summary-wrap">
+                  <p id="daily-bites-summary-text" className="daily-bites-summary">
+                    {summaryExpanded || !summaryPreview.truncated
+                      ? activeBite.summary
+                      : summaryPreview.preview}
+                  </p>
+                  {summaryPreview.truncated ? (
+                    <button
+                      type="button"
+                      className="daily-bites-summary-toggle"
+                      aria-expanded={summaryExpanded}
+                      aria-controls="daily-bites-summary-text"
+                      onClick={() => setSummaryExpanded((prev) => !prev)}
+                    >
+                      {summaryExpanded ? 'Show less' : 'Read more'}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
               {updatedLabel ? (
                 <div className="daily-bites-footer">{`Updated ${updatedLabel} IST`}</div>
