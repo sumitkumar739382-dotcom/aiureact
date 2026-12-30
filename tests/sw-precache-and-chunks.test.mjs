@@ -179,6 +179,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
       'SchedulePage-',
       'SettingsPage-',
       'UniversitiesPage-',
+      'vendor-',
     ];
     for (const prefix of expectedPublicPrefixes) {
       const matching = distAssets.filter((f) => f.startsWith(prefix));
@@ -190,6 +191,15 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
         );
       }
     }
+
+    // No tiny standalone lucide-react or gallery micro-chunks remain in dist/assets
+    const tinyChunks = distAssets.filter(
+      (f) =>
+        f.endsWith('.js') &&
+        !f.startsWith('rolldown-runtime-') &&
+        fs.statSync(path.join('dist/assets', f)).size < 1024,
+    );
+    assert.deepEqual(tinyChunks, [], `Unexpected tiny JS chunks under 1 KB: ${tinyChunks.join(', ')}`);
 
     // Verify dist/sw.js embeds the same buildId and URL list (and zero AdminPage entries)
     const distSw = fs.readFileSync(distSwPath, 'utf8');
@@ -260,7 +270,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
 
     await dispatch('message', { data: { type: 'SET_CACHE_ENABLED', enabled: true } });
 
-    const shellCache = store.get('kym-2027-v40');
+    const shellCache = store.get('kym-2027-v41');
     assert.ok(shellCache, 'SHELL_CACHE should be created on opt-in');
     assert.ok(shellCache.has(sampleChunk), `Unvisited public chunk ${sampleChunk} must be precached`);
     assert.equal(shellCache.has(poisonedUrl), false, 'HTML response for a JS chunk must never be cached');
@@ -284,6 +294,11 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
     assert.ok(cachedResp);
     assert.equal(cachedResp.status, 200);
     assert.match(await cachedResp.text(), /SchedulePage-/);
+    assert.equal(
+      woken.fetched.length,
+      0,
+      'Hashed /assets/* cache hit must be served cache-first without background refetch',
+    );
 
     // AdminPage requests are never intercepted by SW
     const adminResp = await woken.dispatch('fetch', {
@@ -296,24 +311,63 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
     assert.equal(woken.store.size, 0);
   });
 
-  it('precaches new build chunks on install when a prior shell cache recorded offline opt-in', async () => {
+  it('precaches new build chunks on install when a prior shell cache recorded offline opt-in, copying only unchanged hashed assets and fonts', async () => {
     const manifest = JSON.parse(fs.readFileSync('dist/sw-precache-manifest.json', 'utf8'));
     const distSw = fs.readFileSync('dist/sw.js', 'utf8');
-    const sampleChunk = manifest.urls.find((u) => u.includes('EventsPage-'));
-    assert.ok(sampleChunk);
+    const unchangedChunk = manifest.urls.find((u) => u.includes('SchedulePage-'));
+    const newChunk = manifest.urls.find((u) => u.includes('EventsPage-'));
+    const fontUrl = '/fonts/plus-jakarta-sans-latin-400.woff2';
+    assert.ok(unchangedChunk && newChunk);
 
-    const { store, dispatch } = loadSwSandbox(distSw, {
+    const { store, fetched, dispatch } = loadSwSandbox(distSw, {
       initialCaches: {
-        'kym-2027-v39': {
+        'kym-2027-v40': {
           '/__kym_cache_enabled': new Response('1', { headers: { 'Content-Type': 'text/plain' } }),
+          [unchangedChunk]: new Response('/* old-copied-chunk */', {
+            headers: { 'Content-Type': 'application/javascript' },
+          }),
+          [fontUrl]: new Response('font-bytes', {
+            headers: { 'Content-Type': 'font/woff2' },
+          }),
+          '/css/style.css': new Response('/* stale-unhashed-css */', {
+            headers: { 'Content-Type': 'text/css' },
+          }),
         },
       },
     });
 
     await dispatch('install');
-    const nextShell = store.get('kym-2027-v40');
+    const nextShell = store.get('kym-2027-v41');
     assert.ok(nextShell, 'New shell cache must be populated during install for opted-in users');
-    assert.ok(nextShell.has(sampleChunk), 'New hashed EventsPage chunk must be precached on update install');
+    assert.ok(nextShell.has(newChunk), 'New hashed EventsPage chunk must be precached on update install');
+
+    // Copied hashed chunk and font must not be re-downloaded
+    assert.equal(fetched.some((u) => u.endsWith(unchangedChunk)), false, 'Unchanged hashed asset should be copied, not refetched');
+    assert.equal(fetched.some((u) => u.endsWith(fontUrl)), false, 'Font should be copied, not refetched');
+    assert.match(await nextShell.get(unchangedChunk).text(), /old-copied-chunk/);
+
+    // Unhashed files must be refetched fresh on upgrade
+    assert.equal(fetched.some((u) => u.endsWith('/css/style.css')), true, 'Unhashed CSS must be refetched on upgrade');
+    assert.doesNotMatch(await nextShell.get('/css/style.css').text(), /stale-unhashed-css/);
+  });
+
+  it('excludes 512px icons and Devanagari fonts from precache and configures Vercel Cache-Control headers', () => {
+    const sw = fs.readFileSync('public/sw.js', 'utf8');
+    const precacheMatch = sw.match(/const PRECACHE_URLS = (\[[\s\S]*?\]);/);
+    assert.ok(precacheMatch);
+    assert.doesNotMatch(precacheMatch[1], /icon-512/);
+    assert.doesNotMatch(precacheMatch[1], /noto-sans-devanagari-/);
+    assert.ok(fs.existsSync('public/icons/icon-512.png'));
+    assert.ok(fs.existsSync('public/css/fonts.css'));
+
+    const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+    const findHeader = (source) =>
+      vercel.headers.find((h) => h.source === source)?.headers.find((k) => k.key === 'Cache-Control')?.value;
+    assert.equal(findHeader('/images/(.*)'), 'public, max-age=604800, stale-while-revalidate=2592000');
+    assert.equal(findHeader('/icons/(.*)'), 'public, max-age=604800, stale-while-revalidate=2592000');
+    assert.equal(findHeader('/favicon.ico'), 'public, max-age=604800, stale-while-revalidate=2592000');
+    assert.match(findHeader('/sw.js') || '', /no-cache/);
+    assert.match(findHeader('/index.html') || '', /no-cache/);
   });
 
   it('detects stale dynamic import errors and reloads at most once per cooldown when online', () => {

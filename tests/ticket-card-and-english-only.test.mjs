@@ -93,10 +93,14 @@ describe('English-only website cleanup', () => {
     assert.doesNotMatch(indexHtml, /og:locale:alternate/);
   });
 
-  it('retains Devanagari font files and precache entries until live DB content is verified', () => {
+  it('retains Devanagari font files and fonts.css while excluding them from SW precache', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /noto-sans-devanagari-devanagari-400\.woff2/);
+    const precacheMatch = sw.match(/const PRECACHE_URLS = (\[[\s\S]*?\]);/);
+    assert.ok(precacheMatch, 'PRECACHE_URLS must exist in public/sw.js');
+    assert.doesNotMatch(precacheMatch[1], /noto-sans-devanagari-/);
     assert.ok(fs.existsSync('public/fonts/noto-sans-devanagari-devanagari-400.woff2'));
     assert.ok(fs.existsSync('public/css/fonts.css'));
+    const fontsCss = fs.readFileSync('public/css/fonts.css', 'utf8');
+    assert.match(fontsCss, /noto-sans-devanagari-devanagari-400\.woff2/);
   });
 });
