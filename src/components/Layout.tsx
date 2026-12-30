@@ -357,42 +357,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <ul className="footer-hub-list">
                     <li>
                       <a
-                        href="/events"
-                        className="footer-hub-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate('/events');
-                        }}
-                      >
-                        {s.nav_events}
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="/schedule"
-                        className="footer-hub-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate('/schedule');
-                        }}
-                      >
-                        Schedule
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="/venues"
-                        className="footer-hub-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate('/venues');
-                        }}
-                      >
-                        {s.nav_venues}
-                      </a>
-                    </li>
-                    <li>
-                      <a
                         href="/committee"
                         className="footer-hub-link"
                         onClick={(e) => {
@@ -431,12 +395,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </nav>
 
                 <div className="footer-venue-col">
-                  <h3 className="footer-col-heading">Venue &amp; Secretariat</h3>
-                  <p className="footer-venue-addr">
-                    Office of the Dean of Students, Banaras Hindu University
-                    <br />
-                    Varanasi, Uttar Pradesh 221005
-                  </p>
+                  <h3 className="footer-col-heading">Helpline</h3>
                   <div className="footer-contact-block">
                     <p className="footer-contact-line">
                       Email:{' '}
@@ -454,7 +413,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       if (phoneContacts.length === 0) return null;
                       return (
                         <div className="footer-helpline-group">
-                          <p className="footer-helpline-label">Helpline:</p>
                           {phoneContacts.map((c) => (
                             <p key={c.name + c.phone} className="footer-contact-line">
                               <a href={safeTelHref(c.phone)} className="footer-hub-link">
