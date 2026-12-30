@@ -54,7 +54,7 @@ test('vercel.json CSP allows only youtube-nocookie.com in frame-src without weak
   const headers = vercel.headers[0].headers;
   const csp = headers.find((h) => h.key === 'Content-Security-Policy')?.value || '';
   assert.match(csp, /frame-src[^;]*https:\/\/www\.youtube-nocookie\.com/);
-  assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com;/);
+  assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com(?: https:\/\/www\.googletagmanager\.com)?;/);
   assert.match(csp, /style-src 'self';/);
   assert.match(csp, /object-src 'none'/);
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);

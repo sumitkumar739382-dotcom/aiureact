@@ -65,6 +65,7 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
+import { AdminAnalyticsPanel } from '../components/AdminAnalyticsPanel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageTopBar, ResilientImg, SectionHeader, Modal } from '../components/ui';
 
@@ -987,6 +988,8 @@ export function AdminPage() {
           </button>
         </section>
       ) : null}
+
+      <AdminAnalyticsPanel accessToken={accessToken} />
 
       <div className="admin-tab-bar" role="tablist" aria-label="Admin sections">
         {allowedTabs.map((tab) => (

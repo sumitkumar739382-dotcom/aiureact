@@ -1858,3 +1858,48 @@ export async function adminFetchOverviewCounts(accessToken: string): Promise<Adm
     openQueries: Number(res?.open_queries || 0),
   };
 }
+
+export interface GaAnalyticsReport {
+  ok: boolean;
+  configured: boolean;
+  reason?: string;
+  fetchedAt?: string;
+  realtimeActiveUsers: number;
+  today: {
+    activeUsers: number;
+    pageViews: number;
+  };
+  last7Days: {
+    activeUsers: number;
+    pageViews: number;
+    sessions: number;
+  };
+  topPages: Array<{ path: string; views: number }>;
+  devices: Array<{ device: string; users: number }>;
+}
+
+export async function fetchGaAnalytics(accessToken: string): Promise<GaAnalyticsReport> {
+  const res = await supabaseFetch<GaAnalyticsReport>('/functions/v1/get-ga-analytics', {
+    method: 'GET',
+    accessToken,
+    cache: 'no-store',
+  });
+  return {
+    ok: Boolean(res?.ok),
+    configured: Boolean(res?.configured),
+    reason: res?.reason,
+    fetchedAt: res?.fetchedAt,
+    realtimeActiveUsers: Number(res?.realtimeActiveUsers || 0),
+    today: {
+      activeUsers: Number(res?.today?.activeUsers || 0),
+      pageViews: Number(res?.today?.pageViews || 0),
+    },
+    last7Days: {
+      activeUsers: Number(res?.last7Days?.activeUsers || 0),
+      pageViews: Number(res?.last7Days?.pageViews || 0),
+      sessions: Number(res?.last7Days?.sessions || 0),
+    },
+    topPages: Array.isArray(res?.topPages) ? res.topPages : [],
+    devices: Array.isArray(res?.devices) ? res.devices : [],
+  };
+}
