@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, BookmarkCheck, MapPin, Phone, Search, SlidersHorizontal, Users, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { Bookmark, BookmarkCheck, Check, ChevronDown, MapPin, Phone, Search, Users, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCategory, formatDay, formatDuration } from '../i18n/strings';
 import { fetchLivePerformances, fetchPerformancesByEvent, isSupabaseConfigured } from '../services/api';
@@ -26,15 +26,204 @@ const SHORT_DAY_LABELS_EN: Record<number, string> = {
   5: '10 Jan',
 };
 
-function scrollActiveChipHorizontally(row: HTMLDivElement | null, chip?: HTMLButtonElement | null) {
-  if (!row || row.scrollWidth <= row.clientWidth) return;
-  const target = chip ?? row.querySelector<HTMLButtonElement>('.chip.active');
-  if (!target) return;
-  const rowRect = row.getBoundingClientRect();
-  const chipRect = target.getBoundingClientRect();
-  const desiredLeft =
-    row.scrollLeft + (chipRect.left - rowRect.left) - (rowRect.width - chipRect.width) / 2;
-  row.scrollTo({ left: Math.max(0, desiredLeft), behavior: 'smooth' });
+type FilterMenuKey = 'day' | 'category' | 'venue';
+
+interface TicketFilterOption {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+  toneClass?: string;
+}
+
+interface TicketFilterDropdownProps {
+  id: string;
+  label: string;
+  value: string;
+  selectedLabel: string;
+  selectedIcon?: ReactNode;
+  selectedToneClass?: string;
+  active: boolean;
+  open: boolean;
+  menuAlign?: 'left' | 'right';
+  options: TicketFilterOption[];
+  onOpenChange: (nextOpen: boolean) => void;
+  onSelect: (value: string) => void;
+}
+
+function TicketFilterDropdown({
+  id,
+  label,
+  value,
+  selectedLabel,
+  selectedIcon,
+  selectedToneClass = '',
+  active,
+  open,
+  menuAlign = 'left',
+  options,
+  onOpenChange,
+  onSelect,
+}: TicketFilterDropdownProps) {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const listboxRef = useRef<HTMLUListElement | null>(null);
+  const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
+  const [focusedIndex, setFocusedIndex] = useState(selectedIndex);
+
+  const labelId = `${id}-label`;
+  const valueId = `${id}-value`;
+  const menuId = `${id}-menu`;
+  const activeOptionId = open && options[focusedIndex] ? `${id}-opt-${focusedIndex}` : undefined;
+
+  useEffect(() => {
+    if (!open) return;
+    setFocusedIndex(selectedIndex);
+    const frame = window.requestAnimationFrame(() => {
+      listboxRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, selectedIndex]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = listboxRef.current?.querySelector<HTMLLIElement>(`[data-index="${focusedIndex}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [open, focusedIndex]);
+
+  const closeAndReturnFocus = () => {
+    onOpenChange(false);
+    triggerRef.current?.focus();
+  };
+
+  const commitOption = (optionValue: string) => {
+    onSelect(optionValue);
+    onOpenChange(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleTriggerKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) {
+        setFocusedIndex(selectedIndex);
+        onOpenChange(true);
+      }
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      onOpenChange(false);
+    }
+  };
+
+  const handleListKeyDown = (e: ReactKeyboardEvent<HTMLUListElement>) => {
+    if (options.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocusedIndex((prev) => (prev + 1) % options.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocusedIndex((prev) => (prev - 1 + options.length) % options.length);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setFocusedIndex(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setFocusedIndex(options.length - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const target = options[focusedIndex];
+      if (target) commitOption(target.value);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeAndReturnFocus();
+    } else if (e.key === 'Tab') {
+      onOpenChange(false);
+    }
+  };
+
+  const segmentClass = [
+    'ticket-filter-segment',
+    active ? 'is-active' : '',
+    open ? 'is-open' : '',
+    selectedToneClass,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div className={segmentClass}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="ticket-filter-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-labelledby={`${labelId} ${valueId}`}
+        onClick={() => onOpenChange(!open)}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        <span className="ticket-filter-copy">
+          <span id={labelId} className="ticket-filter-label">
+            {label}
+          </span>
+          <span id={valueId} className="ticket-filter-value">
+            {selectedIcon ? <span className="ticket-filter-value-icon">{selectedIcon}</span> : null}
+            <span className="ticket-filter-value-text">{selectedLabel}</span>
+          </span>
+        </span>
+        <ChevronDown
+          size={17}
+          className={open ? 'ticket-filter-chevron is-open' : 'ticket-filter-chevron'}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open ? (
+        <ul
+          ref={listboxRef}
+          id={menuId}
+          role="listbox"
+          tabIndex={-1}
+          aria-labelledby={labelId}
+          aria-activedescendant={activeOptionId}
+          className={`ticket-filter-menu${menuAlign === 'right' ? ' align-right' : ''}`}
+          onKeyDown={handleListKeyDown}
+        >
+          {options.map((opt, idx) => {
+            const isSelected = opt.value === value;
+            const isFocused = idx === focusedIndex;
+            const optionClass = [
+              'ticket-filter-option',
+              opt.toneClass || '',
+              isSelected ? 'is-selected' : '',
+              isFocused ? 'is-focused' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return (
+              <li
+                key={opt.value}
+                id={`${id}-opt-${idx}`}
+                data-index={idx}
+                role="option"
+                aria-selected={isSelected}
+                className={optionClass}
+                onMouseEnter={() => setFocusedIndex(idx)}
+                onClick={() => commitOption(opt.value)}
+              >
+                <span className="ticket-filter-option-main">
+                  {opt.icon ? <span className="ticket-filter-option-icon">{opt.icon}</span> : null}
+                  <span className="ticket-filter-option-label">{opt.label}</span>
+                </span>
+                {isSelected ? (
+                  <Check size={15} className="ticket-filter-option-check" aria-hidden="true" />
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
 }
 
 export function EventsPage() {
@@ -42,21 +231,21 @@ export function EventsPage() {
   const venueMap = new Map(venues.map((v) => [v.id, v]));
   const savedSet = new Set(prefs.savedEventIds);
   const [livePerformances, setLivePerformances] = useState<PerformanceItem[]>([]);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<FilterMenuKey | null>(null);
+  const filterPanelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!drawerOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
+    if (!openMenu) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (filterPanelRef.current && !filterPanelRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [drawerOpen]);
+  }, [openMenu]);
 
   const lastLiveHashRef = useRef('');
 
@@ -125,9 +314,6 @@ export function EventsPage() {
     ),
   );
   const categories = ['All', ...EVENT_CATEGORIES, ...extraCategories];
-  const dayRowRef = useRef<HTMLDivElement | null>(null);
-  const catRowRef = useRef<HTMLDivElement | null>(null);
-  const venueRowRef = useRef<HTMLDivElement | null>(null);
   const lastVenueParamRef = useRef<string | null>(null);
 
   // Preselect venue when opened via /events?venue=<venue id>
@@ -144,18 +330,6 @@ export function EventsPage() {
       setFilters((f) => (f.eventVenue === rawVenue ? f : { ...f, eventVenue: rawVenue }));
     }
   }, [route.search, venues, events, setFilters]);
-
-  useEffect(() => {
-    scrollActiveChipHorizontally(dayRowRef.current);
-  }, [filters.eventDay]);
-
-  useEffect(() => {
-    scrollActiveChipHorizontally(catRowRef.current);
-  }, [filters.eventCategory, filters.eventSavedOnly]);
-
-  useEffect(() => {
-    scrollActiveChipHorizontally(venueRowRef.current);
-  }, [filters.eventVenue]);
 
   const syncVenueUrl = useCallback((nextVenueId: string) => {
     const params = new URLSearchParams(window.location.search);
@@ -184,6 +358,7 @@ export function EventsPage() {
       eventSavedOnly: false,
     }));
     syncVenueUrl('');
+    setOpenMenu(null);
   }, [setFilters, syncVenueUrl]);
 
   const q = filters.eventSearch.trim().toLowerCase();
@@ -236,24 +411,72 @@ export function EventsPage() {
     return true;
   });
 
-  const scheduleLabel = `Schedule (${savedSet.size})`;
   const viewDetailsLabel = `${s.view_details} →`;
   const venueFilterLabel = 'Venue';
   const allVenuesLabel = 'All Venues';
   const clearFiltersLabel = 'Clear filters';
-  const filtersButtonLabel = 'Filters';
-  const drawerActiveCount =
-    (filters.eventSavedOnly ? 1 : 0) +
-    (!filters.eventSavedOnly && filters.eventCategory !== 'All' ? 1 : 0) +
-    (filters.eventVenue ? 1 : 0);
+  const myScheduleOptionLabel = `${s.my_schedule_title} (${savedSet.size})`;
 
-  const activeFilterSummary = [
-    filters.eventSavedOnly ? s.my_schedule_title : '',
-    !filters.eventSavedOnly && filters.eventCategory !== 'All'
-      ? formatCategory('en', filters.eventCategory)
-      : '',
-    filters.eventVenue ? venueMap.get(filters.eventVenue)?.name || '' : '',
-  ].filter(Boolean);
+  const dayOptions: TicketFilterOption[] = [
+    { value: '0', label: s.all_days },
+    ...[1, 2, 3, 4, 5].map((day) => ({
+      value: String(day),
+      label: `${formatDay('en', day)} · ${SHORT_DAY_LABELS_EN[day]}`,
+    })),
+  ];
+  const selectedDayValue = filters.eventDay >= 1 && filters.eventDay <= 5 ? String(filters.eventDay) : '0';
+  const selectedDayOption = dayOptions.find((o) => o.value === selectedDayValue) || dayOptions[0];
+
+  const categoryOptions: TicketFilterOption[] = [
+    {
+      value: 'All',
+      label: 'All',
+      icon: <CategoryIcon category="All" size={16} />,
+      toneClass: 'cat-tone-all',
+    },
+    {
+      value: '__saved__',
+      label: myScheduleOptionLabel,
+      icon: <CategoryIcon category="saved" size={16} />,
+      toneClass: 'cat-tone-saved',
+    },
+    ...categories
+      .filter((cat) => cat !== 'All')
+      .map((cat) => {
+        const toneSlug = categorySlug(cat) || 'miscellaneous';
+        return {
+          value: cat,
+          label: formatCategory('en', cat),
+          icon: <CategoryIcon category={cat} size={16} />,
+          toneClass: `cat-tone-${toneSlug}`,
+        };
+      }),
+  ];
+  const selectedCategoryValue = filters.eventSavedOnly
+    ? '__saved__'
+    : filters.eventCategory !== 'All'
+      ? filters.eventCategory
+      : 'All';
+  const selectedCategoryOption =
+    categoryOptions.find((o) => o.value === selectedCategoryValue) || categoryOptions[0];
+  const isCategoryFilterActive = filters.eventSavedOnly || filters.eventCategory !== 'All';
+
+  const venueOptions: TicketFilterOption[] = [
+    { value: '', label: allVenuesLabel },
+    ...venuesWithEvents.map((venue) => ({
+      value: venue.id,
+      label: venue.name,
+    })),
+  ];
+  const selectedVenueLabel = filters.eventVenue
+    ? venueMap.get(filters.eventVenue)?.name || allVenuesLabel
+    : allVenuesLabel;
+
+  const hasActiveFilters =
+    filters.eventDay !== 0 ||
+    isCategoryFilterActive ||
+    Boolean(filters.eventVenue) ||
+    filters.eventSearch.trim().length > 0;
 
   const dayGroups = useMemo(() => {
     const groups: Array<{ day: number; items: typeof filtered }> = [];
@@ -272,99 +495,6 @@ export function EventsPage() {
     !filters.eventSavedOnly && filters.eventCategory !== 'All'
       ? categorySlug(filters.eventCategory)
       : '';
-
-  const renderCategoryButtons = (inDrawer: boolean) => (
-    <>
-      {(() => {
-        const allActive = !filters.eventSavedOnly && filters.eventCategory === 'All';
-        const allLabel = 'All';
-        return (
-          <button
-            key="All"
-            type="button"
-            className={`chip chip-cat cat-tone-all${allActive ? ' active' : ''}`}
-            aria-pressed={allActive}
-            onClick={(e) => {
-              setFilters((f) => ({ ...f, eventCategory: 'All', eventSavedOnly: false }));
-              if (!inDrawer) scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
-            }}
-          >
-            <CategoryIcon category="All" size={15} />
-            {allLabel}
-          </button>
-        );
-      })()}
-      <button
-        type="button"
-        className={`chip chip-cat cat-tone-saved${filters.eventSavedOnly ? ' active' : ''}`}
-        aria-pressed={filters.eventSavedOnly}
-        onClick={(e) => {
-          setFilters((f) => ({ ...f, eventSavedOnly: !f.eventSavedOnly }));
-          if (!inDrawer) scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
-        }}
-      >
-        <CategoryIcon category="saved" size={15} />
-        {scheduleLabel}
-      </button>
-      {categories
-        .filter((cat) => cat !== 'All')
-        .map((cat) => {
-          const active = !filters.eventSavedOnly && filters.eventCategory === cat;
-          const toneSlug = categorySlug(cat) || 'miscellaneous';
-          const label = formatCategory('en', cat);
-          return (
-            <button
-              key={cat}
-              type="button"
-              className={`chip chip-cat cat-tone-${toneSlug}${active ? ' active' : ''}`}
-              aria-pressed={active}
-              onClick={(e) => {
-                setFilters((f) => ({ ...f, eventCategory: cat, eventSavedOnly: false }));
-                if (!inDrawer) scrollActiveChipHorizontally(catRowRef.current, e.currentTarget);
-              }}
-            >
-              <CategoryIcon category={cat} size={15} />
-              {label}
-            </button>
-          );
-        })}
-    </>
-  );
-
-  const renderVenueButtons = (inDrawer: boolean) => (
-    <>
-      <button
-        type="button"
-        className={!filters.eventVenue ? 'chip active' : 'chip'}
-        aria-pressed={!filters.eventVenue}
-        onClick={(e) => {
-          setFilters((f) => ({ ...f, eventVenue: '' }));
-          syncVenueUrl('');
-          if (!inDrawer) scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
-        }}
-      >
-        {allVenuesLabel}
-      </button>
-      {venuesWithEvents.map((venue) => {
-        const active = filters.eventVenue === venue.id;
-        return (
-          <button
-            key={venue.id}
-            type="button"
-            className={active ? 'chip active' : 'chip'}
-            aria-pressed={active}
-            onClick={(e) => {
-              setFilters((f) => ({ ...f, eventVenue: venue.id }));
-              syncVenueUrl(venue.id);
-              if (!inDrawer) scrollActiveChipHorizontally(venueRowRef.current, e.currentTarget);
-            }}
-          >
-            {venue.name}
-          </button>
-        );
-      })}
-    </>
-  );
 
   return (
     <div className="stack-md">
@@ -418,164 +548,82 @@ export function EventsPage() {
         />
       </div>
 
-      <section className="events-filters events-filters-sticky" aria-label={s.nav_events}>
-        <div className="events-filter-day-bar">
-          <div className="events-filter-group events-filter-group-day">
-            <span className="events-filter-label" aria-hidden="true">
-              Day
-            </span>
-            <div ref={dayRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_days}>
-              <button
-                type="button"
-                className={filters.eventDay === 0 ? 'chip active' : 'chip'}
-                aria-pressed={filters.eventDay === 0}
-                onClick={(e) => {
-                  setFilters((f) => ({ ...f, eventDay: 0 }));
-                  scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
-                }}
-              >
-                {s.all_days}
-              </button>
-              {[1, 2, 3, 4, 5].map((day) => {
-                const active = filters.eventDay === day;
-                const shortDate = SHORT_DAY_LABELS_EN[day];
-                const desktopLabel = `${formatDay('en', day)}${shortDate ? ` · ${shortDate}` : ''}`;
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    className={active ? 'chip active' : 'chip'}
-                    aria-pressed={active}
-                    onClick={(e) => {
-                      setFilters((f) => ({ ...f, eventDay: day }));
-                      scrollActiveChipHorizontally(dayRowRef.current, e.currentTarget);
-                    }}
-                  >
-                    <span className="chip-label-desktop">{desktopLabel}</span>
-                    <span className="chip-label-mobile">{shortDate}</span>
-                  </button>
-                );
-              })}
-            </div>
+      <section ref={filterPanelRef} className="ticket-filter-surface" aria-label="Filter events">
+        <div className="ticket-filter-card">
+          <TicketFilterDropdown
+            id="events-filter-day"
+            label="Day"
+            value={selectedDayValue}
+            selectedLabel={selectedDayOption.label}
+            active={filters.eventDay !== 0}
+            open={openMenu === 'day'}
+            options={dayOptions}
+            onOpenChange={(nextOpen) => setOpenMenu(nextOpen ? 'day' : null)}
+            onSelect={(val) => {
+              setFilters((f) => ({ ...f, eventDay: Number(val) || 0 }));
+            }}
+          />
+
+          <div className="ticket-filter-perf" aria-hidden="true">
+            <span className="ticket-filter-notch ticket-filter-notch-a" />
+            <span className="ticket-filter-notch ticket-filter-notch-b" />
           </div>
 
-          <button
-            type="button"
-            className={drawerActiveCount > 0 ? 'events-mobile-filter-btn active' : 'events-mobile-filter-btn'}
-            aria-expanded={drawerOpen}
-            aria-controls="events-filter-drawer"
-            onClick={() => setDrawerOpen(true)}
-          >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{filtersButtonLabel}</span>
-            {drawerActiveCount > 0 ? (
-              <span className="events-filter-count" aria-label={`${drawerActiveCount} active`}>
-                {drawerActiveCount}
-              </span>
-            ) : null}
-          </button>
+          <TicketFilterDropdown
+            id="events-filter-category"
+            label="Category"
+            value={selectedCategoryValue}
+            selectedLabel={selectedCategoryOption.label}
+            selectedIcon={selectedCategoryOption.icon}
+            selectedToneClass={isCategoryFilterActive ? selectedCategoryOption.toneClass : ''}
+            active={isCategoryFilterActive}
+            open={openMenu === 'category'}
+            options={categoryOptions}
+            onOpenChange={(nextOpen) => setOpenMenu(nextOpen ? 'category' : null)}
+            onSelect={(val) => {
+              if (val === '__saved__') {
+                setFilters((f) => ({ ...f, eventSavedOnly: true, eventCategory: 'All' }));
+              } else {
+                setFilters((f) => ({ ...f, eventSavedOnly: false, eventCategory: val }));
+              }
+            }}
+          />
+
+          <div className="ticket-filter-perf" aria-hidden="true">
+            <span className="ticket-filter-notch ticket-filter-notch-a" />
+            <span className="ticket-filter-notch ticket-filter-notch-b" />
+          </div>
+
+          <TicketFilterDropdown
+            id="events-filter-venue"
+            label={venueFilterLabel}
+            value={filters.eventVenue}
+            selectedLabel={selectedVenueLabel}
+            active={Boolean(filters.eventVenue)}
+            open={openMenu === 'venue'}
+            menuAlign="right"
+            options={venueOptions}
+            onOpenChange={(nextOpen) => setOpenMenu(nextOpen ? 'venue' : null)}
+            onSelect={(val) => {
+              setFilters((f) => ({ ...f, eventVenue: val }));
+              syncVenueUrl(val);
+            }}
+          />
         </div>
 
-        <div className="events-filters-desktop-groups">
-          <div className="events-filter-divider" aria-hidden="true" />
-
-          <div className="events-filter-group">
-            <span className="events-filter-label" aria-hidden="true">
-              Category
-            </span>
-            <div ref={catRowRef} className="chip-row events-filter-row" role="group" aria-label={s.all_categories}>
-              {renderCategoryButtons(false)}
-            </div>
+        {hasActiveFilters ? (
+          <div className="ticket-filter-actions">
+            <button
+              type="button"
+              className="ticket-filter-clear"
+              onClick={clearAllFilters}
+            >
+              <X size={14} aria-hidden="true" />
+              <span>{clearFiltersLabel}</span>
+            </button>
           </div>
-          <div className="events-filter-divider" aria-hidden="true" />
-
-          <div className="events-filter-group">
-            <span className="events-filter-label" aria-hidden="true">
-              {venueFilterLabel}
-            </span>
-            <div ref={venueRowRef} className="chip-row events-filter-row" role="group" aria-label={venueFilterLabel}>
-              {renderVenueButtons(false)}
-            </div>
-          </div>
-        </div>
+        ) : null}
       </section>
-
-      {activeFilterSummary.length > 0 ? (
-        <div className="events-active-summary" aria-live="polite">
-          <span className="events-active-summary-text">
-            {activeFilterSummary.join(' · ')}
-          </span>
-          <button
-            type="button"
-            className="text-link text-xs font-semibold events-summary-clear"
-            onClick={clearAllFilters}
-          >
-            {clearFiltersLabel}
-          </button>
-        </div>
-      ) : null}
-
-      {drawerOpen ? (
-        <div
-          className="modal-backdrop events-drawer-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={filtersButtonLabel}
-          id="events-filter-drawer"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-        >
-          <div className="events-drawer-panel">
-            <div className="events-drawer-header">
-              <h2 className="m-0 font-display text-lg">Filter Events</h2>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Close"
-                onClick={() => setDrawerOpen(false)}
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="events-drawer-body stack-md">
-              <div className="stack-xs">
-                <span className="events-drawer-label">Category</span>
-                <div className="chip-row" role="group" aria-label={s.all_categories}>
-                  {renderCategoryButtons(true)}
-                </div>
-              </div>
-
-              <div className="divider" aria-hidden="true" />
-
-              <div className="stack-xs">
-                <span className="events-drawer-label">{venueFilterLabel}</span>
-                <div className="chip-row" role="group" aria-label={venueFilterLabel}>
-                  {renderVenueButtons(true)}
-                </div>
-              </div>
-            </div>
-
-            <div className="events-drawer-footer">
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={clearAllFilters}
-              >
-                {clearFiltersLabel}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setDrawerOpen(false)}
-              >
-                {`Show ${filtered.length} events`}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       <section className="stack-sm">
         <SectionHeader title={s.nav_events} count={String(filtered.length)} />
@@ -583,15 +631,6 @@ export function EventsPage() {
         {filtered.length === 0 ? (
           <div className="fest-card fest-card-muted empty-state stack-sm">
             <p className="muted-text m-0">{s.empty_results}</p>
-            <div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={clearAllFilters}
-              >
-                {clearFiltersLabel}
-              </button>
-            </div>
           </div>
         ) : (
           <div className="ticket-list-surface">

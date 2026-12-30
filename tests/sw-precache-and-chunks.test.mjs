@@ -270,7 +270,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
 
     await dispatch('message', { data: { type: 'SET_CACHE_ENABLED', enabled: true } });
 
-    const shellCache = store.get('kym-2027-v41');
+    const shellCache = store.get('kym-2027-v42');
     assert.ok(shellCache, 'SHELL_CACHE should be created on opt-in');
     assert.ok(shellCache.has(sampleChunk), `Unvisited public chunk ${sampleChunk} must be precached`);
     assert.equal(shellCache.has(poisonedUrl), false, 'HTML response for a JS chunk must never be cached');
@@ -321,7 +321,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
 
     const { store, fetched, dispatch } = loadSwSandbox(distSw, {
       initialCaches: {
-        'kym-2027-v40': {
+        'kym-2027-v41': {
           '/__kym_cache_enabled': new Response('1', { headers: { 'Content-Type': 'text/plain' } }),
           [unchangedChunk]: new Response('/* old-copied-chunk */', {
             headers: { 'Content-Type': 'application/javascript' },
@@ -337,7 +337,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
     });
 
     await dispatch('install');
-    const nextShell = store.get('kym-2027-v41');
+    const nextShell = store.get('kym-2027-v42');
     assert.ok(nextShell, 'New shell cache must be populated during install for opted-in users');
     assert.ok(nextShell.has(newChunk), 'New hashed EventsPage chunk must be precached on update install');
 
