@@ -2645,7 +2645,7 @@ img {
   cursor: not-allowed;
 }
 
-/* Quick Access Grid — Admin full-width row, Events & Venues lead row, 4-col secondary grid */
+/* Quick Access Grid — Admin full-width row, unified 4x3 Explore grid on desktop */
 .quick-access-stack {
   display: flex;
   flex-direction: column;
@@ -2731,6 +2731,14 @@ img {
   border-top-color: var(--border);
   padding: 12px 14px;
   gap: 8px;
+}
+
+.quick-access-grid .quick-tile.quick-tile-events {
+  grid-column: span 2;
+  border-top-width: 2px;
+  border-top-color: var(--tile-accent);
+  padding: 18px 20px;
+  gap: 14px;
 }
 
 .quick-tile:hover {
@@ -7208,4 +7216,91 @@ img {
   [data-theme="dark"] .footer-bottom-bar::before {
     opacity: 0.2;
   }
+}
+
+/* Participating Universities page */
+.universities-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.universities-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.universities-showing {
+  font-variant-numeric: tabular-nums;
+}
+
+.universities-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .universities-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .universities-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+.university-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+
+.university-number {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bhu-maroon-container);
+  color: var(--bhu-maroon);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.university-name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: break-word;
+  padding-top: 2px;
+}
+
+[data-theme="dark"] .university-item {
+  border-color: rgba(215, 180, 107, 0.2);
+}
+
+[data-theme="dark"] .university-number {
+  border: 1px solid rgba(215, 180, 107, 0.22);
 }
