@@ -323,8 +323,6 @@ body::after {
 [data-theme="dark"] .fest-card,
 [data-theme="dark"] .home-tile,
 [data-theme="dark"] .quick-tile,
-[data-theme="dark"] .upnext-card,
-[data-theme="dark"] .up-next-card,
 [data-theme="dark"] .event-card,
 [data-theme="dark"] .venue-card,
 [data-theme="dark"] .committee-card-accordion,
@@ -3485,104 +3483,6 @@ img {
   flex-shrink: 0;
 }
 
-/* Home "Up next" swipeable row */
-.up-next-row {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  padding-bottom: 4px;
-  margin-inline: calc(-1 * clamp(14px, 2.5vw, 32px));
-  padding-inline: clamp(14px, 2.5vw, 32px);
-}
-
-.up-next-row::-webkit-scrollbar {
-  display: none;
-}
-
-.up-next-card {
-  flex: 0 0 82%;
-  max-width: 296px;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--cat-accent, var(--bhu-maroon));
-  border-radius: var(--radius-md);
-  color: var(--text);
-  text-decoration: none;
-  box-shadow: none;
-  transition: border-color 0.16s ease, transform 0.14s ease, background-color 0.16s ease;
-}
-
-.up-next-card:hover {
-  border-color: var(--cat-accent, var(--bhu-maroon));
-  transform: translateY(-1px);
-  text-decoration: none;
-}
-
-.up-next-card:active {
-  transform: scale(0.985);
-}
-
-.up-next-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.up-next-time {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--cat-ink, var(--primary));
-  font-variant-numeric: tabular-nums;
-}
-
-.up-next-cat {
-  color: var(--cat-ink, var(--primary));
-  display: inline-flex;
-  align-items: center;
-}
-
-.up-next-title {
-  font-family: var(--font-display);
-  font-size: 1.02rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--text);
-}
-
-.up-next-meta {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--fs-label);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-@media (min-width: 768px) {
-  .up-next-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    overflow-x: visible;
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-
-  .up-next-card {
-    max-width: none;
-  }
-}
-
 .event-time-badge {
   flex: 0 0 92px;
   display: flex;
@@ -6032,7 +5932,6 @@ img {
 [data-theme="dark"] .quick-tile:hover,
 [data-theme="dark"] .fest-card-clickable:hover,
 [data-theme="dark"] .event-card:hover,
-[data-theme="dark"] .up-next-card:hover,
 [data-theme="dark"] .venue-card:hover,
 [data-theme="dark"] .perf-live-card:hover,
 [data-theme="dark"] .admin-kpi-btn:hover {
@@ -7303,4 +7202,15 @@ img {
 
 [data-theme="dark"] .university-number {
   border: 1px solid rgba(215, 180, 107, 0.22);
+}
+/* Menu: no hover underline and no bar under the selected tab */
+.nav-rail-item:hover,
+.nav-rail-brand-link:hover,
+.bottom-dock-item:hover {
+  text-decoration: none;
+}
+
+.nav-rail-item.active::after,
+.bottom-dock-item.active::after {
+  display: none;
 }
