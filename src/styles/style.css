@@ -280,44 +280,32 @@ body {
   background-attachment: fixed;
 }
 
-body::before,
-body::after {
+body::before {
   content: '';
   position: fixed;
   pointer-events: none;
   z-index: 0;
-}
-
-body::before {
-  top: -22vmax;
-  left: -18vmax;
-  width: 82vmax;
-  height: 70vmax;
+  inset: 0;
+  width: auto;
+  height: auto;
   background:
-    radial-gradient(ellipse at 38% 38%, rgba(128, 24, 27, 0.22) 0%, rgba(128, 24, 27, 0.08) 42%, transparent 72%),
-    radial-gradient(ellipse at 72% 66%, rgba(215, 180, 107, 0.30) 0%, rgba(215, 180, 107, 0.10) 40%, transparent 70%);
+    radial-gradient(circle 60vmax at 0% 0%, rgba(128, 24, 27, 0.16), transparent),
+    radial-gradient(circle 55vmax at 100% 30%, rgba(215, 180, 107, 0.24), transparent),
+    radial-gradient(circle 60vmax at 100% 100%, rgba(247, 148, 29, 0.20), transparent),
+    radial-gradient(circle 50vmax at 0% 100%, rgba(128, 24, 27, 0.10), transparent);
 }
 
+/* One full-screen background layer: no visible box edges */
 body::after {
-  right: -20vmax;
-  bottom: -22vmax;
-  width: 78vmax;
-  height: 76vmax;
-  background:
-    radial-gradient(ellipse at 60% 48%, rgba(247, 148, 29, 0.24) 0%, rgba(247, 148, 29, 0.08) 42%, transparent 72%),
-    radial-gradient(ellipse at 28% 74%, rgba(128, 24, 27, 0.18) 0%, rgba(128, 24, 27, 0.06) 44%, transparent 72%);
+  content: none;
 }
 
 [data-theme="dark"] body::before {
   background:
-    radial-gradient(ellipse at 38% 38%, rgba(128, 24, 27, 0.15) 0%, rgba(128, 24, 27, 0.05) 42%, transparent 72%),
-    radial-gradient(ellipse at 72% 66%, rgba(215, 180, 107, 0.08) 0%, rgba(215, 180, 107, 0.025) 42%, transparent 70%);
-}
-
-[data-theme="dark"] body::after {
-  background:
-    radial-gradient(ellipse at 60% 48%, rgba(217, 138, 54, 0.08) 0%, rgba(217, 138, 54, 0.025) 42%, transparent 72%),
-    radial-gradient(ellipse at 28% 74%, rgba(91, 15, 18, 0.14) 0%, rgba(91, 15, 18, 0.04) 44%, transparent 72%);
+    radial-gradient(circle 60vmax at 0% 0%, rgba(128, 24, 27, 0.18), transparent),
+    radial-gradient(circle 55vmax at 100% 30%, rgba(215, 180, 107, 0.06), transparent),
+    radial-gradient(circle 60vmax at 100% 100%, rgba(217, 138, 54, 0.07), transparent),
+    radial-gradient(circle 50vmax at 0% 100%, rgba(91, 15, 18, 0.14), transparent);
 }
 
 .app-shell {

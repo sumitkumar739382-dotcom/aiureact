@@ -1,12 +1,17 @@
 /* Service Worker for Kashi Yuva Mahotsav 2027 — Consent-aware Offline-first PWA */
-const SHELL_CACHE = 'kym-2027-v36';
+const SHELL_CACHE = 'kym-2027-v37';
 const DATA_CACHE = 'kym-2027-data-v4';
 const IMG_CACHE = 'kym-2027-img-v4';
 const MAX_IMG_ENTRIES = 100;
 const MAX_DATA_ENTRIES = 60;
+const CACHE_FLAG_URL = '/__kym_cache_enabled';
 
-// Controlled at runtime by SET_CACHE_ENABLED messages from the app
-let cacheEnabled = true;
+// Populated in dist/sw.js at build time by vite.config.ts (excludes AdminPage)
+const BUILD_PRECACHE_ID = 'dev';
+const BUILD_PRECACHE_URLS = [];
+
+// null = hydrate from Cache Storage; boolean = explicit runtime choice from app
+let cacheEnabled = null;
 
 const PRECACHE_URLS = [
   '/',
@@ -61,8 +66,104 @@ const PUBLIC_SUPABASE_TABLES = [
   '/rest/v1/app_config',
 ];
 
+function isAdminAssetPath(pathname) {
+  return /(?:^|\/)AdminPage-[^/]+\.(?:m?js|css)$/i.test(pathname);
+}
+
+function getAllPrecacheUrls() {
+  const unique = new Set();
+  for (const url of PRECACHE_URLS) unique.add(url);
+  for (const url of BUILD_PRECACHE_URLS) {
+    if (typeof url === 'string' && !isAdminAssetPath(url)) {
+      unique.add(url);
+    }
+  }
+  return [...unique];
+}
+
+function isCacheableStaticResponse(url, res) {
+  if (!res || !res.ok) return false;
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (/\.(?:m?js|css)$/i.test(url.pathname) && ct.includes('text/html')) {
+    return false;
+  }
+  return true;
+}
+
+async function readPersistedCacheFlag() {
+  try {
+    const names = await caches.keys();
+    const ordered = [
+      SHELL_CACHE,
+      ...names.filter(
+        (n) => n !== SHELL_CACHE && n.startsWith('kym-2027-') && n !== DATA_CACHE && n !== IMG_CACHE,
+      ),
+    ];
+    for (const name of ordered) {
+      if (!names.includes(name)) continue;
+      const cache = await caches.open(name);
+      const flag = await cache.match(CACHE_FLAG_URL);
+      if (flag) {
+        return (await flag.text()) === '1';
+      }
+    }
+  } catch {
+    // ignore Cache Storage errors
+  }
+  return false;
+}
+
+async function isCacheEnabledNow() {
+  if (typeof cacheEnabled === 'boolean') return cacheEnabled;
+  const persisted = await readPersistedCacheFlag();
+  if (cacheEnabled === null) {
+    cacheEnabled = persisted;
+  }
+  return Boolean(cacheEnabled);
+}
+
+async function writeCacheEnabledFlag(enabled) {
+  try {
+    if (enabled) {
+      const cache = await caches.open(SHELL_CACHE);
+      await cache.put(
+        CACHE_FLAG_URL,
+        new Response('1', { headers: { 'Content-Type': 'text/plain' } }),
+      );
+    } else if (await caches.has(SHELL_CACHE)) {
+      const cache = await caches.open(SHELL_CACHE);
+      await cache.delete(CACHE_FLAG_URL);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function precacheAppAssets() {
+  if (cacheEnabled === false) return;
+  const cache = await caches.open(SHELL_CACHE);
+  await writeCacheEnabledFlag(true);
+  const urls = getAllPrecacheUrls();
+  await Promise.allSettled(
+    urls.map(async (rawUrl) => {
+      if (cacheEnabled === false) return;
+      const parsed = new URL(rawUrl, self.location.origin);
+      if (isAdminAssetPath(parsed.pathname)) return;
+      const existing = await cache.match(rawUrl);
+      if (existing) return;
+      const res = await fetch(rawUrl);
+      if (cacheEnabled === false) return;
+      if (isCacheableStaticResponse(parsed, res)) {
+        await cache.put(rawUrl, res);
+      }
+    }),
+  );
+}
+
 function isNeverCache(req, url) {
   if (req.method !== 'GET') return true;
+  if (isAdminAssetPath(url.pathname)) return true;
+  if (url.pathname === CACHE_FLAG_URL) return true;
   if (url.pathname.includes('/auth/')) return true;
   if (url.pathname.includes('/rpc/')) return true;
   if (url.pathname.includes('/rest/v1/staff')) return true;
@@ -103,9 +204,7 @@ async function trimCache(cacheName, maxEntries) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) =>
-      Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url))),
-    ),
+    isCacheEnabledNow().then((enabled) => (enabled ? precacheAppAssets() : undefined)),
   );
 });
 
@@ -126,10 +225,13 @@ self.addEventListener('message', (event) => {
   if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (event.data.type === 'SET_CACHE_ENABLED') {
-    cacheEnabled = Boolean(event.data.enabled);
+    const enabled = Boolean(event.data.enabled);
+    cacheEnabled = enabled;
+    event.waitUntil(enabled ? precacheAppAssets() : writeCacheEnabledFlag(false));
   } else if (event.data.type === 'CLEAR_DATA_CACHE') {
     event.waitUntil(caches.delete(DATA_CACHE));
   } else if (event.data.type === 'CLEAR_ALL_CACHES') {
+    cacheEnabled = false;
     event.waitUntil(
       Promise.all([
         caches.delete(DATA_CACHE),
@@ -152,7 +254,7 @@ self.addEventListener('fetch', (event) => {
   if (isNeverCache(req, url)) return;
 
   // Respect user opt-out for optional offline caching
-  if (!cacheEnabled) {
+  if (cacheEnabled === false) {
     if (req.mode === 'navigate') {
       event.respondWith(
         fetch(req).catch(async () => (await caches.match('/offline.html')) || Response.error()),
@@ -164,15 +266,21 @@ self.addEventListener('fetch', (event) => {
   // Navigation requests: network first, cached page, SPA shell, then /offline.html
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
+      (async () => {
+        const enabled = await isCacheEnabledNow();
+        if (!enabled) {
+          return fetch(req).catch(
+            async () => (await caches.match('/offline.html')) || Response.error(),
+          );
+        }
+        try {
+          const res = await fetch(req);
           if (res.ok && url.origin === self.location.origin) {
             const copy = res.clone();
             caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
           }
           return res;
-        })
-        .catch(async () => {
+        } catch {
           const cached = await caches.match(req);
           if (cached) return cached;
           if (url.origin === self.location.origin && !/\.[a-z0-9]+$/i.test(url.pathname)) {
@@ -182,7 +290,8 @@ self.addEventListener('fetch', (event) => {
             return (await caches.match('/index.html')) || (await caches.match('/offline.html'));
           }
           return (await caches.match('/offline.html')) || Response.error();
-        }),
+        }
+      })(),
     );
     return;
   }
@@ -190,7 +299,10 @@ self.addEventListener('fetch', (event) => {
   // Public Supabase REST reads: stale-while-revalidate with entry cap
   if (isPublicSupabaseRead(url)) {
     event.respondWith(
-      caches.open(DATA_CACHE).then(async (cache) => {
+      (async () => {
+        const enabled = await isCacheEnabledNow();
+        if (!enabled) return fetch(req);
+        const cache = await caches.open(DATA_CACHE);
         const cached = await cache.match(req);
         const networkPromise = fetch(req)
           .then((res) => {
@@ -201,7 +313,7 @@ self.addEventListener('fetch', (event) => {
           })
           .catch(() => null);
         return cached || (await networkPromise) || Response.error();
-      }),
+      })(),
     );
     return;
   }
@@ -209,7 +321,10 @@ self.addEventListener('fetch', (event) => {
   // Images: cache-first with entry cap
   if (isImageRequest(req, url)) {
     event.respondWith(
-      caches.open(IMG_CACHE).then(async (cache) => {
+      (async () => {
+        const enabled = await isCacheEnabledNow();
+        if (!enabled) return fetch(req);
+        const cache = await caches.open(IMG_CACHE);
         const cached = await cache.match(req);
         if (cached) return cached;
         try {
@@ -221,7 +336,7 @@ self.addEventListener('fetch', (event) => {
         } catch {
           return cached || Response.error();
         }
-      }),
+      })(),
     );
     return;
   }
@@ -229,17 +344,18 @@ self.addEventListener('fetch', (event) => {
   // Same-origin immutable fonts: cache-first
   if (url.origin === self.location.origin && url.pathname.startsWith('/fonts/')) {
     event.respondWith(
-      caches.match(req).then(
-        (cached) =>
-          cached ||
-          fetch(req).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
-            }
-            return res;
-          }),
-      ),
+      (async () => {
+        const enabled = await isCacheEnabledNow();
+        if (!enabled) return fetch(req);
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        const res = await fetch(req);
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      })(),
     );
     return;
   }
@@ -247,16 +363,21 @@ self.addEventListener('fetch', (event) => {
   // Same-origin static assets (CSS, JS, JSON, hashed Vite bundles): stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.open(SHELL_CACHE).then(async (cache) => {
+      (async () => {
+        const enabled = await isCacheEnabledNow();
+        if (!enabled) return fetch(req);
+        const cache = await caches.open(SHELL_CACHE);
         const cached = await cache.match(req);
         const networkPromise = fetch(req)
           .then((res) => {
-            if (res.ok) cache.put(req, res.clone());
+            if (isCacheableStaticResponse(url, res)) {
+              cache.put(req, res.clone());
+            }
             return res;
           })
           .catch(() => null);
         return cached || (await networkPromise) || Response.error();
-      }),
+      })(),
     );
   }
 });

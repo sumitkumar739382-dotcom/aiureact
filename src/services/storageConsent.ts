@@ -136,10 +136,26 @@ export function clearPrefsStorage(): void {
 
 export function notifyServiceWorkerCacheMode(enabled: boolean): void {
   try {
-    const ctrl = navigator.serviceWorker?.controller;
-    if (ctrl) {
-      ctrl.postMessage({ type: 'SET_CACHE_ENABLED', enabled });
-    }
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const msg = { type: 'SET_CACHE_ENABLED', enabled };
+    const sent = new Set<ServiceWorker>();
+    const post = (worker: ServiceWorker | null | undefined) => {
+      if (!worker || sent.has(worker)) return;
+      sent.add(worker);
+      worker.postMessage(msg);
+    };
+    post(navigator.serviceWorker.controller);
+    void navigator.serviceWorker
+      .getRegistration?.()
+      .then((reg) => {
+        if (!reg) return;
+        post(reg.active);
+        post(reg.waiting);
+        post(reg.installing);
+      })
+      .catch(() => {
+        // ignore
+      });
   } catch {
     // ignore
   }

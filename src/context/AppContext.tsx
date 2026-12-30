@@ -497,13 +497,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
 
+    let onControllerChange: (() => void) | null = null;
     if ('serviceWorker' in navigator) {
       const cacheAllowed = consent?.offlineCache === true;
+      onControllerChange = () => {
+        notifyServiceWorkerCacheMode(cacheAllowed);
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
       navigator.serviceWorker
         .register('/sw.js')
         .then((reg) => {
           notifyServiceWorkerCacheMode(cacheAllowed);
           reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+          reg.waiting?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+          reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
           if (reg.waiting) {
             swWaitingRef.current = reg.waiting;
             setSwUpdateReady(true);
@@ -511,6 +518,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           reg.addEventListener('updatefound', () => {
             const installing = reg.installing;
             if (!installing) return;
+            installing.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
             installing.addEventListener('statechange', () => {
               if (installing.state === 'installed' && navigator.serviceWorker.controller) {
                 swWaitingRef.current = installing;
@@ -527,6 +535,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
+      if (onControllerChange && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      }
     };
   }, [consent?.offlineCache]);
 

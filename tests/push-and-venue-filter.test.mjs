@@ -104,9 +104,9 @@ describe('Web Push notifications for new notices', () => {
     assert.match(ctx, /syncSavedEventsToPush\(prefs\.savedEventIds\)/);
   });
 
-  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v36', () => {
+  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v37', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v36';/);
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v37';/);
     assert.match(sw, /self\.addEventListener\('push'/);
     assert.match(sw, /self\.addEventListener\('notificationclick'/);
     assert.match(sw, /function safeNotificationPath/);

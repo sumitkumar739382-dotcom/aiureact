@@ -111,9 +111,9 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.equal(Buffer.compare(srcCss, pubCss), 0);
   });
 
-  it('all service worker precache URLs exist under public/ and cache version is v36', () => {
+  it('all service worker precache URLs exist under public/ and cache version is v37', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v36';/);
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v37';/);
     const block = sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
     assert.ok(block, 'PRECACHE_URLS array must exist in public/sw.js');
     const urls = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
