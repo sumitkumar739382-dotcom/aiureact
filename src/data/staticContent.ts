@@ -116,17 +116,18 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
 ];
 
 export const HOSTELS: Hostel[] = [
-  { id: 'birla_a', name: 'Birla A Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+A+Hostel+BHU+Varanasi' },
-  { id: 'birla_c', name: 'Birla C Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+C+Hostel+BHU+Varanasi' },
-  { id: 'svbp', name: 'Sardar Vallabhbhai Patel (SVBP) Hostel', imageUrl: '/images/hostels/hostel_svbp.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SVBP+Hostel+BHU+Varanasi' },
-  { id: 'and', name: 'Acharya Narendra Dev (AND) Hostel', imageUrl: '/images/hostels/hostel_and.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=AND+Hostel+BHU+Varanasi' },
-  { id: 'rrmr', name: 'Raja Ram Mohan Roy (RRMR) Hostel', imageUrl: '/images/hostels/hostel_rrmr.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Raja+Ram+Mohan+Roy+Hostel+BHU' },
-  { id: 'bhabha', name: 'Bhabha Hostel', imageUrl: '/images/hostels/hostel_bhabha.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bhabha+Hostel+BHU+Varanasi' },
-  { id: 'brajnath', name: 'Pandit Brajnath Hostel', imageUrl: '/images/hostels/hostel_brajnath.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pt+Brajnath+Hostel+BHU' },
-  { id: 'new_intl_boys', name: 'New International Boys Hostel', imageUrl: '/images/hostels/hostel_new_intl_boys.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=New+International+Boys+Hostel+BHU' },
-  { id: 'moona_devi', name: 'Moona Devi Hostel', imageUrl: '/images/hostels/hostel_moona_devi.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Moona+Devi+Hostel+BHU' },
-  { id: 'new_pg_girls', name: 'New Postgraduate Girls Hostel', imageUrl: '/images/hostels/hostel_new_pg_girls.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=New+PG+Girls+Hostel+BHU' },
-  { id: 'nursing', name: 'Nursing Hostel', imageUrl: '', mapsUrl: 'https://maps.app.goo.gl/3aXgJNcGLgA3Gq9M8' },
+  { id: 'birla_c', name: 'Birla C Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+C+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'birla_a', name: 'Birla A Hostel', imageUrl: '/images/hostels/hostel_birla.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Birla+A+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'sarvepalli_radha_krishnan', name: 'Sarvepalli Radha Krishnan Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sarvepalli+Radha+Krishnan+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'bal_gangadhar_tilak', name: 'Bal Gangadhar Tilak Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bal+Gangadhar+Tilak+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'moona_devi', name: 'Smt. Moona Devi Hostel', imageUrl: '/images/hostels/hostel_moona_devi.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Smt+Moona+Devi+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'dr_i_n_gurtu', name: 'Dr. I. N. Gurtu Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dr+I+N+Gurtu+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'bhabha', name: 'Bhabha Hostel', imageUrl: '/images/hostels/hostel_bhabha.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bhabha+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'dalmia', name: 'Dalmia Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dalmia+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'broacha', name: 'Broacha Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Broacha+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'lal_bahadur_shastri', name: 'Lal Bahadur Shastri Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lal+Bahadur+Shastri+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'brajnath', name: 'Pt. Brajnath Hostel', imageUrl: '/images/hostels/hostel_brajnath.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pt+Brajnath+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'rama_krishna', name: 'Rama Krishna Hostel', imageUrl: '', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Rama+Krishna+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
 ];
 
 export const VENUE_PHOTOS: Record<string, string> = {
