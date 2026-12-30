@@ -7304,3 +7304,14 @@ img {
 [data-theme="dark"] .university-number {
   border: 1px solid rgba(215, 180, 107, 0.22);
 }
+/* Menu: no hover underline and no bar under the selected tab */
+.nav-rail-item:hover,
+.nav-rail-brand-link:hover,
+.bottom-dock-item:hover {
+  text-decoration: none;
+}
+
+.nav-rail-item.active::after,
+.bottom-dock-item.active::after {
+  display: none;
+}
