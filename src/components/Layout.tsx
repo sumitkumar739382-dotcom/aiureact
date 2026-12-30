@@ -15,7 +15,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getActiveNavId } from '../utils/helpers';
+import { getActiveNavId, safeMailtoHref, safeTelHref } from '../utils/helpers';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
 import { NotificationPrompt } from './NotificationPrompt';
 import { InstallGuideModal } from './ui';
@@ -37,6 +37,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     route,
     navigate,
     s,
+    officialContent,
     notices,
     prefs,
     isOnline,
@@ -294,93 +295,216 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </main>
 
           <footer id="site-footer" className="site-footer" aria-label="Festival footer">
-            <img
-              src="/images/official_footer.png"
-              alt="Kashi Yuva Mahotsav 2027 — Varanasi Skyline"
-              className="footer-skyline-img"
-              width={1024}
-              height={191}
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="footer-inner">
-              <nav className="footer-nav-bullets" aria-label="Footer links">
-                <ul className="footer-bullet-col">
-                  <li>
+            <div className="footer-container">
+              <div className="footer-main-grid">
+                <div className="footer-brand-col">
+                  <div className="footer-brand-row">
+                    <div className="footer-brand-logo-wrap">
+                      <img
+                        src="/images/launcher_emblem.jpg"
+                        alt="Kashi Yuva Mahotsav 2027"
+                        className="footer-brand-logo"
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div>
+                      <div className="footer-brand-title">Kashi Yuva Mahotsav 2027</div>
+                      <p className="footer-brand-tagline">
+                        AIU 40th North Central Zone Youth Festival · 6–10 Jan 2027
+                      </p>
+                    </div>
+                  </div>
+                  <p className="footer-brand-desc">
+                    Hosted by the Office of the Dean of Students, Banaras Hindu University, Varanasi — celebrating music, dance, theatre, literary, and fine arts.
+                  </p>
+                  <div className="footer-social-links">
                     <a
-                      href="/events"
-                      className="footer-bullet-link"
+                      href="https://www.bhu.ac.in/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="footer-inline-link"
+                    >
+                      BHU Official
+                    </a>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href="/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="footer-inline-link"
+                    >
+                      Official Brochure
+                    </a>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href="/about"
+                      className="footer-inline-link"
                       onClick={(e) => {
                         e.preventDefault();
-                        navigate('/events');
+                        navigate('/about');
                       }}
                     >
-                      {s.nav_events}
+                      About AIU &amp; BHU
                     </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/venues"
-                      className="footer-bullet-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate('/venues');
-                      }}
-                    >
-                      {s.nav_venues}
-                    </a>
-                  </li>
-                </ul>
-                <ul className="footer-bullet-col">
-                  <li>
-                    <a
-                      href="/accommodation"
-                      className="footer-bullet-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate('/accommodation');
-                      }}
-                    >
-                      {s.tile_accommodation}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/help"
-                      className="footer-bullet-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate('/help');
-                      }}
-                    >
-                      {s.nav_help}
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-              <div className="footer-legal-links">
-                <a
-                  href="/privacy"
-                  className="footer-legal-link"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/privacy');
-                  }}
-                >
-                  {s.privacy_policy_title}
-                </a>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className="footer-legal-link"
-                  onClick={() => setConsentModalOpen(true)}
-                >
-                  {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
-                </button>
+                  </div>
+                </div>
+
+                <nav className="footer-links-col" aria-label="Festival Hub">
+                  <h3 className="footer-col-heading">Festival Hub</h3>
+                  <ul className="footer-hub-list">
+                    <li>
+                      <a
+                        href="/events"
+                        className="footer-hub-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/events');
+                        }}
+                      >
+                        {s.nav_events}
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/schedule"
+                        className="footer-hub-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/schedule');
+                        }}
+                      >
+                        Schedule
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/venues"
+                        className="footer-hub-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/venues');
+                        }}
+                      >
+                        {s.nav_venues}
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/committee"
+                        className="footer-hub-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/committee');
+                        }}
+                      >
+                        Organizing Committee
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/gallery"
+                        className="footer-hub-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/gallery');
+                        }}
+                      >
+                        {s.nav_gallery}
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/help"
+                        className="footer-hub-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/help');
+                        }}
+                      >
+                        {s.nav_help} &amp; Emergency
+                      </a>
+                    </li>
+                  </ul>
+                </nav>
+
+                <div className="footer-venue-col">
+                  <h3 className="footer-col-heading">Venue &amp; Secretariat</h3>
+                  <p className="footer-venue-addr">
+                    Office of the Dean of Students, Banaras Hindu University
+                    <br />
+                    Varanasi, Uttar Pradesh 221005
+                  </p>
+                  <div className="footer-contact-block">
+                    <p className="footer-contact-line">
+                      Email:{' '}
+                      <a
+                        href={safeMailtoHref('youthfest@bhu.ac.in', 'Kashi Yuva Mahotsav 2027')}
+                        className="footer-hub-link"
+                      >
+                        youthfest@bhu.ac.in
+                      </a>
+                    </p>
+                    {(() => {
+                      const phoneContacts = (officialContent?.contacts || [])
+                        .filter((c) => c.phone && safeTelHref(c.phone))
+                        .slice(0, 2);
+                      if (phoneContacts.length === 0) return null;
+                      return (
+                        <div className="footer-helpline-group">
+                          <p className="footer-helpline-label">Helpline:</p>
+                          {phoneContacts.map((c) => (
+                            <p key={c.name + c.phone} className="footer-contact-line">
+                              <a href={safeTelHref(c.phone)} className="footer-hub-link">
+                                {c.name} ({c.phone})
+                              </a>
+                            </p>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
               </div>
-              <p className="footer-credit" onClick={handleStaffPortalTap}>
-                © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
-              </p>
+
+              <div className="footer-bottom-bar">
+                <p className="footer-credit" onClick={handleStaffPortalTap}>
+                  © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
+                </p>
+                <div className="footer-legal-links">
+                  <a
+                    href="/privacy"
+                    className="footer-legal-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/privacy');
+                    }}
+                  >
+                    {s.privacy_policy_title}
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href="/rules-info"
+                    className="footer-legal-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/rules-info');
+                    }}
+                  >
+                    Rules &amp; Info
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="footer-legal-link"
+                    onClick={() => setConsentModalOpen(true)}
+                  >
+                    {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
+                  </button>
+                </div>
+              </div>
             </div>
           </footer>
         </div>
