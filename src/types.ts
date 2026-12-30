@@ -102,6 +102,15 @@ export interface Notice {
   createdAtMillis: number;
 }
 
+export interface DailyBite {
+  id: string;
+  day: number;
+  headline: string;
+  summary: string;
+  highlights: string[];
+  updatedAt: string;
+}
+
 export interface Contingent {
   id: string;
   universityName: string;

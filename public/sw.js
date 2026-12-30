@@ -1,5 +1,5 @@
 /* Service Worker for Kashi Yuva Mahotsav 2027 — Consent-aware Offline-first PWA */
-const SHELL_CACHE = 'kym-2027-v42';
+const SHELL_CACHE = 'kym-2027-v43';
 const DATA_CACHE = 'kym-2027-data-v4';
 const IMG_CACHE = 'kym-2027-img-v4';
 const MAX_IMG_ENTRIES = 100;
@@ -51,6 +51,7 @@ const PUBLIC_SUPABASE_TABLES = [
   '/rest/v1/events',
   '/rest/v1/event_slots',
   '/rest/v1/notices',
+  '/rest/v1/daily_bites',
   '/rest/v1/contingents',
   '/rest/v1/festival_contacts',
   '/rest/v1/highlights',
@@ -193,6 +194,15 @@ function isNeverCache(req, url) {
   if (req.method !== 'GET') return true;
   if (isAdminAssetPath(url.pathname)) return true;
   if (url.pathname === CACHE_FLAG_URL) return true;
+  if (
+    url.pathname.startsWith('/@vite/') ||
+    url.pathname.startsWith('/@fs/') ||
+    url.pathname.startsWith('/@id/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
+    return true;
+  }
   if (url.pathname.includes('/auth/')) return true;
   if (url.pathname.includes('/rpc/')) return true;
   if (url.pathname.includes('/rest/v1/staff')) return true;

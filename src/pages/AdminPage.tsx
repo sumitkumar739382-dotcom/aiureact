@@ -10,6 +10,7 @@ import {
   adminCreateNotice,
   adminCreateStaffAccount,
   adminDeleteContact,
+  adminDeleteDailyBite,
   adminDeleteEvent,
   adminDeleteHelpQuery,
   adminDeleteLostFound,
@@ -24,6 +25,7 @@ import {
   adminFetchStaff,
   adminResetStaffPassword,
   adminSaveContact,
+  adminSaveDailyBite,
   adminSaveDriveUrl,
   adminSaveEvent,
   adminSaveYouTubeLiveUrl,
@@ -71,6 +73,7 @@ import { PageTopBar, ResilientImg, SectionHeader, Modal } from '../components/ui
 const TAB_LABELS: Record<string, string> = {
   live_status: 'Live Status',
   notices: 'Notices',
+  daily_bites: 'Daily Bites',
   events: 'Events',
   venues: 'Venues',
   gallery: 'Gallery',
@@ -139,6 +142,7 @@ export function AdminPage() {
     setStaffSession,
     logoutStaff,
     notices,
+    dailyBites,
     events,
     venues,
     emergencyContacts,
@@ -249,6 +253,26 @@ export function AdminPage() {
   const [noticeEventId, setNoticeEventId] = useState('');
   const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [savingNotice, setSavingNotice] = useState(false);
+
+  // Daily Bites form
+  const [biteDay, setBiteDay] = useState<number>(1);
+  const [biteHeadline, setBiteHeadline] = useState('');
+  const [biteSummary, setBiteSummary] = useState('');
+  const [biteHighlightsText, setBiteHighlightsText] = useState('');
+  const [savingBite, setSavingBite] = useState(false);
+
+  useEffect(() => {
+    const existing = dailyBites.find((b) => b.day === biteDay);
+    if (existing) {
+      setBiteHeadline(existing.headline);
+      setBiteSummary(existing.summary);
+      setBiteHighlightsText(existing.highlights.join('\n'));
+    } else {
+      setBiteHeadline('');
+      setBiteSummary('');
+      setBiteHighlightsText('');
+    }
+  }, [biteDay, dailyBites]);
 
   // Events form
   const [evId, setEvId] = useState('');
@@ -602,6 +626,7 @@ export function AdminPage() {
 
   const canPostNotices = RoleGuard.canPostNotices(staff.role, staff.disabled);
   const canManageNotices = RoleGuard.canManageNotices(staff.role, staff.disabled);
+  const canManageDailyBites = RoleGuard.canManageDailyBites(staff.role, staff.disabled);
   const canManageLf = RoleGuard.canManageLostFound(staff.role, staff.disabled);
   const canManageQueries = RoleGuard.canManageQueries(staff.role, staff.disabled);
   const canEditGallery = RoleGuard.canManageAll(staff.role, staff.disabled);
@@ -673,6 +698,37 @@ export function AdminPage() {
       handleErr(err);
     } finally {
       setSavingNotice(false);
+    }
+  };
+
+  const handleSaveDailyBite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canManageDailyBites || savingBite) return;
+    const headline = biteHeadline.trim();
+    const summary = biteSummary.trim();
+    if (!headline || !summary) {
+      showToast('Please enter both a headline and summary.', 'warning');
+      return;
+    }
+    const highlights = biteHighlightsText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+    setSavingBite(true);
+    try {
+      await adminSaveDailyBite(accessToken, {
+        day: biteDay,
+        headline,
+        summary,
+        highlights,
+      });
+      showToast(`Day ${biteDay} Daily Bite saved.`, 'success');
+      await refreshRemoteData();
+    } catch (err) {
+      handleErr(err);
+    } finally {
+      setSavingBite(false);
     }
   };
 
@@ -1147,6 +1203,122 @@ export function AdminPage() {
                 ) : null}
               </div>
             ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* DAILY BITES TAB (super_admin and organiser) */}
+      {activeTab === 'daily_bites' && canManageDailyBites ? (
+        <div className="stack-md">
+          <form className="fest-card fest-card-pad stack-sm" onSubmit={handleSaveDailyBite}>
+            <SectionHeader title={`Edit Day ${biteDay} Daily Bite`} />
+            <div className="field-group">
+              <label htmlFor="db-day" className="field-label">Festival Day</label>
+              <select
+                id="db-day"
+                className="input-field"
+                value={biteDay}
+                onChange={(e) => setBiteDay(Number(e.target.value))}
+              >
+                <option value={1}>Day 1 · 6 Jan 2027</option>
+                <option value={2}>Day 2 · 7 Jan 2027</option>
+                <option value={3}>Day 3 · 8 Jan 2027</option>
+                <option value={4}>Day 4 · 9 Jan 2027</option>
+                <option value={5}>Day 5 · 10 Jan 2027</option>
+              </select>
+            </div>
+            <div className="field-group">
+              <label htmlFor="db-headline" className="field-label">Headline</label>
+              <input
+                id="db-headline"
+                className="input-field"
+                maxLength={120}
+                value={biteHeadline}
+                onChange={(e) => setBiteHeadline(e.target.value)}
+                placeholder="e.g., Inauguration Day Highlights"
+                required
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="db-summary" className="field-label">Newsletter Summary</label>
+              <textarea
+                id="db-summary"
+                rows={4}
+                className="input-field"
+                maxLength={1200}
+                value={biteSummary}
+                onChange={(e) => setBiteSummary(e.target.value)}
+                placeholder="Share the key moments, schedule notes, and updates for this day."
+                required
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="db-highlights" className="field-label">Highlights (optional, one per line, max 8)</label>
+              <textarea
+                id="db-highlights"
+                rows={3}
+                className="input-field"
+                value={biteHighlightsText}
+                onChange={(e) => setBiteHighlightsText(e.target.value)}
+                placeholder={'Opening procession at 9:30 AM\nClassical Music finals at Swatantrata Bhawan'}
+              />
+            </div>
+            <div className="row-wrap">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingBite}>
+                {savingBite ? 'Saving…' : 'Save Daily Bite'}
+              </button>
+              {dailyBites.some((b) => b.day === biteDay) ? (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() =>
+                    setPendingConfirm({
+                      message: `Delete the Day ${biteDay} Daily Bite edition? This cannot be undone.`,
+                      confirmLabel: 'Delete',
+                      action: async () => {
+                        try {
+                          await adminDeleteDailyBite(accessToken, biteDay);
+                          showToast(`Day ${biteDay} Daily Bite deleted.`, 'success');
+                          await refreshRemoteData();
+                        } catch (err) {
+                          handleErr(err);
+                        }
+                      },
+                    })
+                  }
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  Delete Edition
+                </button>
+              ) : null}
+            </div>
+          </form>
+
+          <div className="stack-sm">
+            {[1, 2, 3, 4, 5].map((day) => {
+              const entry = dailyBites.find((b) => b.day === day);
+              return (
+                <div key={day} className="fest-card fest-card-pad row-between-wrap">
+                  <div className="stack-xs flex-1">
+                    <div className="text-xs muted-text font-bold uppercase">
+                      {`Day ${day} · ${entry ? 'Published' : 'Empty'}`}
+                    </div>
+                    <div className="font-bold">{entry ? entry.headline : 'No edition published yet'}</div>
+                    {entry ? <div className="text-sm muted-text">{entry.summary}</div> : null}
+                  </div>
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setBiteDay(day)}
+                    >
+                      <Pencil size={13} aria-hidden="true" />
+                      {entry ? 'Edit' : 'Write'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}

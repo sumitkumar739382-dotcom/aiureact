@@ -10,6 +10,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageStaff('super_admin', false), true);
     assert.equal(RoleGuard.canPostNotices('super_admin', false), true);
     assert.equal(RoleGuard.canManageNotices('super_admin', false), true);
+    assert.equal(RoleGuard.canManageDailyBites('super_admin', false), true);
     assert.equal(RoleGuard.canViewLostFound('super_admin', false), true);
     assert.equal(RoleGuard.canManageLostFound('super_admin', false), true);
     assert.equal(RoleGuard.canViewQueries('super_admin', false), true);
@@ -22,6 +23,7 @@ describe('RoleGuard permissions', () => {
     assert.deepEqual(RoleGuard.allowedAdminTabs('super_admin', false), [
       'live_status',
       'notices',
+      'daily_bites',
       'events',
       'venues',
       'gallery',
@@ -33,10 +35,11 @@ describe('RoleGuard permissions', () => {
     ]);
   });
 
-  it('restricts organiser to posting notices and viewing Lost & Found', () => {
+  it('restricts organiser to posting notices, managing Daily Bites, and viewing Lost & Found', () => {
     assert.equal(RoleGuard.canAccessAdmin('organiser', false), true);
     assert.equal(RoleGuard.canPostNotices('organiser', false), true);
     assert.equal(RoleGuard.canManageNotices('organiser', false), false);
+    assert.equal(RoleGuard.canManageDailyBites('organiser', false), true);
     assert.equal(RoleGuard.canViewLostFound('organiser', false), true);
     assert.equal(RoleGuard.canManageLostFound('organiser', false), false);
     assert.equal(RoleGuard.canViewQueries('organiser', false), true);
@@ -47,7 +50,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageStaff('organiser', false), false);
     assert.equal(RoleGuard.canManageAll('organiser', false), false);
     assert.equal(RoleGuard.canChangeOwnPassword('organiser', false), true);
-    assert.deepEqual(RoleGuard.allowedAdminTabs('organiser', false), ['notices', 'lost_found', 'queries']);
+    assert.deepEqual(RoleGuard.allowedAdminTabs('organiser', false), ['notices', 'daily_bites', 'lost_found', 'queries']);
   });
 
   it('allows tech_volunteer to manage live_status and upload gallery photos only', () => {
@@ -56,6 +59,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canUploadGallery('tech_volunteer', false), true);
     assert.equal(RoleGuard.canDeleteGallery('tech_volunteer', false), false);
     assert.equal(RoleGuard.canPostNotices('tech_volunteer', false), false);
+    assert.equal(RoleGuard.canManageDailyBites('tech_volunteer', false), false);
     assert.equal(RoleGuard.canViewLostFound('tech_volunteer', false), true);
     assert.equal(RoleGuard.canManageLostFound('tech_volunteer', false), false);
     assert.equal(RoleGuard.canViewQueries('tech_volunteer', false), true);
@@ -73,6 +77,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageQueries('volunteer', false), false);
     assert.equal(RoleGuard.canManageLiveStatus('volunteer', false), false);
     assert.equal(RoleGuard.canPostNotices('volunteer', false), false);
+    assert.equal(RoleGuard.canManageDailyBites('volunteer', false), false);
     assert.equal(RoleGuard.canUploadGallery('volunteer', false), false);
     assert.equal(RoleGuard.canDeleteGallery('volunteer', false), false);
     assert.equal(RoleGuard.canManageStaff('volunteer', false), false);
@@ -84,11 +89,13 @@ describe('RoleGuard permissions', () => {
   it('denies legacy roles, unknown roles, and disabled accounts', () => {
     for (const role of ['developer', 'official', 'guest', '']) {
       assert.equal(RoleGuard.canAccessAdmin(role, false), false, `role=${role} should be denied`);
+      assert.equal(RoleGuard.canManageDailyBites(role, false), false);
       assert.deepEqual(RoleGuard.allowedAdminTabs(role, false), []);
     }
     for (const role of ['super_admin', 'organiser', 'tech_volunteer', 'volunteer']) {
       assert.equal(RoleGuard.canAccessAdmin(role, true), false, `disabled ${role} should be denied`);
       assert.equal(RoleGuard.canManageStaff(role, true), false);
+      assert.equal(RoleGuard.canManageDailyBites(role, true), false);
       assert.equal(RoleGuard.canManageLiveStatus(role, true), false);
       assert.equal(RoleGuard.canUploadGallery(role, true), false);
       assert.equal(RoleGuard.canViewLostFound(role, true), false);

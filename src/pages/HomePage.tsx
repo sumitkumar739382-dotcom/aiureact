@@ -31,6 +31,7 @@ import {
 } from '../utils/helpers';
 import { InstallCard, ResilientImg } from '../components/ui';
 import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
+import { DailyBitesSection } from '../components/DailyBitesSection';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
@@ -206,7 +207,7 @@ export function HomePage() {
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
 
-      {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
+      {/* 0. YouTube Live Stream Banner (replaces Daily Bites when active), otherwise Daily Bites */}
       {liveEmbedUrl ? (
         <section className="home-live-banner" aria-label={s.live_stream_title}>
           <div className="home-live-header">
@@ -241,7 +242,9 @@ export function HomePage() {
           </div>
           <p className="home-live-hint">{s.live_stream_hint}</p>
         </section>
-      ) : null}
+      ) : (
+        <DailyBitesSection />
+      )}
 
       {/* 0b. Live "Performing now" section — shown only when active */}
       {livePerformances.length > 0 ? (

@@ -242,6 +242,9 @@ export const RoleGuard = {
   canManageNotices(role: string, disabled: boolean): boolean {
     return !disabled && role === 'super_admin';
   },
+  canManageDailyBites(role: string, disabled: boolean): boolean {
+    return !disabled && (role === 'super_admin' || role === 'organiser');
+  },
   canViewLostFound(role: string, disabled: boolean): boolean {
     return !disabled && STAFF_ROLES.includes(role as StaffRole);
   },
@@ -273,9 +276,9 @@ export const RoleGuard = {
   allowedAdminTabs(role: string, disabled: boolean): string[] {
     if (disabled || !STAFF_ROLES.includes(role as StaffRole)) return [];
     if (role === 'super_admin') {
-      return ['live_status', 'notices', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
+      return ['live_status', 'notices', 'daily_bites', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
     }
-    if (role === 'organiser') return ['notices', 'lost_found', 'queries'];
+    if (role === 'organiser') return ['notices', 'daily_bites', 'lost_found', 'queries'];
     if (role === 'tech_volunteer') return ['live_status', 'gallery', 'lost_found', 'queries'];
     if (role === 'volunteer') return ['lost_found', 'queries'];
     return [];

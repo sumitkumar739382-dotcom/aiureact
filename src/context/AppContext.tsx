@@ -34,6 +34,7 @@ import {
 } from '../services/storageConsent';
 import type {
   Contingent,
+  DailyBite,
   EmergencyContact,
   FestivalEvent,
   GalleryItem,
@@ -207,6 +208,7 @@ export interface AppContextValue {
   events: FestivalEvent[];
   venues: Venue[];
   notices: Notice[];
+  dailyBites: DailyBite[];
   contingents: Contingent[];
   emergencyContacts: EmergencyContact[];
   gallery: GalleryItem[];
@@ -273,6 +275,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<FestivalEvent[]>(initialBundled.events);
   const [venues, setVenues] = useState<Venue[]>(initialBundled.venues);
   const [notices, setNotices] = useState<Notice[]>(initialBundled.notices);
+  const [dailyBites, setDailyBites] = useState<DailyBite[]>(initialBundled.dailyBites || []);
   const [contingents, setContingents] = useState<Contingent[]>(initialBundled.contingents);
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(
     initialBundled.emergencyContacts,
@@ -500,37 +503,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     let onControllerChange: (() => void) | null = null;
     if ('serviceWorker' in navigator) {
-      const cacheAllowed = consent?.offlineCache === true;
-      onControllerChange = () => {
-        notifyServiceWorkerCacheMode(cacheAllowed);
-      };
-      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => {
+      if (import.meta.env.DEV) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+          .catch(() => {});
+        if ('caches' in window) {
+          window.caches
+            .keys()
+            .then((names) =>
+              Promise.all(
+                names.filter((n) => n.startsWith('kym-2027-')).map((n) => window.caches.delete(n)),
+              ),
+            )
+            .catch(() => {});
+        }
+      } else {
+        const cacheAllowed = consent?.offlineCache === true;
+        onControllerChange = () => {
           notifyServiceWorkerCacheMode(cacheAllowed);
-          reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-          reg.waiting?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-          reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-          if (reg.waiting) {
-            swWaitingRef.current = reg.waiting;
-            setSwUpdateReady(true);
-          }
-          reg.addEventListener('updatefound', () => {
-            const installing = reg.installing;
-            if (!installing) return;
-            installing.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-            installing.addEventListener('statechange', () => {
-              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                swWaitingRef.current = installing;
-                setSwUpdateReady(true);
-              }
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then((reg) => {
+            notifyServiceWorkerCacheMode(cacheAllowed);
+            reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+            reg.waiting?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+            reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+            if (reg.waiting) {
+              swWaitingRef.current = reg.waiting;
+              setSwUpdateReady(true);
+            }
+            reg.addEventListener('updatefound', () => {
+              const installing = reg.installing;
+              if (!installing) return;
+              installing.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                  swWaitingRef.current = installing;
+                  setSwUpdateReady(true);
+                }
+              });
             });
+          })
+          .catch(() => {
+            // ignore SW registration failures in unsupported contexts
           });
-        })
-        .catch(() => {
-          // ignore SW registration failures in unsupported contexts
-        });
+      }
     }
 
     return () => {
@@ -680,6 +700,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIfChanged('events', bundle.events, setEvents);
     setIfChanged('venues', bundle.venues, setVenues);
     setIfChanged('notices', bundle.notices, setNotices);
+    setIfChanged('dailyBites', bundle.dailyBites || [], setDailyBites);
     setIfChanged('contingents', bundle.contingents, setContingents);
     setIfChanged('contacts', bundle.emergencyContacts, setEmergencyContacts);
     setIfChanged('gallery', approvedGallery, setGallery);
@@ -1040,6 +1061,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events,
       venues,
       notices,
+      dailyBites,
       contingents,
       emergencyContacts,
       gallery,
@@ -1096,6 +1118,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events,
       venues,
       notices,
+      dailyBites,
       contingents,
       emergencyContacts,
       gallery,

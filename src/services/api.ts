@@ -10,6 +10,7 @@ import bundledOfficialRaw from '../data/official_fest_data.json';
 import type {
   AdminOverviewCounts,
   Contingent,
+  DailyBite,
   EmergencyContact,
   FestivalEvent,
   GalleryItem,
@@ -79,6 +80,7 @@ export interface PublicDataBundle {
   events: FestivalEvent[];
   venues: Venue[];
   notices: Notice[];
+  dailyBites: DailyBite[];
   contingents: Contingent[];
   emergencyContacts: EmergencyContact[];
   gallery: GalleryItem[];
@@ -458,6 +460,20 @@ function mapContingentRow(row: Record<string, unknown>): Contingent {
   };
 }
 
+function mapDailyBiteRow(row: Record<string, unknown>): DailyBite {
+  const rawHighlights = Array.isArray(row.highlights)
+    ? row.highlights.map((h) => String(h || '').trim()).filter(Boolean)
+    : [];
+  return {
+    id: String(row.id || ''),
+    day: Number(row.day || 0),
+    headline: String(row.headline || ''),
+    summary: String(row.summary || ''),
+    highlights: rawHighlights,
+    updatedAt: String(row.updated_at || row.created_at || ''),
+  };
+}
+
 function mapContactRow(row: Record<string, unknown>): EmergencyContact {
   return {
     id: String(row.id || ''),
@@ -479,10 +495,12 @@ export function loadBundledData(): PublicDataBundle {
     : [];
   const rawGallery = Array.isArray(raw.gallery) ? (raw.gallery as GalleryItem[]) : [];
 
+  const rawDailyBites = Array.isArray(raw.dailyBites) ? (raw.dailyBites as DailyBite[]) : [];
   return {
     venues: rawVenues,
     events: sortEvents(rawEvents),
     notices: rawNotices,
+    dailyBites: rawDailyBites,
     contingents: rawContingents,
     emergencyContacts: rawContacts,
     gallery: rawGallery,
@@ -499,7 +517,7 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     return bundled;
   }
 
-  const [venuesRes, eventsRes, slotsRes, noticesRes, contingentsRes, contactsRes, galleryRes, configRes] =
+  const [venuesRes, eventsRes, slotsRes, noticesRes, dailyBitesRes, contingentsRes, contactsRes, galleryRes, configRes] =
     await Promise.all([
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/venues?select=*&order=name.asc'),
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/events?select=*&order=title.asc'),
@@ -508,6 +526,9 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
       ),
       supabaseFetch<Record<string, unknown>[]>(
         '/rest/v1/notices?select=*&order=pinned.desc,created_at.desc',
+      ),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/daily_bites?select=*&order=day.asc').catch(
+        () => [] as Record<string, unknown>[],
       ),
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/contingents?select=*&order=position.asc').catch(
         () => [] as Record<string, unknown>[],
@@ -601,11 +622,16 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
   }
 
   const mappedNotices = (noticesRes || []).map(mapNoticeRow);
+  const mappedDailyBites = (dailyBitesRes || [])
+    .map(mapDailyBiteRow)
+    .filter((b) => Number.isInteger(b.day) && b.day >= 1 && b.day <= 5)
+    .sort((a, b) => a.day - b.day);
 
   return {
     venues: venues.length > 0 ? venues : bundled.venues,
     events: events.length > 0 ? events : bundled.events,
     notices: mappedNotices.length > 0 ? mappedNotices : bundled.notices,
+    dailyBites: mappedDailyBites,
     contingents: (contingentsRes || []).length > 0 ? contingentsRes.map(mapContingentRow) : bundled.contingents,
     emergencyContacts:
       (contactsRes || []).length > 0 ? contactsRes.map(mapContactRow) : bundled.emergencyContacts,
@@ -1316,6 +1342,57 @@ export async function adminUpdateNotice(
 
 export async function adminDeleteNotice(accessToken: string, id: string): Promise<void> {
   await supabaseFetch(`/rest/v1/notices?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export async function adminSaveDailyBite(
+  accessToken: string,
+  payload: {
+    day: number;
+    headline: string;
+    summary: string;
+    highlights: string[];
+  },
+): Promise<DailyBite | null> {
+  const day = Math.trunc(Number(payload.day));
+  if (day < 1 || day > 5) {
+    throw new Error('Festival day must be between 1 and 5.');
+  }
+  const headline = payload.headline.trim().slice(0, 120);
+  const summary = payload.summary.trim().slice(0, 1200);
+  if (!headline || !summary) {
+    throw new Error('Headline and summary are required.');
+  }
+  const highlights = payload.highlights
+    .map((h) => h.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/daily_bites?on_conflict=day',
+    {
+      method: 'POST',
+      accessToken,
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: {
+        day,
+        headline,
+        summary,
+        highlights,
+      },
+    },
+  );
+  return Array.isArray(rows) && rows[0] ? mapDailyBiteRow(rows[0]) : null;
+}
+
+export async function adminDeleteDailyBite(accessToken: string, day: number): Promise<void> {
+  const safeDay = Math.trunc(Number(day));
+  if (safeDay < 1 || safeDay > 5) {
+    throw new Error('Festival day must be between 1 and 5.');
+  }
+  await supabaseFetch(`/rest/v1/daily_bites?day=eq.${encodeURIComponent(String(safeDay))}`, {
     method: 'DELETE',
     accessToken,
   });
