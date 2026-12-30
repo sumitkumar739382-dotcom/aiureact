@@ -3,24 +3,61 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
 import { getVenuePhotoUrl } from './data/staticContent';
-import { AccommodationPage } from './pages/AccommodationPage';
-import { EventDetailPage, EventsPage } from './pages/EventsPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { HelpPage } from './pages/HelpPage';
-import { HomePage } from './pages/HomePage';
-import {
-  AboutPage,
-  CommitteePage,
-  MessagesPage,
-  PrivacyPage,
-  RulesInfoPage,
-} from './pages/InfoPages';
-import { LostFoundPage } from './pages/LostFoundPage';
-import { NoticeDetailPage, NoticesPage } from './pages/NoticesPage';
-import { SchedulePage } from './pages/SchedulePage';
-import { SettingsPage } from './pages/SettingsPage';
-import { VenueDetailPage, VenuesPage } from './pages/VenuesPage';
 
+const HomePage = lazy(() =>
+  import('./pages/HomePage').then((m) => ({ default: m.HomePage })),
+);
+const EventsPage = lazy(() =>
+  import('./pages/EventsPage').then((m) => ({ default: m.EventsPage })),
+);
+const EventDetailPage = lazy(() =>
+  import('./pages/EventsPage').then((m) => ({ default: m.EventDetailPage })),
+);
+const VenuesPage = lazy(() =>
+  import('./pages/VenuesPage').then((m) => ({ default: m.VenuesPage })),
+);
+const VenueDetailPage = lazy(() =>
+  import('./pages/VenuesPage').then((m) => ({ default: m.VenueDetailPage })),
+);
+const NoticesPage = lazy(() =>
+  import('./pages/NoticesPage').then((m) => ({ default: m.NoticesPage })),
+);
+const NoticeDetailPage = lazy(() =>
+  import('./pages/NoticesPage').then((m) => ({ default: m.NoticeDetailPage })),
+);
+const GalleryPage = lazy(() =>
+  import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })),
+);
+const LostFoundPage = lazy(() =>
+  import('./pages/LostFoundPage').then((m) => ({ default: m.LostFoundPage })),
+);
+const AccommodationPage = lazy(() =>
+  import('./pages/AccommodationPage').then((m) => ({ default: m.AccommodationPage })),
+);
+const HelpPage = lazy(() =>
+  import('./pages/HelpPage').then((m) => ({ default: m.HelpPage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.AboutPage })),
+);
+const CommitteePage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.CommitteePage })),
+);
+const MessagesPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.MessagesPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.PrivacyPage })),
+);
+const RulesInfoPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.RulesInfoPage })),
+);
+const SchedulePage = lazy(() =>
+  import('./pages/SchedulePage').then((m) => ({ default: m.SchedulePage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
@@ -170,23 +207,47 @@ function RouteView() {
     setMetaTag('name', 'robots', seg0 === 'admin' || seg0 === 'staff-login' || !isKnownRoute ? 'noindex' : 'index, follow');
   }, [route.path, seg0, seg1, s, events, venues, notices, isKnownRoute]);
 
-  if (!seg0) return <HomePage />;
-  if (seg0 === 'events') return seg1 ? <EventDetailPage eventId={seg1} /> : <EventsPage />;
-  if (seg0 === 'venues') return seg1 ? <VenueDetailPage venueId={seg1} /> : <VenuesPage />;
-  if (seg0 === 'notices') return seg1 ? <NoticeDetailPage noticeId={seg1} /> : <NoticesPage />;
-  if (seg0 === 'gallery') return <GalleryPage />;
-  if (seg0 === 'lost-found') return <LostFoundPage />;
-  if (seg0 === 'accommodation') return <AccommodationPage />;
-  if (seg0 === 'help') return <HelpPage />;
-  if (seg0 === 'messages') return <MessagesPage />;
-  if (seg0 === 'committee') return <CommitteePage />;
-  if (seg0 === 'rules-info') return <RulesInfoPage />;
-  if (seg0 === 'about') return <AboutPage />;
-  if (seg0 === 'schedule') return <SchedulePage />;
-  if (seg0 === 'settings') return <SettingsPage />;
-  if (seg0 === 'privacy') return <PrivacyPage />;
-  if (seg0 === 'admin' || seg0 === 'staff-login') {
+  const renderRoute = () => {
+    if (!seg0) return <HomePage />;
+    if (seg0 === 'events') return seg1 ? <EventDetailPage eventId={seg1} /> : <EventsPage />;
+    if (seg0 === 'venues') return seg1 ? <VenueDetailPage venueId={seg1} /> : <VenuesPage />;
+    if (seg0 === 'notices') return seg1 ? <NoticeDetailPage noticeId={seg1} /> : <NoticesPage />;
+    if (seg0 === 'gallery') return <GalleryPage />;
+    if (seg0 === 'lost-found') return <LostFoundPage />;
+    if (seg0 === 'accommodation') return <AccommodationPage />;
+    if (seg0 === 'help') return <HelpPage />;
+    if (seg0 === 'messages') return <MessagesPage />;
+    if (seg0 === 'committee') return <CommitteePage />;
+    if (seg0 === 'rules-info') return <RulesInfoPage />;
+    if (seg0 === 'about') return <AboutPage />;
+    if (seg0 === 'schedule') return <SchedulePage />;
+    if (seg0 === 'settings') return <SettingsPage />;
+    if (seg0 === 'privacy') return <PrivacyPage />;
+    if (seg0 === 'admin' || seg0 === 'staff-login') return <AdminPage />;
+
     return (
+      <section className="fest-card fest-card-pad empty-state stack-md">
+        <div>
+          <span className="pill pill-saffron-solid">404</span>
+        </div>
+        <h1 className="m-0 font-display">Page Not Found</h1>
+        <p className="muted-text m-0">
+          The page you are looking for does not exist or may have moved. Head back to the festival home page or browse events and venues.
+        </p>
+        <div className="row-wrap">
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/')}>
+            {s.nav_home}
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => navigate('/events')}>
+            {s.nav_events}
+          </button>
+        </div>
+      </section>
+    );
+  };
+
+  return (
+    <ErrorBoundary key={route.path}>
       <Suspense
         fallback={
           <div className="fest-card fest-card-pad text-sm muted-text" role="status" aria-live="polite">
@@ -194,29 +255,9 @@ function RouteView() {
           </div>
         }
       >
-        <AdminPage />
+        {renderRoute()}
       </Suspense>
-    );
-  }
-
-  return (
-    <section className="fest-card fest-card-pad empty-state stack-md">
-      <div>
-        <span className="pill pill-saffron-solid">404</span>
-      </div>
-      <h1 className="m-0 font-display">Page Not Found</h1>
-      <p className="muted-text m-0">
-        The page you are looking for does not exist or may have moved. Head back to the festival home page or browse events and venues.
-      </p>
-      <div className="row-wrap">
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/')}>
-          {s.nav_home}
-        </button>
-        <button type="button" className="btn btn-outline" onClick={() => navigate('/events')}>
-          {s.nav_events}
-        </button>
-      </div>
-    </section>
+    </ErrorBoundary>
   );
 }
 

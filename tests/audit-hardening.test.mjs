@@ -111,9 +111,9 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.equal(Buffer.compare(srcCss, pubCss), 0);
   });
 
-  it('all service worker precache URLs exist under public/ and cache version is v35', () => {
+  it('all service worker precache URLs exist under public/ and cache version is v36', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v35';/);
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v36';/);
     const block = sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
     assert.ok(block, 'PRECACHE_URLS array must exist in public/sw.js');
     const urls = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -223,8 +223,8 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.match(api, /export async function approveGalleryImage/);
     assert.match(api, /cache:\s*'no-store'/);
 
-    // Public Gallery live refresh every 20s + reconnect/focus/visibility
-    assert.match(gallery, /window\.setInterval\(triggerLiveRefresh,\s*20_000\)/);
+    // Public Gallery live refresh every 60s + reconnect/focus/visibility
+    assert.match(gallery, /window\.setInterval\(triggerLiveRefresh,\s*60_000\)/);
     assert.match(gallery, /window\.addEventListener\('online'/);
     assert.match(gallery, /window\.addEventListener\('focus'/);
     assert.match(gallery, /document\.addEventListener\('visibilitychange'/);

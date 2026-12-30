@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
@@ -7,6 +7,7 @@ import { fetchDriveImages, getCachedDriveImages } from '../services/api';
 import type { GalleryItem } from '../types';
 import { combineApprovedGalleryItems, mapDriveImagesToGallery } from '../utils/gallery';
 import { getDriveThumbnailUrl } from '../utils/helpers';
+import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 import { LightboxModal, ResilientImg, type LightboxItem } from './ui';
 
 const MAX_SPIRIT_PHOTOS = 18;
@@ -24,9 +25,11 @@ export function FestivalSpiritCarousel() {
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
+  const lastDriveHashRef = useRef('');
+
   const loadDrive = useCallback(
-    (quiet = false) => {
-      if (!driveUrl) {
+    (quiet = false, force = false) => {
+      if (!driveUrl || !isTabActiveAndOnline()) {
         setDriveLoading(false);
         setDriveError(false);
         return;
@@ -35,9 +38,20 @@ export function FestivalSpiritCarousel() {
         setDriveLoading(true);
         setDriveError(false);
       }
-      fetchDriveImages(driveUrl, 'gallery')
+      dedupePoll(
+        `drive-gallery:${driveUrl}`,
+        () => fetchDriveImages(driveUrl, 'gallery'),
+        { minIntervalMs: 15_000, force },
+      )
         .then((imgs) => {
-          setDriveItems(mapDriveImagesToGallery(imgs));
+          if (imgs) {
+            const mapped = mapDriveImagesToGallery(imgs);
+            const nextHash = serializeForCompare(mapped);
+            if (!nextHash || lastDriveHashRef.current !== nextHash) {
+              if (nextHash) lastDriveHashRef.current = nextHash;
+              setDriveItems(mapped);
+            }
+          }
           setDriveError(false);
           if (!quiet) setDriveLoading(false);
         })
@@ -52,23 +66,27 @@ export function FestivalSpiritCarousel() {
   );
 
   useEffect(() => {
-    void refreshGallery();
-    if (driveUrl) loadDrive();
+    if (isTabActiveAndOnline()) {
+      void refreshGallery();
+      if (driveUrl) loadDrive();
+    }
 
     const triggerLiveRefresh = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+      if (isTabActiveAndOnline()) {
         void refreshGallery();
         if (driveUrl) loadDrive(true);
       }
     };
 
-    const intervalId = window.setInterval(triggerLiveRefresh, 20_000);
+    const intervalId = window.setInterval(triggerLiveRefresh, 60_000);
     const onOnline = () => {
-      void refreshGallery();
-      if (driveUrl) loadDrive(true);
+      if (document.visibilityState === 'visible') {
+        void refreshGallery();
+        if (driveUrl) loadDrive(true, true);
+      }
     };
     const onVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+      if (isTabActiveAndOnline()) {
         void refreshGallery();
         if (driveUrl) loadDrive(true);
       }

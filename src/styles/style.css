@@ -286,81 +286,38 @@ body::after {
   position: fixed;
   pointer-events: none;
   z-index: 0;
-  filter: blur(72px);
-  will-change: transform, border-radius;
 }
 
 body::before {
-  top: -18vmax;
-  left: -14vmax;
-  width: 68vmax;
-  height: 56vmax;
-  border-radius: 42% 58% 70% 30% / 45% 35% 65% 55%;
+  top: -22vmax;
+  left: -18vmax;
+  width: 82vmax;
+  height: 70vmax;
   background:
-    radial-gradient(circle at 35% 35%, rgba(128, 24, 27, 0.28) 0%, transparent 65%),
-    radial-gradient(circle at 75% 70%, rgba(215, 180, 107, 0.38) 0%, transparent 60%);
-  animation: kym-blob-drift-a 22s ease-in-out infinite alternate;
+    radial-gradient(ellipse at 38% 38%, rgba(128, 24, 27, 0.22) 0%, rgba(128, 24, 27, 0.08) 42%, transparent 72%),
+    radial-gradient(ellipse at 72% 66%, rgba(215, 180, 107, 0.30) 0%, rgba(215, 180, 107, 0.10) 40%, transparent 70%);
 }
 
 body::after {
-  right: -16vmax;
-  bottom: -18vmax;
-  width: 64vmax;
-  height: 62vmax;
-  border-radius: 63% 37% 34% 66% / 58% 62% 38% 42%;
+  right: -20vmax;
+  bottom: -22vmax;
+  width: 78vmax;
+  height: 76vmax;
   background:
-    radial-gradient(circle at 60% 45%, rgba(247, 148, 29, 0.32) 0%, transparent 64%),
-    radial-gradient(circle at 25% 75%, rgba(128, 24, 27, 0.24) 0%, transparent 62%);
-  animation: kym-blob-drift-b 28s ease-in-out infinite alternate;
-}
-
-[data-theme="dark"] body::before,
-[data-theme="dark"] body::after {
-  filter: blur(88px);
+    radial-gradient(ellipse at 60% 48%, rgba(247, 148, 29, 0.24) 0%, rgba(247, 148, 29, 0.08) 42%, transparent 72%),
+    radial-gradient(ellipse at 28% 74%, rgba(128, 24, 27, 0.18) 0%, rgba(128, 24, 27, 0.06) 44%, transparent 72%);
 }
 
 [data-theme="dark"] body::before {
   background:
-    radial-gradient(circle at 35% 35%, rgba(128, 24, 27, 0.18) 0%, transparent 65%),
-    radial-gradient(circle at 75% 70%, rgba(215, 180, 107, 0.09) 0%, transparent 60%);
-  animation: kym-blob-drift-a 26s ease-in-out infinite alternate;
+    radial-gradient(ellipse at 38% 38%, rgba(128, 24, 27, 0.15) 0%, rgba(128, 24, 27, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse at 72% 66%, rgba(215, 180, 107, 0.08) 0%, rgba(215, 180, 107, 0.025) 42%, transparent 70%);
 }
 
 [data-theme="dark"] body::after {
   background:
-    radial-gradient(circle at 60% 45%, rgba(217, 138, 54, 0.09) 0%, transparent 64%),
-    radial-gradient(circle at 25% 75%, rgba(91, 15, 18, 0.16) 0%, transparent 62%);
-  animation: kym-blob-drift-b 32s ease-in-out infinite alternate;
-}
-
-@keyframes kym-blob-drift-a {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    border-radius: 42% 58% 70% 30% / 45% 35% 65% 55%;
-  }
-  50% {
-    transform: translate3d(12vmax, 10vmax, 0) rotate(22deg) scale(1.08);
-    border-radius: 58% 42% 38% 62% / 35% 65% 40% 60%;
-  }
-  100% {
-    transform: translate3d(20vmax, 4vmax, 0) rotate(40deg) scale(0.95);
-    border-radius: 34% 66% 52% 48% / 62% 38% 58% 42%;
-  }
-}
-
-@keyframes kym-blob-drift-b {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    border-radius: 63% 37% 34% 66% / 58% 62% 38% 42%;
-  }
-  50% {
-    transform: translate3d(-14vmax, -10vmax, 0) rotate(-25deg) scale(1.1);
-    border-radius: 38% 62% 66% 34% / 44% 36% 64% 56%;
-  }
-  100% {
-    transform: translate3d(-22vmax, -4vmax, 0) rotate(-42deg) scale(0.94);
-    border-radius: 52% 48% 40% 60% / 66% 34% 52% 48%;
-  }
+    radial-gradient(ellipse at 60% 48%, rgba(217, 138, 54, 0.08) 0%, rgba(217, 138, 54, 0.025) 42%, transparent 72%),
+    radial-gradient(ellipse at 28% 74%, rgba(91, 15, 18, 0.14) 0%, rgba(91, 15, 18, 0.04) 44%, transparent 72%);
 }
 
 .app-shell {
@@ -1028,6 +985,7 @@ img {
 /* 3-Column Editorial Footer (inspired by Aakanksha 2027) */
 .site-footer {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   margin-top: 28px;
   border-top: 1px solid var(--border);
@@ -6424,13 +6382,53 @@ img {
   color: #f2d99d;
 }
 
-/* Reduced Motion Respect */
-@media (prefers-reduced-motion: reduce) {
-  [data-theme="dark"] body::before,
-  [data-theme="dark"] body::after {
-    animation: none !important;
+/* Touch device performance: disable expensive backdrop-filter blur and fixed background attachment, keeping chrome opaque and readable */
+@media (pointer: coarse) {
+  [data-theme="dark"] body {
+    background-attachment: scroll;
   }
 
+  .bottom-dock {
+    background: rgba(255, 253, 246, 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [data-theme="dark"] .bottom-dock {
+    background: rgba(18, 13, 14, 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .events-filters-sticky {
+    background: rgba(251, 244, 220, 0.98);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [data-theme="dark"] .events-filters-sticky {
+    background: rgba(20, 14, 15, 0.98);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [data-theme="dark"] .modal-backdrop {
+    background: rgba(10, 6, 7, 0.8);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 768px) {
+  [data-theme="dark"] .nav-rail {
+    background: #140f10;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
   [data-theme="dark"] *,
   [data-theme="dark"] *::before,
   [data-theme="dark"] *::after {
@@ -6438,7 +6436,7 @@ img {
   }
 }
 
-/* Ensure .app-shell stays transparent in light mode so animated body blobs show through */
+/* Ensure .app-shell stays transparent in light mode so soft body gradients show through */
 .app-shell {
   position: relative;
   z-index: 1;

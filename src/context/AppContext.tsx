@@ -2,11 +2,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { getStrings, type AppStrings } from '../i18n/strings';
 import { showSavedEventReminder, syncSavedEventsToPush } from '../services/pushNotifications';
 import { getEventStartTimestampMs } from '../utils/helpers';
+import { dedupePoll, isTabActiveAndOnline, markPollFresh, serializeForCompare } from '../utils/polling';
 import {
   clearStoredSession,
   fetchAllPublicData,
   fetchApprovedGalleryImages,
   fetchCurrentStaffProfile,
+  fetchPublicNotices,
   getEffectiveDriveUrl,
   getValidAccessToken,
   isSessionExpiredByInactivity,
@@ -585,7 +587,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     checkReminders();
-    const timer = window.setInterval(checkReminders, 30 * 1000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') checkReminders();
+    }, 30 * 1000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') checkReminders();
     };
@@ -631,30 +635,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCacheStats(next);
   }, []);
 
+  const lastSliceHashesRef = useRef<Record<string, string>>({});
+
   const applyPublicBundle = useCallback((bundle: PublicDataBundle) => {
-    setEvents(bundle.events);
-    setVenues(bundle.venues);
-    setNotices(bundle.notices);
-    setContingents(bundle.contingents);
-    setEmergencyContacts(bundle.emergencyContacts);
-    setGallery(bundle.gallery.filter((g) => g.status !== 'pending'));
-    setOfficialContent(bundle.officialContent);
-    setRawDriveUrl(bundle.driveUploadUrl);
-    setYoutubeLiveUrl(bundle.youtubeLiveUrl || '');
-    setDataSource(bundle.source);
-    setFallbackReason(bundle.source === 'supabase' ? '' : 'offline');
+    const hashes = lastSliceHashesRef.current;
+    const setIfChanged = <T,>(key: string, value: T, setter: (v: T) => void) => {
+      const nextHash = serializeForCompare(value);
+      if (nextHash && hashes[key] === nextHash) return;
+      if (nextHash) hashes[key] = nextHash;
+      setter(value);
+    };
+
+    const approvedGallery = bundle.gallery.filter((g) => g.status !== 'pending');
+    setIfChanged('events', bundle.events, setEvents);
+    setIfChanged('venues', bundle.venues, setVenues);
+    setIfChanged('notices', bundle.notices, setNotices);
+    setIfChanged('contingents', bundle.contingents, setContingents);
+    setIfChanged('contacts', bundle.emergencyContacts, setEmergencyContacts);
+    setIfChanged('gallery', approvedGallery, setGallery);
+    setIfChanged('officialContent', bundle.officialContent, setOfficialContent);
+    setIfChanged('driveUrl', bundle.driveUploadUrl, setRawDriveUrl);
+    setIfChanged('youtubeLiveUrl', bundle.youtubeLiveUrl || '', setYoutubeLiveUrl);
+    setDataSource((prev) => (prev === bundle.source ? prev : bundle.source));
+    setFallbackReason((prev) => {
+      const next = bundle.source === 'supabase' ? '' : 'offline';
+      return prev === next ? prev : next;
+    });
   }, []);
 
-  const refreshRemoteData = useCallback(async () => {
+  const refreshRemoteData = useCallback(async (force = false) => {
     if (!isSupabaseConfigured()) {
       setDataSource('bundled');
       setFallbackReason('unconfigured');
       return;
     }
     try {
-      const bundle = await fetchAllPublicData();
+      const bundle = await dedupePoll(
+        'public-bundle',
+        () => fetchAllPublicData(),
+        { minIntervalMs: 10_000, force },
+      );
+      if (!bundle) return;
       applyPublicBundle(bundle);
       if (bundle.source === 'supabase') {
+        markPollFresh('approved-gallery');
+        markPollFresh('public-notices');
         writeDataSnapshot(bundle);
         void refreshCacheStats();
       }
@@ -669,11 +694,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [applyPublicBundle, refreshCacheStats]);
 
-  const refreshGallery = useCallback(async () => {
+  const refreshNotices = useCallback(async (force = false) => {
     if (!isSupabaseConfigured()) return;
     try {
-      const approved = await fetchApprovedGalleryImages();
-      setGallery(approved.filter((g) => g.status !== 'pending'));
+      const rows = await dedupePoll(
+        'public-notices',
+        () => fetchPublicNotices(),
+        { minIntervalMs: 10_000, force },
+      );
+      if (!rows) return;
+      const nextHash = serializeForCompare(rows);
+      if (nextHash && lastSliceHashesRef.current.notices === nextHash) return;
+      if (nextHash) lastSliceHashesRef.current.notices = nextHash;
+      setNotices(rows);
+    } catch {
+      // Keep last known notices on transient errors
+    }
+  }, []);
+
+  const refreshGallery = useCallback(async (force = false) => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const approved = await dedupePoll(
+        'approved-gallery',
+        () => fetchApprovedGalleryImages(),
+        { minIntervalMs: 15_000, force },
+      );
+      if (!approved) return;
+      const clean = approved.filter((g) => g.status !== 'pending');
+      const nextHash = serializeForCompare(clean);
+      if (nextHash && lastSliceHashesRef.current.gallery === nextHash) return;
+      if (nextHash) lastSliceHashesRef.current.gallery = nextHash;
+      setGallery(clean);
     } catch {
       // Keep last known approved photos on transient network errors
     }
@@ -687,30 +739,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         applyPublicBundle(cached.data);
       }
     }
-    void refreshRemoteData();
+    void refreshRemoteData(true);
     void refreshCacheStats();
   }, [applyPublicBundle, refreshRemoteData, refreshCacheStats]);
 
-  // Auto-refresh live festival data every 30 seconds while tab is visible and online
+  // Poll general public bundle every 90s and lightweight notices every 30s while visible and online
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
-    const AUTO_REFRESH_MS = 30_000;
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+    const GENERAL_REFRESH_MS = 90_000;
+    const NOTICES_REFRESH_MS = 30_000;
+
+    const generalInterval = window.setInterval(() => {
+      if (isTabActiveAndOnline()) {
         void refreshRemoteData();
       }
-    }, AUTO_REFRESH_MS);
+    }, GENERAL_REFRESH_MS);
+
+    const noticesInterval = window.setInterval(() => {
+      if (isTabActiveAndOnline()) {
+        void refreshNotices();
+      }
+    }, NOTICES_REFRESH_MS);
+
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+      if (isTabActiveAndOnline()) {
+        void refreshNotices();
         void refreshRemoteData();
       }
     };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisible);
+
+    const onOnline = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshRemoteData(true);
+      }
     };
-  }, [refreshRemoteData]);
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.clearInterval(generalInterval);
+      window.clearInterval(noticesInterval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [refreshRemoteData, refreshNotices]);
 
   const applyConsent = useCallback(
     async (next: StorageConsent) => {

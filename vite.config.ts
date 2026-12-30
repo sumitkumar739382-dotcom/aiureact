@@ -4,6 +4,19 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+function syncStylesheet(targetPath: string): void {
+  const srcCss = path.resolve(__dirname, 'src/styles/style.css');
+  if (!fs.existsSync(srcCss)) {
+    return;
+  }
+  const next = fs.readFileSync(srcCss);
+  const same = fs.existsSync(targetPath) && Buffer.compare(fs.readFileSync(targetPath), next) === 0;
+  if (!same) {
+    fs.mkdirSync(path.dirname(targetPath), {recursive: true});
+    fs.writeFileSync(targetPath, next);
+  }
+}
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -25,6 +38,24 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      // Keeps /css/style.css generated from src/styles/style.css (single source
+      // of truth) for standalone static pages (privacy.html, offline.html,
+      // 404.html) and the service worker precache in public/sw.js.
+      {
+        name: 'sync-public-stylesheet',
+        buildStart(): void {
+          syncStylesheet(path.resolve(__dirname, 'public/css/style.css'));
+        },
+        configureServer(): void {
+          syncStylesheet(path.resolve(__dirname, 'public/css/style.css'));
+        },
+        closeBundle(error?: Error): void {
+          if (error || !fs.existsSync(path.resolve(__dirname, 'dist'))) {
+            return;
+          }
+          syncStylesheet(path.resolve(__dirname, 'dist/css/style.css'));
         },
       },
     ],

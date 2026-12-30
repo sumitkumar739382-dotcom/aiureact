@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkCheck,
   Building2,
@@ -34,6 +34,7 @@ import {
 } from '../utils/helpers';
 import { CategoryIcon, InstallCard, LightboxModal, ResilientImg } from '../components/ui';
 import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
+import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
 const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
@@ -71,10 +72,20 @@ export function HomePage() {
     caption?: string;
   } | null>(null);
 
-  const loadLiveNow = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
+  const lastLiveHashRef = useRef('');
+
+  const loadLiveNow = useCallback(async (force = false) => {
+    if (!isSupabaseConfigured() || !isTabActiveAndOnline()) return;
     try {
-      const rows = await fetchLivePerformances();
+      const rows = await dedupePoll(
+        'live-performances',
+        () => fetchLivePerformances(),
+        { minIntervalMs: 8_000, force },
+      );
+      if (!rows) return;
+      const nextHash = serializeForCompare(rows);
+      if (nextHash && lastLiveHashRef.current === nextHash) return;
+      if (nextHash) lastLiveHashRef.current = nextHash;
       setLivePerformances(rows);
     } catch {
       // Keep last known live items on transient failures
@@ -82,21 +93,28 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
-    loadLiveNow();
+    void loadLiveNow();
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        loadLiveNow();
+      if (isTabActiveAndOnline()) {
+        void loadLiveNow();
       }
-    }, 20_000);
+    }, 25_000);
     const onVisibility = () => {
+      if (isTabActiveAndOnline()) {
+        void loadLiveNow();
+      }
+    };
+    const onOnline = () => {
       if (document.visibilityState === 'visible') {
-        loadLiveNow();
+        void loadLiveNow(true);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
     };
   }, [loadLiveNow]);
 

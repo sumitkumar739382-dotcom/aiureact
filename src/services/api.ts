@@ -455,6 +455,16 @@ export async function fetchApprovedGalleryImages(): Promise<GalleryItem[]> {
     .filter((item) => item.status === 'approved');
 }
 
+export async function fetchPublicNotices(): Promise<Notice[]> {
+  if (!isSupabaseConfigured()) {
+    return loadBundledData().notices;
+  }
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/notices?select=*&order=pinned.desc,created_at.desc',
+  );
+  return (rows || []).map(mapNoticeRow);
+}
+
 function mapContingentRow(row: Record<string, unknown>): Contingent {
   return {
     id: String(row.id || ''),

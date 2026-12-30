@@ -25,11 +25,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.hasError) {
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine;
       return (
         <section className="fest-card fest-card-pad empty-state stack-md" role="alert">
-          <h1 className="m-0 font-display">Something went wrong</h1>
+          <h1 className="m-0 font-display">{offline ? 'Page unavailable offline' : 'Something went wrong'}</h1>
           <p className="muted-text m-0">
-            This page ran into an unexpected problem. Reload the app to try again.
+            {offline
+              ? 'This page has not been saved for offline use yet. Reconnect and reload to open it.'
+              : 'This page ran into an unexpected problem. Reload the app to try again.'}
           </p>
           <div className="row-wrap">
             <button type="button" className="btn btn-primary" onClick={this.handleReload}>

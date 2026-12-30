@@ -15,6 +15,7 @@ import {
   sortEvents,
 } from '../utils/helpers';
 import { CategoryBadge, CategoryIcon, InfoLine, PageBanner, SectionHeader, ShareButton } from '../components/ui';
+import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
 const SHORT_DAY_LABELS_EN: Record<number, string> = {
   1: '6 Jan',
@@ -72,10 +73,20 @@ export function EventsPage() {
     };
   }, [drawerOpen]);
 
-  const loadLiveEvents = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
+  const lastLiveHashRef = useRef('');
+
+  const loadLiveEvents = useCallback(async (force = false) => {
+    if (!isSupabaseConfigured() || !isTabActiveAndOnline()) return;
     try {
-      const rows = await fetchLivePerformances();
+      const rows = await dedupePoll(
+        'live-performances',
+        () => fetchLivePerformances(),
+        { minIntervalMs: 8_000, force },
+      );
+      if (!rows) return;
+      const nextHash = serializeForCompare(rows);
+      if (nextHash && lastLiveHashRef.current === nextHash) return;
+      if (nextHash) lastLiveHashRef.current = nextHash;
       setLivePerformances(rows);
     } catch {
       // Keep last known live events on transient failures
@@ -83,21 +94,28 @@ export function EventsPage() {
   }, []);
 
   useEffect(() => {
-    loadLiveEvents();
+    void loadLiveEvents();
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        loadLiveEvents();
+      if (isTabActiveAndOnline()) {
+        void loadLiveEvents();
       }
-    }, 20_000);
+    }, 25_000);
     const onVisibility = () => {
+      if (isTabActiveAndOnline()) {
+        void loadLiveEvents();
+      }
+    };
+    const onOnline = () => {
       if (document.visibilityState === 'visible') {
-        loadLiveEvents();
+        void loadLiveEvents(true);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
     };
   }, [loadLiveEvents]);
 
@@ -722,10 +740,20 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
   const ev = events.find((e) => e.id === eventId);
   const [performances, setPerformances] = useState<PerformanceItem[]>([]);
 
-  const loadPerformances = useCallback(async () => {
-    if (!isSupabaseConfigured() || !eventId) return;
+  const lastPerfHashRef = useRef('');
+
+  const loadPerformances = useCallback(async (force = false) => {
+    if (!isSupabaseConfigured() || !eventId || !isTabActiveAndOnline()) return;
     try {
-      const rows = await fetchPerformancesByEvent(eventId);
+      const rows = await dedupePoll(
+        `event-perf:${eventId}`,
+        () => fetchPerformancesByEvent(eventId),
+        { minIntervalMs: 8_000, force },
+      );
+      if (!rows) return;
+      const nextHash = serializeForCompare(rows);
+      if (nextHash && lastPerfHashRef.current === nextHash) return;
+      if (nextHash) lastPerfHashRef.current = nextHash;
       setPerformances(rows);
     } catch {
       // Keep last known lineup on transient network failures
@@ -733,22 +761,30 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
   }, [eventId]);
 
   useEffect(() => {
+    lastPerfHashRef.current = '';
     setPerformances([]);
-    loadPerformances();
+    void loadPerformances(true);
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        loadPerformances();
+      if (isTabActiveAndOnline()) {
+        void loadPerformances();
       }
-    }, 20_000);
+    }, 25_000);
     const onVisibility = () => {
+      if (isTabActiveAndOnline()) {
+        void loadPerformances();
+      }
+    };
+    const onOnline = () => {
       if (document.visibilityState === 'visible') {
-        loadPerformances();
+        void loadPerformances(true);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
     };
   }, [loadPerformances]);
 
