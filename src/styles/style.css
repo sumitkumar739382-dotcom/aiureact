@@ -1059,7 +1059,7 @@ img {
   background-position: bottom center;
   background-size: 100% auto;
   mix-blend-mode: multiply;
-  opacity: 0.22;
+  opacity: 0.42;
 }
 
 .footer-container {
@@ -6408,7 +6408,7 @@ img {
 [data-theme="dark"] .site-footer::after {
   mix-blend-mode: screen;
   filter: invert(1) sepia(0.55) saturate(1.1) brightness(0.95);
-  opacity: 0.18;
+  opacity: 0.34;
 }
 
 [data-theme="dark"] .text-link,
