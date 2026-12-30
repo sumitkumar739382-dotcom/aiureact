@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookmarkCheck,
   Building2,
@@ -18,28 +18,22 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatDay } from '../i18n/strings';
 import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
 import { PARTICIPATING_UNIVERSITIES } from '../data/universities';
 import { fetchLivePerformances, isSupabaseConfigured } from '../services/api';
 import type { PerformanceItem } from '../types';
 import {
-  categorySlug,
-  formatEventDate,
-  getEventStartTimestampMs,
   RoleGuard,
   safeMailtoHref,
   safeTelHref,
-  startTimeToMinutes,
   youtubeLiveEmbedUrl,
   youtubeWatchUrl,
 } from '../utils/helpers';
-import { CategoryIcon, InstallCard, ResilientImg } from '../components/ui';
+import { InstallCard, ResilientImg } from '../components/ui';
 import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
-const FEST_START_MS = new Date('2027-01-06T00:00:00+05:30').getTime();
 
 export function HomePage() {
   const {
@@ -115,53 +109,6 @@ export function HomePage() {
 
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
-  const liveEventIds = new Set(livePerformances.map((p) => p.eventId));
-  const nowMinuteKey = Math.floor(Date.now() / 60_000);
-
-  const upNextEvents = useMemo(() => {
-    const expanded = events.flatMap((ev) => {
-      const slots = [
-        {
-          day: ev.day,
-          startTime: ev.startTime,
-          venueId: ev.venueId,
-          label: ev.additionalSlots?.length ? 'First 9 plays' : '',
-        },
-        ...(ev.additionalSlots || []).map((slot) => ({
-          day: slot.day,
-          startTime: slot.startTime || ev.startTime,
-          venueId: slot.venueId || ev.venueId,
-          label: slot.label || '',
-        })),
-      ];
-      return slots.map((slot) => ({
-        ...ev,
-        slotKey: `${ev.id}-${slot.day}-${slot.startTime}`,
-        day: slot.day,
-        startTime: slot.startTime,
-        venueId: slot.venueId,
-        slotLabel: slot.label,
-        startMs: getEventStartTimestampMs({ day: slot.day, startTime: slot.startTime }),
-      }));
-    });
-
-    const nowMs = nowMinuteKey * 60_000;
-    if (nowMs < FEST_START_MS) {
-      return expanded
-        .filter((ev) => ev.day === 1)
-        .sort(
-          (a, b) =>
-            startTimeToMinutes(a.startTime) - startTimeToMinutes(b.startTime) ||
-            a.title.localeCompare(b.title),
-        )
-        .slice(0, 3);
-    }
-
-    return expanded
-      .filter((ev) => ev.startMs != null && ev.startMs > nowMs)
-      .sort((a, b) => (a.startMs || 0) - (b.startMs || 0) || a.title.localeCompare(b.title))
-      .slice(0, 3);
-  }, [events, nowMinuteKey]);
 
   // Explore grid: 4x3 on desktop (Events spans 2 cols), Events full width + 2 cols on mobile
   const exploreItems = [
@@ -347,82 +294,6 @@ export function HomePage() {
                   <div className="perf-live-venue">
                     <MapPin size={14} aria-hidden="true" />
                     <span>{venueName}</span>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {/* 0c. Up next — swipeable row of the next 3 events (first 3 of Day 1 before the festival) */}
-      {upNextEvents.length > 0 ? (
-        <section className="home-section stack-sm" aria-label={isHi ? 'अगला कार्यक्रम' : 'Up next'}>
-          <div className="section-header">
-            <h2 className="section-title">{isHi ? 'अगला कार्यक्रम' : 'Up next'}</h2>
-            <div className="row-wrap">
-              {staff && RoleGuard.canManageLiveStatus(staff.role, staff.disabled) ? (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => openAdminPanel({ tab: 'live_status' })}
-                >
-                  {isHi ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
-                </button>
-              ) : null}
-              <a
-                href="/events"
-                className="text-link text-sm"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/events');
-                }}
-              >
-                {s.nav_events}
-              </a>
-            </div>
-          </div>
-          <div className="up-next-row">
-            {upNextEvents.map((ev) => {
-              const catSlug = categorySlug(ev.category) || 'miscellaneous';
-              const primaryTitle = isHi && ev.hindiName ? ev.hindiName : ev.title;
-              const venueName = venueMap.get(ev.venueId)?.name || s.to_be_announced;
-              const dayText = formatDay(prefs.lang, ev.day);
-              const dateLabel = formatEventDate(ev.day, prefs.lang);
-              const href = `/events/${encodeURIComponent(ev.id)}`;
-              const isLiveNow = liveEventIds.has(ev.id);
-              return (
-                <a
-                  key={ev.slotKey}
-                  href={href}
-                  className={`up-next-card cat-tone-${catSlug}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(href);
-                  }}
-                >
-                  <div className="up-next-top">
-                    <span className="up-next-time">
-                      {ev.startTime || 'TBA'}
-                    </span>
-                    {isLiveNow ? (
-                      <span className="event-live-badge">
-                        <span className="event-live-dot" aria-hidden="true" />
-                        {isHi ? 'अभी लाइव' : 'Live now'}
-                      </span>
-                    ) : (
-                      <span className="up-next-cat">
-                        <CategoryIcon category={ev.category} size={13} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="up-next-title">{primaryTitle}</div>
-                  <div className="up-next-meta">
-                    <span>{[dayText, dateLabel].filter(Boolean).join(' · ')}</span>
-                    <span className="event-meta-venue">
-                      <MapPin size={13} aria-hidden="true" />
-                      {venueName}
-                    </span>
                   </div>
                 </a>
               );
