@@ -1,5 +1,5 @@
 /* Service Worker for Kashi Yuva Mahotsav 2027 — Consent-aware Offline-first PWA */
-const SHELL_CACHE = 'kym-2027-v39';
+const SHELL_CACHE = 'kym-2027-v43';
 const DATA_CACHE = 'kym-2027-data-v4';
 const IMG_CACHE = 'kym-2027-img-v4';
 const MAX_IMG_ENTRIES = 100;
@@ -37,15 +37,7 @@ const PRECACHE_URLS = [
   '/images/venues/venue_faculty_of_law.jpg',
   '/images/venues/venue_visual_arts.jpg',
   '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
-  '/fonts/noto-sans-devanagari-devanagari-400.woff2',
-  '/fonts/noto-sans-devanagari-devanagari-600.woff2',
-  '/fonts/noto-sans-devanagari-devanagari-700.woff2',
-  '/fonts/noto-sans-devanagari-latin-400.woff2',
-  '/fonts/noto-sans-devanagari-latin-600.woff2',
-  '/fonts/noto-sans-devanagari-latin-700.woff2',
   '/fonts/playfair-display-latin-600.woff2',
   '/fonts/playfair-display-latin-700.woff2',
   '/fonts/plus-jakarta-sans-latin-400.woff2',
@@ -59,6 +51,7 @@ const PUBLIC_SUPABASE_TABLES = [
   '/rest/v1/events',
   '/rest/v1/event_slots',
   '/rest/v1/notices',
+  '/rest/v1/daily_bites',
   '/rest/v1/contingents',
   '/rest/v1/festival_contacts',
   '/rest/v1/highlights',
@@ -68,6 +61,16 @@ const PUBLIC_SUPABASE_TABLES = [
 
 function isAdminAssetPath(pathname) {
   return /(?:^|\/)AdminPage-[^/]+\.(?:m?js|css)$/i.test(pathname);
+}
+
+function isHashedAssetPath(pathname) {
+  return /^\/assets\/.+-[A-Za-z0-9_-]{6,}\.(?:m?js|css|woff2?|png|jpe?g|webp|svg|gif)$/i.test(
+    pathname,
+  );
+}
+
+function isCopyableOnUpgrade(pathname) {
+  return isHashedAssetPath(pathname) || pathname.startsWith('/fonts/');
 }
 
 function getAllPrecacheUrls() {
@@ -139,10 +142,27 @@ async function writeCacheEnabledFlag(enabled) {
   }
 }
 
+async function openPreviousShellCaches() {
+  try {
+    const names = await caches.keys();
+    const prevNames = names.filter(
+      (n) =>
+        n !== SHELL_CACHE &&
+        n.startsWith('kym-2027-') &&
+        n !== DATA_CACHE &&
+        n !== IMG_CACHE,
+    );
+    return Promise.all(prevNames.map((n) => caches.open(n)));
+  } catch {
+    return [];
+  }
+}
+
 async function precacheAppAssets() {
   if (cacheEnabled === false) return;
   const cache = await caches.open(SHELL_CACHE);
   await writeCacheEnabledFlag(true);
+  const prevCaches = await openPreviousShellCaches();
   const urls = getAllPrecacheUrls();
   await Promise.allSettled(
     urls.map(async (rawUrl) => {
@@ -151,6 +171,16 @@ async function precacheAppAssets() {
       if (isAdminAssetPath(parsed.pathname)) return;
       const existing = await cache.match(rawUrl);
       if (existing) return;
+      if (isCopyableOnUpgrade(parsed.pathname)) {
+        for (const prevCache of prevCaches) {
+          const prevHit = await prevCache.match(rawUrl);
+          if (prevHit && isCacheableStaticResponse(parsed, prevHit)) {
+            if (cacheEnabled === false) return;
+            await cache.put(rawUrl, prevHit);
+            return;
+          }
+        }
+      }
       const res = await fetch(rawUrl);
       if (cacheEnabled === false) return;
       if (isCacheableStaticResponse(parsed, res)) {
@@ -164,6 +194,15 @@ function isNeverCache(req, url) {
   if (req.method !== 'GET') return true;
   if (isAdminAssetPath(url.pathname)) return true;
   if (url.pathname === CACHE_FLAG_URL) return true;
+  if (
+    url.pathname.startsWith('/@vite/') ||
+    url.pathname.startsWith('/@fs/') ||
+    url.pathname.startsWith('/@id/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
+    return true;
+  }
   if (url.pathname.includes('/auth/')) return true;
   if (url.pathname.includes('/rpc/')) return true;
   if (url.pathname.includes('/rest/v1/staff')) return true;
@@ -360,7 +399,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets (CSS, JS, JSON, hashed Vite bundles): stale-while-revalidate
+  // Same-origin hashed Vite bundles (/assets/*): cache-first, no background refetch
+  if (url.origin === self.location.origin && isHashedAssetPath(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        const enabled = await isCacheEnabledNow();
+        if (!enabled) return fetch(req);
+        const cache = await caches.open(SHELL_CACHE);
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const res = await fetch(req);
+          if (isCacheableStaticResponse(url, res)) {
+            cache.put(req, res.clone());
+          }
+          return res;
+        } catch {
+          return Response.error();
+        }
+      })(),
+    );
+    return;
+  }
+
+  // Same-origin static assets (CSS, JS, JSON): stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
       (async () => {

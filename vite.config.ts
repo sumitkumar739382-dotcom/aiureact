@@ -183,6 +183,20 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor',
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]|[\\/]src[\\/]data[\\/]universities\.ts$|[\\/]src[\\/]utils[\\/]gallery\.ts$/,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
@@ -190,6 +204,7 @@ export default defineConfig(() => {
       },
     },
     server: {
+      allowedHosts: ['.run.app'],
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

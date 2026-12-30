@@ -14,8 +14,7 @@ const MAX_SPIRIT_PHOTOS = 18;
 const MIN_MARQUEE_ITEMS = 3;
 
 export function FestivalSpiritCarousel() {
-  const { s, gallery, events, prefs, navigate, refreshGallery } = useApp();
-  const isHi = prefs.lang === 'hi';
+  const { s, gallery, events, navigate, refreshGallery } = useApp();
 
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [galleryError, setGalleryError] = useState(false);
@@ -89,13 +88,13 @@ export function FestivalSpiritCarousel() {
     [gallery],
   );
 
-  const featuredLabel = isHi ? 'प्रमुख' : 'Featured';
+  const featuredLabel = 'Featured';
 
   const lightboxItems = useMemo<LightboxItem[]>(
     () =>
       spiritPhotos.map((item) => {
         const fullSrc = resolveGalleryImage(item.imageKey);
-        const dayLabel = formatDay(prefs.lang, item.day);
+        const dayLabel = formatDay('en', item.day);
         const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
         const baseBadge = eventName ? `${dayLabel} · ${eventName}` : dayLabel;
         return {
@@ -105,7 +104,7 @@ export function FestivalSpiritCarousel() {
           caption: item.caption || item.title,
         };
       }),
-    [spiritPhotos, eventMap, prefs.lang, featuredLabel],
+    [spiritPhotos, eventMap, featuredLabel],
   );
 
   // Authentic BHU campus & venue highlights shown only when no gallery photos have been uploaded yet
@@ -114,42 +113,36 @@ export function FestivalSpiritCarousel() {
       {
         href: '/events',
         src: '/images/venues/venue_onkar_nath.jpg',
-        alt: isHi ? 'पंडित ओंकार नाथ ठाकुर सभागार, बीएचयू' : 'Pt. Onkar Nath Thakur Auditorium, BHU',
+        alt: 'Pt. Onkar Nath Thakur Auditorium, BHU',
         title: s.fest_showcase_music_title,
         sub: s.fest_showcase_music_sub,
       },
       {
         href: '/events',
         src: '/images/venues/venue_visual_arts.jpg',
-        alt: isHi ? 'दृश्य कला संकाय, बीएचयू' : 'Faculty of Visual Arts, BHU',
+        alt: 'Faculty of Visual Arts, BHU',
         title: s.fest_showcase_arts_title,
         sub: s.fest_showcase_arts_sub,
       },
       {
         href: '/venues',
         src: '/images/venues/venue_swatantrata_bhawan.jpg',
-        alt: isHi ? 'स्वतंत्रता भवन, बीएचयू' : 'Swatantrata Bhawan, BHU',
+        alt: 'Swatantrata Bhawan, BHU',
         title: s.fest_showcase_campus_title,
         sub: s.fest_showcase_campus_sub,
       },
     ],
-    [isHi, s.fest_showcase_arts_sub, s.fest_showcase_arts_title, s.fest_showcase_campus_sub, s.fest_showcase_campus_title, s.fest_showcase_music_sub, s.fest_showcase_music_title],
+    [s.fest_showcase_arts_sub, s.fest_showcase_arts_title, s.fest_showcase_campus_sub, s.fest_showcase_campus_title, s.fest_showcase_music_sub, s.fest_showcase_music_title],
   );
 
   const canAutoScroll = spiritPhotos.length >= MIN_MARQUEE_ITEMS;
   const isInitialLoading = galleryLoading && spiritPhotos.length === 0;
-  const pauseLabel = isPaused
-    ? isHi
-      ? 'स्क्रॉल चलाएं'
-      : 'Play gallery scroll'
-    : isHi
-      ? 'स्क्रॉल रोकें'
-      : 'Pause gallery scroll';
+  const pauseLabel = isPaused ? 'Play gallery scroll' : 'Pause gallery scroll';
 
   const renderPhotoCard = (item: GalleryItem, idx: number, isClone: boolean) => {
     const fullSrc = resolveGalleryImage(item.imageKey);
     const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
-    const dayLabel = formatDay(prefs.lang, item.day);
+    const dayLabel = formatDay('en', item.day);
     const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
     const displayCaption = item.caption || item.title;
 
@@ -199,9 +192,7 @@ export function FestivalSpiritCarousel() {
           <h2 className="section-title">{s.fest_showcase_heading}</h2>
           {spiritPhotos.length > 0 ? (
             <p className="m-0 text-xs muted-text">
-              {isHi
-                ? 'उत्सव गैलरी से ताज़ा झलकियाँ — पूर्ण दृश्य के लिए किसी भी फ़ोटो पर टैप करें।'
-                : 'Live moments from the Festival Gallery — tap any photograph to view fullscreen.'}
+              Live moments from the Festival Gallery — tap any photograph to view fullscreen.
             </p>
           ) : null}
         </div>
@@ -216,9 +207,7 @@ export function FestivalSpiritCarousel() {
               title={pauseLabel}
             >
               {isPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-              <span className="spirit-toggle-text">
-                {isPaused ? (isHi ? 'चलाएं' : 'Play') : isHi ? 'रोकें' : 'Pause'}
-              </span>
+              <span className="spirit-toggle-text">{isPaused ? 'Play' : 'Pause'}</span>
             </button>
           ) : null}
           <a
@@ -296,9 +285,7 @@ export function FestivalSpiritCarousel() {
           </div>
           {galleryError ? (
             <p className="m-0 text-xs muted-text">
-              {isHi
-                ? 'गैलरी की नई फ़ोटो अभी लोड नहीं हो सकीं। कृपया बाद में पुनः प्रयास करें।'
-                : 'Latest gallery photos could not be loaded right now. Showing BHU campus highlights.'}
+              Latest gallery photos could not be loaded right now. Showing BHU campus highlights.
             </p>
           ) : null}
         </div>

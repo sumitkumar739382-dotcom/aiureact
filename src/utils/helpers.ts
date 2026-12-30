@@ -22,11 +22,6 @@ const MONTHS_EN = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-const MONTHS_HI = [
-  'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
-  'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर',
-];
-
 export function safeHttpsUrl(url: string | null | undefined): string {
   const clean = String(url || '').trim();
   if (!clean) return '';
@@ -88,7 +83,7 @@ export function categorySlug(category: string | null | undefined): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function formatEventDate(dayOrDate: number | string | null | undefined, lang: 'en' | 'hi' = 'en'): string {
+export function formatEventDate(dayOrDate: number | string | null | undefined, _lang: 'en' | 'hi' = 'en'): string {
   const raw =
     typeof dayOrDate === 'number'
       ? DAY_DATES[dayOrDate]
@@ -102,8 +97,7 @@ export function formatEventDate(dayOrDate: number | string | null | undefined, l
   const monthIdx = Number(m[2]) - 1;
   const year = Number(m[3]);
   if (monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31) return '';
-  const months = lang === 'hi' ? MONTHS_HI : MONTHS_EN;
-  return `${day} ${months[monthIdx]} ${year}`;
+  return `${day} ${MONTHS_EN[monthIdx]} ${year}`;
 }
 
 export function startTimeToMinutes(time: string | null | undefined): number {
@@ -248,6 +242,9 @@ export const RoleGuard = {
   canManageNotices(role: string, disabled: boolean): boolean {
     return !disabled && role === 'super_admin';
   },
+  canManageDailyBites(role: string, disabled: boolean): boolean {
+    return !disabled && (role === 'super_admin' || role === 'organiser');
+  },
   canViewLostFound(role: string, disabled: boolean): boolean {
     return !disabled && STAFF_ROLES.includes(role as StaffRole);
   },
@@ -279,9 +276,9 @@ export const RoleGuard = {
   allowedAdminTabs(role: string, disabled: boolean): string[] {
     if (disabled || !STAFF_ROLES.includes(role as StaffRole)) return [];
     if (role === 'super_admin') {
-      return ['live_status', 'notices', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
+      return ['live_status', 'notices', 'daily_bites', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
     }
-    if (role === 'organiser') return ['notices', 'lost_found', 'queries'];
+    if (role === 'organiser') return ['notices', 'daily_bites', 'lost_found', 'queries'];
     if (role === 'tech_volunteer') return ['live_status', 'gallery', 'lost_found', 'queries'];
     if (role === 'volunteer') return ['lost_found', 'queries'];
     return [];

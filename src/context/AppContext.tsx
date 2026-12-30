@@ -34,6 +34,7 @@ import {
 } from '../services/storageConsent';
 import type {
   Contingent,
+  DailyBite,
   EmergencyContact,
   FestivalEvent,
   GalleryItem,
@@ -207,6 +208,7 @@ export interface AppContextValue {
   events: FestivalEvent[];
   venues: Venue[];
   notices: Notice[];
+  dailyBites: DailyBite[];
   contingents: Contingent[];
   emergencyContacts: EmergencyContact[];
   gallery: GalleryItem[];
@@ -273,6 +275,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<FestivalEvent[]>(initialBundled.events);
   const [venues, setVenues] = useState<Venue[]>(initialBundled.venues);
   const [notices, setNotices] = useState<Notice[]>(initialBundled.notices);
+  const [dailyBites, setDailyBites] = useState<DailyBite[]>(initialBundled.dailyBites || []);
   const [contingents, setContingents] = useState<Contingent[]>(initialBundled.contingents);
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(
     initialBundled.emergencyContacts,
@@ -317,6 +320,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [pushPromptNonce, setPushPromptNonce] = useState(0);
   const swWaitingRef = useRef<ServiceWorker | null>(null);
+  const swReloadTriggeredRef = useRef(false);
   const staffTapCountRef = useRef(0);
   const staffTapTimerRef = useRef<number | null>(null);
 
@@ -499,37 +503,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     let onControllerChange: (() => void) | null = null;
     if ('serviceWorker' in navigator) {
-      const cacheAllowed = consent?.offlineCache === true;
-      onControllerChange = () => {
-        notifyServiceWorkerCacheMode(cacheAllowed);
-      };
-      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => {
+      if (import.meta.env.DEV) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+          .catch(() => {});
+        if ('caches' in window) {
+          window.caches
+            .keys()
+            .then((names) =>
+              Promise.all(
+                names.filter((n) => n.startsWith('kym-2027-')).map((n) => window.caches.delete(n)),
+              ),
+            )
+            .catch(() => {});
+        }
+      } else {
+        const cacheAllowed = consent?.offlineCache === true;
+        onControllerChange = () => {
           notifyServiceWorkerCacheMode(cacheAllowed);
-          reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-          reg.waiting?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-          reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-          if (reg.waiting) {
-            swWaitingRef.current = reg.waiting;
-            setSwUpdateReady(true);
-          }
-          reg.addEventListener('updatefound', () => {
-            const installing = reg.installing;
-            if (!installing) return;
-            installing.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-            installing.addEventListener('statechange', () => {
-              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                swWaitingRef.current = installing;
-                setSwUpdateReady(true);
-              }
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then((reg) => {
+            notifyServiceWorkerCacheMode(cacheAllowed);
+            reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+            reg.waiting?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+            reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+            if (reg.waiting) {
+              swWaitingRef.current = reg.waiting;
+              setSwUpdateReady(true);
+            }
+            reg.addEventListener('updatefound', () => {
+              const installing = reg.installing;
+              if (!installing) return;
+              installing.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                  swWaitingRef.current = installing;
+                  setSwUpdateReady(true);
+                }
+              });
             });
+          })
+          .catch(() => {
+            // ignore SW registration failures in unsupported contexts
           });
-        })
-        .catch(() => {
-          // ignore SW registration failures in unsupported contexts
-        });
+      }
     }
 
     return () => {
@@ -540,6 +561,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     };
   }, [consent?.offlineCache]);
+
+  // Auto-apply waiting SW update outside form routes so half-filled forms aren't wiped
+  useEffect(() => {
+    if (!swUpdateReady) return;
+    // Don't wipe a half-filled form; update after the visitor leaves these pages
+    if (/^\/(admin|staff-login|help|lost-found)(?:\/|$)/.test(route.path)) return;
+    if (!('serviceWorker' in navigator)) return;
+    const waiting = swWaitingRef.current;
+    if (!waiting || swReloadTriggeredRef.current) return;
+    swReloadTriggeredRef.current = true;
+
+    navigator.serviceWorker.addEventListener(
+      'controllerchange',
+      () => window.location.reload(),
+      { once: true },
+    );
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+  }, [swUpdateReady, route.path]);
 
   useEffect(() => {
     if (!events.length || !prefs.savedEventIds.length) return;
@@ -661,6 +700,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIfChanged('events', bundle.events, setEvents);
     setIfChanged('venues', bundle.venues, setVenues);
     setIfChanged('notices', bundle.notices, setNotices);
+    setIfChanged('dailyBites', bundle.dailyBites || [], setDailyBites);
     setIfChanged('contingents', bundle.contingents, setContingents);
     setIfChanged('contacts', bundle.emergencyContacts, setEmergencyContacts);
     setIfChanged('gallery', approvedGallery, setGallery);
@@ -834,13 +874,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferences: true,
       updatedAt: new Date().toISOString(),
     });
-    showToast(
-      prefs.lang === 'hi'
-        ? 'ऑफ़लाइन कैशिंग और स्थानीय प्राथमिकताएँ सक्षम की गईं।'
-        : 'Offline caching and local preferences enabled.',
-      'success',
-    );
-  }, [applyConsent, showToast, prefs.lang]);
+    showToast('Offline caching and local preferences enabled.', 'success');
+  }, [applyConsent, showToast]);
 
   const acceptEssentialConsent = useCallback(async () => {
     await applyConsent({
@@ -851,13 +886,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferences: false,
       updatedAt: new Date().toISOString(),
     });
-    showToast(
-      prefs.lang === 'hi'
-        ? 'केवल आवश्यक स्टोरेज सक्रिय रखा गया है।'
-        : 'Only essential storage is active. Optional caches cleared.',
-      'info',
-    );
-  }, [applyConsent, showToast, prefs.lang]);
+    showToast('Only essential storage is active. Optional caches cleared.', 'info');
+  }, [applyConsent, showToast]);
 
   const saveCustomConsent = useCallback(
     async (opts: { offlineCache: boolean; preferences: boolean }) => {
@@ -875,22 +905,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         preferences: opts.preferences,
         updatedAt: new Date().toISOString(),
       });
-      showToast(
-        prefs.lang === 'hi' ? 'स्टोरेज प्राथमिकताएँ सहेजी गईं।' : 'Storage preferences saved.',
-        'success',
-      );
+      showToast('Storage preferences saved.', 'success');
     },
-    [applyConsent, showToast, prefs.lang],
+    [applyConsent, showToast],
   );
 
   const clearOptionalCaches = useCallback(async () => {
     await clearAllOptionalCaches();
     await refreshCacheStats();
-    showToast(
-      prefs.lang === 'hi' ? 'कैश किया गया डेटा साफ़ हो गया।' : 'Cached data cleared.',
-      'success',
-    );
-  }, [refreshCacheStats, showToast, prefs.lang]);
+    showToast('Cached data cleared.', 'success');
+  }, [refreshCacheStats, showToast]);
 
   // Restore staff session (auto-refreshing expired JWT if refresh token exists) & enforce 12-hour inactivity auto-logout
   useEffect(() => {
@@ -1037,6 +1061,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events,
       venues,
       notices,
+      dailyBites,
       contingents,
       emergencyContacts,
       gallery,
@@ -1093,6 +1118,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events,
       venues,
       notices,
+      dailyBites,
       contingents,
       emergencyContacts,
       gallery,

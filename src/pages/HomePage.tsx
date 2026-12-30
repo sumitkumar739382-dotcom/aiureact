@@ -31,6 +31,7 @@ import {
 } from '../utils/helpers';
 import { InstallCard, ResilientImg } from '../components/ui';
 import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
+import { DailyBitesSection } from '../components/DailyBitesSection';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
 const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
@@ -202,13 +203,11 @@ export function HomePage() {
     },
   ];
 
-  const isHi = prefs.lang === 'hi';
-
   return (
     <div className="home-layout">
       <h1 className="sr-only">{s.welcome_title}</h1>
 
-      {/* 0. YouTube Live Stream Banner — automatically appears when set by Super Admin */}
+      {/* 0. YouTube Live Stream Banner (replaces Daily Bites when active), otherwise Daily Bites */}
       {liveEmbedUrl ? (
         <section className="home-live-banner" aria-label={s.live_stream_title}>
           <div className="home-live-header">
@@ -243,7 +242,9 @@ export function HomePage() {
           </div>
           <p className="home-live-hint">{s.live_stream_hint}</p>
         </section>
-      ) : null}
+      ) : (
+        <DailyBitesSection />
+      )}
 
       {/* 0b. Live "Performing now" section — shown only when active */}
       {livePerformances.length > 0 ? (
@@ -263,7 +264,7 @@ export function HomePage() {
                   className="btn btn-outline btn-sm"
                   onClick={() => openAdminPanel({ tab: 'live_status' })}
                 >
-                  {isHi ? 'क्रम प्रबंधित करें' : 'Manage Sequence'}
+                  Manage Sequence
                 </button>
               ) : null}
             </div>
@@ -271,11 +272,7 @@ export function HomePage() {
           <div className="perf-live-grid">
             {livePerformances.map((item) => {
               const ev = eventMap.get(item.eventId);
-              const eventTitle = ev
-                ? prefs.lang === 'hi' && ev.hindiName
-                  ? ev.hindiName
-                  : ev.title
-                : item.eventId;
+              const eventTitle = ev ? ev.title : item.eventId;
               const resolvedVenueId = item.venueId || ev?.venueId || '';
               const venueName = (resolvedVenueId && venueMap.get(resolvedVenueId)?.name) || s.live_venue_tba;
               const href = `/events/${encodeURIComponent(item.eventId)}`;
@@ -324,7 +321,7 @@ export function HomePage() {
               </span>
               <span className="quick-tile-body">
                 <span className="quick-tile-title">
-                  {prefs.lang === 'hi' ? 'एडमिन पैनल' : 'Admin Panel'}
+                  Admin Panel
                 </span>
                 <span className="quick-tile-sub">{staff.displayName || staff.userId}</span>
               </span>
@@ -519,7 +516,7 @@ export function HomePage() {
         </div>
         <div className="home-emergency-grid">
           <div className="fest-card fest-card-pad stack-xs">
-            <div className="font-bold text-sm">{isHi ? 'पुलिस (आपातकालीन)' : 'Police (Emergency)'}</div>
+            <div className="font-bold text-sm">Police (Emergency)</div>
             <div className="row-wrap">
               <a href="tel:112" className="btn btn-danger btn-sm">
                 <Phone size={14} aria-hidden="true" />
@@ -528,7 +525,7 @@ export function HomePage() {
             </div>
           </div>
           <div className="fest-card fest-card-pad stack-xs">
-            <div className="font-bold text-sm">{isHi ? 'एम्बुलेंस (आपातकालीन)' : 'Ambulance (Emergency)'}</div>
+            <div className="font-bold text-sm">Ambulance (Emergency)</div>
             <div className="row-wrap">
               <a href="tel:108" className="btn btn-danger btn-sm">
                 <Phone size={14} aria-hidden="true" />
@@ -543,7 +540,7 @@ export function HomePage() {
         </div>
         <details className="accordion-item">
           <summary className="accordion-summary">
-            <span>{isHi ? 'अन्य BHU आपातकालीन नंबर' : 'More BHU Emergency Helplines'}</span>
+            <span>More BHU Emergency Helplines</span>
             <ChevronRight size={16} aria-hidden="true" />
           </summary>
           <div className="accordion-body home-emergency-grid">

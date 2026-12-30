@@ -104,9 +104,9 @@ describe('Web Push notifications for new notices', () => {
     assert.match(ctx, /syncSavedEventsToPush\(prefs\.savedEventIds\)/);
   });
 
-  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v39', () => {
+  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v43', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v39';/);
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v43';/);
     assert.match(sw, /self\.addEventListener\('push'/);
     assert.match(sw, /self\.addEventListener\('notificationclick'/);
     assert.match(sw, /function safeNotificationPath/);
@@ -124,8 +124,10 @@ describe('Events page Venue filter', () => {
     assert.match(ctx, /`\$\{url\.pathname\}\$\{url\.search\}`/);
   });
 
-  it('EventsPage renders a Venue filter row with All Venues, ?venue= preselection, and Clear filters button', () => {
+  it('EventsPage renders ticket-style Day, Category, and Venue dropdowns with ?venue= preselection and Clear filters', () => {
     const page = fs.readFileSync('src/pages/EventsPage.tsx', 'utf8');
+    const css = fs.readFileSync('src/styles/style.css', 'utf8');
+
     assert.match(page, /'All Venues'/);
     assert.match(page, /'Venue'/);
     assert.match(page, /'Clear filters'/);
@@ -133,6 +135,22 @@ describe('Events page Venue filter', () => {
     assert.match(page, /params\.get\('venue'\)/);
     assert.match(page, /if \(filters\.eventVenue && ev\.venueId !== filters\.eventVenue\) return false;/);
     assert.match(page, /count=\{String\(filtered\.length\)\}/);
-    assert.match(page, /className="chip-row events-filter-row" role="group" aria-label=\{venueFilterLabel\}/);
+    assert.match(page, /id="events-filter-day"/);
+    assert.match(page, /id="events-filter-category"/);
+    assert.match(page, /id="events-filter-venue"/);
+    assert.match(page, /aria-haspopup="listbox"/);
+    assert.match(page, /role="listbox"/);
+    assert.match(page, /role="option"/);
+    assert.match(page, /s\.my_schedule_title\} \(\$\{savedSet\.size\}\)/);
+    assert.doesNotMatch(page, /events-filter-drawer|events-mobile-filter-btn|scrollActiveChipHorizontally/);
+
+    const start = css.indexOf('/* Ticket-style Events filter panel');
+    assert.ok(start >= 0, 'Ticket filter CSS section must exist');
+    const section = css.slice(start, css.indexOf('.chip-row {', start));
+    assert.match(section, /overflow:\s*visible;/);
+    assert.match(section, /min-height:\s*48px;/);
+    assert.match(section, /\[data-theme="dark"\] \.ticket-filter-surface/);
+    assert.doesNotMatch(section, /backdrop-filter:|filter:\s*blur|@keyframes|animation:/);
+    assert.doesNotMatch(css, /\.events-drawer-panel|\.events-mobile-filter-btn|\.events-filters-sticky/);
   });
 });

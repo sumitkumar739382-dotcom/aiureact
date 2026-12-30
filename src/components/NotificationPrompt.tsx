@@ -26,7 +26,7 @@ function markPromptDismissed(): void {
 }
 
 export function NotificationPrompt() {
-  const { consent, consentModalOpen, prefs, pushPromptNonce, showToast } = useApp();
+  const { consent, consentModalOpen, pushPromptNonce, showToast } = useApp();
   const [promptState, setPromptState] = useState<PushSubscriptionState | null>(null);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,6 @@ export function NotificationPrompt() {
 
   if (!visible) return null;
 
-  const isHi = prefs.lang === 'hi';
   const isDenied = promptState === 'denied';
 
   const handleAllow = async () => {
@@ -68,10 +67,7 @@ export function NotificationPrompt() {
       const res = await subscribeToNoticePush();
       if (res.ok) {
         setVisible(false);
-        showToast(
-          isHi ? 'नई सूचनाओं के लिए नोटिफिकेशन चालू हो गए।' : 'Notifications enabled for new notices.',
-          'success',
-        );
+        showToast('Notifications enabled for new notices.', 'success');
       } else {
         const next = await getPushSubscriptionState();
         setPromptState(next);
@@ -94,23 +90,17 @@ export function NotificationPrompt() {
     <aside
       className="consent-banner"
       role="region"
-      aria-label={isHi ? 'सूचना अनुमति अनुरोध' : 'Notice notification prompt'}
+      aria-label="Notice notification prompt"
     >
       <div className="fest-card fest-card-pad consent-card stack-sm">
         <div className="consent-header">
           <Bell size={18} className="text-primary" aria-hidden="true" />
-          <h2 className="m-0 font-display text-base">
-            {isHi ? 'नई सूचनाओं के लिए अलर्ट पाएं' : 'Get Official Notice Alerts'}
-          </h2>
+          <h2 className="m-0 font-display text-base">Get Official Notice Alerts</h2>
         </div>
         <p className="m-0 text-xs muted-text leading-relaxed">
           {isDenied
-            ? isHi
-              ? 'आपके ब्राउज़र में सूचनाएँ ब्लॉक हैं। समय-सारणी और सूचना अलर्ट पाने के लिए ब्राउज़र की साइट सेटिंग्स में Notifications को Allow करें।'
-              : 'Notifications are currently blocked in your browser. Open your browser site settings (lock icon in the address bar) and set Notifications to Allow for schedule & notice alerts.'
-            : isHi
-              ? 'कार्यक्रम में बदलाव, महत्वपूर्ण घोषणाएँ और आपातकालीन अपडेट तुरंत पाने के लिए सूचनाएँ चालू करें।'
-              : 'Allow notifications to receive instant updates when new festival notices, schedule changes, or alerts are published.'}
+            ? 'Notifications are currently blocked in your browser. Open your browser site settings (lock icon in the address bar) and set Notifications to Allow for schedule & notice alerts.'
+            : 'Allow notifications to receive instant updates when new festival notices, schedule changes, or alerts are published.'}
         </p>
         <div className="consent-actions">
           {!isDenied ? (
@@ -120,9 +110,7 @@ export function NotificationPrompt() {
               onClick={() => void handleAllow()}
               disabled={busy}
             >
-              {busy
-                ? isHi ? 'सक्रिय हो रहा है…' : 'Enabling…'
-                : isHi ? 'अनुमति दें' : 'Allow Notifications'}
+              {busy ? 'Enabling…' : 'Allow Notifications'}
             </button>
           ) : null}
           <button
@@ -131,9 +119,7 @@ export function NotificationPrompt() {
             onClick={handleDismiss}
             disabled={busy}
           >
-            {isDenied
-              ? isHi ? 'ठीक है' : 'Got it'
-              : isHi ? 'अभी नहीं' : 'Not Now'}
+            {isDenied ? 'Got it' : 'Not Now'}
           </button>
         </div>
       </div>

@@ -103,12 +103,12 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.doesNotMatch(snippet, /25\.2677/);
   });
 
-  it('contains no custom SVG map code and labels venue counts clearly in EN and HI', () => {
+  it('contains no custom SVG map code and labels venue counts clearly in English', () => {
     const src = fs.readFileSync('src/pages/VenuesPage.tsx', 'utf8');
     assert.doesNotMatch(src, /createElementNS|SVG_NS|projectVenuesToMap|venue-pin-map|venue-map-compass|venue-map-scale/);
     assert.equal(formatVenueCount('en', 1), '1 venue');
     assert.equal(formatVenueCount('en', 5), '5 venues');
-    assert.equal(formatVenueCount('hi', 5), '5 स्थल');
+    assert.equal(formatVenueCount('hi', 5), '5 venues');
   });
 });
 

@@ -459,7 +459,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     className="footer-legal-link"
                     onClick={() => setConsentModalOpen(true)}
                   >
-                    {prefs.lang === 'hi' ? 'कुकी और कैश' : 'Cookie & Cache'}
+                    Cookie &amp; Cache
                   </button>
                 </div>
               </div>

@@ -10,6 +10,7 @@ import bundledOfficialRaw from '../data/official_fest_data.json';
 import type {
   AdminOverviewCounts,
   Contingent,
+  DailyBite,
   EmergencyContact,
   FestivalEvent,
   GalleryItem,
@@ -79,6 +80,7 @@ export interface PublicDataBundle {
   events: FestivalEvent[];
   venues: Venue[];
   notices: Notice[];
+  dailyBites: DailyBite[];
   contingents: Contingent[];
   emergencyContacts: EmergencyContact[];
   gallery: GalleryItem[];
@@ -198,7 +200,7 @@ export class ApiError extends Error {
 
 export function translateSupabaseError(
   err: unknown,
-  lang: Language = 'en',
+  _lang: Language = 'en',
   includeDetailsForStaff = false,
 ): string {
   const e = (err || {}) as { name?: string; code?: string; status?: number; message?: string };
@@ -207,47 +209,30 @@ export function translateSupabaseError(
   const msg = String(e.message || '').toLowerCase();
 
   if (code === 'TIMEOUT' || e.name === 'AbortError') {
-    return lang === 'hi'
-      ? 'अनुरोध में बहुत समय लगा। कृपया अपना कनेक्शन जाँचें और पुनः प्रयास करें।'
-      : 'The request took too long. Please check your connection and try again.';
+    return 'The request took too long. Please check your connection and try again.';
   }
   if (code === '401' || status === 401 || msg.includes('jwt expired') || msg.includes('invalid jwt')) {
-    return lang === 'hi'
-      ? 'आपका सत्र समाप्त हो गया है। कृपया पुनः साइन इन करें।'
-      : 'Your session expired. Please sign in again.';
+    return 'Your session expired. Please sign in again.';
   }
   if (code === '42501' || status === 403 || msg.includes('permission denied')) {
-    return lang === 'hi'
-      ? 'आपको यह कार्य करने की अनुमति नहीं है। अपनी भूमिका जाँचें या पुनः साइन इन करें।'
-      : "You don't have permission to perform this action. Check your role or sign in again.";
+    return "You don't have permission to perform this action. Check your role or sign in again.";
   }
   if (msg.includes('invalid login credentials')) {
-    return lang === 'hi'
-      ? 'अमान्य यूज़र आईडी या पासवर्ड।'
-      : 'Invalid User ID or password.';
+    return 'Invalid User ID or password.';
   }
   if (code === '23505') {
     if (msg.includes('staff_single_volunteer')) {
-      return lang === 'hi'
-        ? 'सिस्टम में केवल एक सक्रिय वॉलंटियर खाता अनुमत है।'
-        : 'Only one volunteer account is allowed in the system.';
+      return 'Only one volunteer account is allowed in the system.';
     }
     if (msg.includes('performances_event_id_contingent_id')) {
-      return lang === 'hi'
-        ? 'यह टीम पहले से इस प्रतियोगिता में जुड़ी हुई है।'
-        : 'This team is already added to this event.';
+      return 'This team is already added to this event.';
     }
     if (includeDetailsForStaff) {
-      return lang === 'hi'
-        ? `अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें। (code: ${code}${status ? `, HTTP ${status}` : ''})`
-        : `Request could not be completed. Please try again. (code: ${code}${status ? `, HTTP ${status}` : ''})`;
+      return `Request could not be completed. Please try again. (code: ${code}${status ? `, HTTP ${status}` : ''})`;
     }
   }
 
-  const base =
-    lang === 'hi'
-      ? 'अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।'
-      : 'Request could not be completed. Please try again.';
+  const base = 'Request could not be completed. Please try again.';
 
   if (!includeDetailsForStaff) return base;
   const parts: string[] = [];
@@ -389,7 +374,7 @@ export function mapEventRow(
   return {
     id: String(row.id || ''),
     title: String(row.title || ''),
-    hindiName: row.hindi_name ? String(row.hindi_name) : null,
+    hindiName: null,
     category: String(row.category || 'Miscellaneous'),
     description: String(row.description || ''),
     rules: String(row.rules || ''),
@@ -475,6 +460,20 @@ function mapContingentRow(row: Record<string, unknown>): Contingent {
   };
 }
 
+function mapDailyBiteRow(row: Record<string, unknown>): DailyBite {
+  const rawHighlights = Array.isArray(row.highlights)
+    ? row.highlights.map((h) => String(h || '').trim()).filter(Boolean)
+    : [];
+  return {
+    id: String(row.id || ''),
+    day: Number(row.day || 0),
+    headline: String(row.headline || ''),
+    summary: String(row.summary || ''),
+    highlights: rawHighlights,
+    updatedAt: String(row.updated_at || row.created_at || ''),
+  };
+}
+
 function mapContactRow(row: Record<string, unknown>): EmergencyContact {
   return {
     id: String(row.id || ''),
@@ -496,10 +495,12 @@ export function loadBundledData(): PublicDataBundle {
     : [];
   const rawGallery = Array.isArray(raw.gallery) ? (raw.gallery as GalleryItem[]) : [];
 
+  const rawDailyBites = Array.isArray(raw.dailyBites) ? (raw.dailyBites as DailyBite[]) : [];
   return {
     venues: rawVenues,
     events: sortEvents(rawEvents),
     notices: rawNotices,
+    dailyBites: rawDailyBites,
     contingents: rawContingents,
     emergencyContacts: rawContacts,
     gallery: rawGallery,
@@ -516,7 +517,7 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     return bundled;
   }
 
-  const [venuesRes, eventsRes, slotsRes, noticesRes, contingentsRes, contactsRes, galleryRes, configRes] =
+  const [venuesRes, eventsRes, slotsRes, noticesRes, dailyBitesRes, contingentsRes, contactsRes, galleryRes, configRes] =
     await Promise.all([
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/venues?select=*&order=name.asc'),
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/events?select=*&order=title.asc'),
@@ -525,6 +526,9 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
       ),
       supabaseFetch<Record<string, unknown>[]>(
         '/rest/v1/notices?select=*&order=pinned.desc,created_at.desc',
+      ),
+      supabaseFetch<Record<string, unknown>[]>('/rest/v1/daily_bites?select=*&order=day.asc').catch(
+        () => [] as Record<string, unknown>[],
       ),
       supabaseFetch<Record<string, unknown>[]>('/rest/v1/contingents?select=*&order=position.asc').catch(
         () => [] as Record<string, unknown>[],
@@ -618,11 +622,16 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
   }
 
   const mappedNotices = (noticesRes || []).map(mapNoticeRow);
+  const mappedDailyBites = (dailyBitesRes || [])
+    .map(mapDailyBiteRow)
+    .filter((b) => Number.isInteger(b.day) && b.day >= 1 && b.day <= 5)
+    .sort((a, b) => a.day - b.day);
 
   return {
     venues: venues.length > 0 ? venues : bundled.venues,
     events: events.length > 0 ? events : bundled.events,
     notices: mappedNotices.length > 0 ? mappedNotices : bundled.notices,
+    dailyBites: mappedDailyBites,
     contingents: (contingentsRes || []).length > 0 ? contingentsRes.map(mapContingentRow) : bundled.contingents,
     emergencyContacts:
       (contactsRes || []).length > 0 ? contactsRes.map(mapContactRow) : bundled.emergencyContacts,
@@ -1354,6 +1363,57 @@ export async function adminDeleteNotice(accessToken: string, id: string): Promis
   });
 }
 
+export async function adminSaveDailyBite(
+  accessToken: string,
+  payload: {
+    day: number;
+    headline: string;
+    summary: string;
+    highlights: string[];
+  },
+): Promise<DailyBite | null> {
+  const day = Math.trunc(Number(payload.day));
+  if (day < 1 || day > 5) {
+    throw new Error('Festival day must be between 1 and 5.');
+  }
+  const headline = payload.headline.trim().slice(0, 120);
+  const summary = payload.summary.trim().slice(0, 1200);
+  if (!headline || !summary) {
+    throw new Error('Headline and summary are required.');
+  }
+  const highlights = payload.highlights
+    .map((h) => h.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/daily_bites?on_conflict=day',
+    {
+      method: 'POST',
+      accessToken,
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: {
+        day,
+        headline,
+        summary,
+        highlights,
+      },
+    },
+  );
+  return Array.isArray(rows) && rows[0] ? mapDailyBiteRow(rows[0]) : null;
+}
+
+export async function adminDeleteDailyBite(accessToken: string, day: number): Promise<void> {
+  const safeDay = Math.trunc(Number(day));
+  if (safeDay < 1 || safeDay > 5) {
+    throw new Error('Festival day must be between 1 and 5.');
+  }
+  await supabaseFetch(`/rest/v1/daily_bites?day=eq.${encodeURIComponent(String(safeDay))}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
 export async function adminSaveEvent(
   accessToken: string,
   id: string,
@@ -1372,7 +1432,6 @@ export async function adminSaveEvent(
   const body = {
     ...(isNew ? { id: id.trim() } : {}),
     title: payload.title.trim(),
-    hindi_name: payload.hindiName?.trim() || null,
     category: payload.category,
     description: payload.description.trim() || null,
     rules: payload.rules.trim() || null,
