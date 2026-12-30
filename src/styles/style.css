@@ -1028,6 +1028,7 @@ img {
 /* 3-Column Editorial Footer (inspired by Aakanksha 2027) */
 .site-footer {
   position: relative;
+  overflow: hidden;
   margin-top: 28px;
   border-top: 1px solid var(--border);
   background: var(--surface);
@@ -1044,9 +1045,26 @@ img {
   right: 0;
   height: 3px;
   background: var(--fest-ribbon);
+  z-index: 2;
+}
+
+.site-footer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url('/images/official_footer.png');
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% auto;
+  mix-blend-mode: multiply;
+  opacity: 0.22;
 }
 
 .footer-container {
+  position: relative;
+  z-index: 1;
   max-width: 1280px;
   margin: 0 auto;
   padding: 36px clamp(16px, 2.5vw, 32px) 24px;
@@ -6385,6 +6403,12 @@ img {
 [data-theme="dark"] .site-footer {
   background: #100b0c;
   border-top: 1px solid rgba(215, 180, 107, 0.16);
+}
+
+[data-theme="dark"] .site-footer::after {
+  mix-blend-mode: screen;
+  filter: invert(1) sepia(0.55) saturate(1.1) brightness(0.95);
+  opacity: 0.18;
 }
 
 [data-theme="dark"] .text-link,
