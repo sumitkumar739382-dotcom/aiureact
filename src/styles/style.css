@@ -1271,6 +1271,45 @@ img {
   }
 }
 
+/* Phones: tighter footer with skyline behind copyright */
+@media (max-width: 767px) {
+  .site-footer {
+    margin-top: 16px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer::after { content: none; }
+
+  .footer-container { padding: 22px 16px 0; }
+  .footer-main-grid { gap: 16px 14px; }
+  .footer-hub-list { gap: 2px; }
+
+  .footer-bottom-bar {
+    position: relative;
+    margin-top: 16px;
+    padding: 12px 0 44px;
+    gap: 8px;
+  }
+
+  .footer-bottom-bar::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    right: -16px;
+    bottom: 0;
+    aspect-ratio: 1024 / 191;
+    background: url('/images/official_footer.png') center bottom / 100% auto no-repeat;
+    opacity: 0.35;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  [data-theme="dark"] .footer-bottom-bar::before {
+    filter: invert(1) sepia(0.55) saturate(1.1) brightness(0.95);
+    opacity: 0.25;
+  }
+}
+
 /* Layout Utilities */
 .stack-xs {
   display: flex;
