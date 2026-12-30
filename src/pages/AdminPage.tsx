@@ -211,7 +211,6 @@ export function AdminPage() {
         setEditingEventId(ev.id);
         setEvId(ev.id);
         setEvTitle(ev.title);
-        setEvHindi(ev.hindiName || '');
         setEvCat(ev.category);
         setEvDesc(ev.description);
         setEvRules(ev.rules);
@@ -254,7 +253,6 @@ export function AdminPage() {
   // Events form
   const [evId, setEvId] = useState('');
   const [evTitle, setEvTitle] = useState('');
-  const [evHindi, setEvHindi] = useState('');
   const [evCat, setEvCat] = useState<string>('Music');
   const [evDesc, setEvDesc] = useState('');
   const [evRules, setEvRules] = useState('');
@@ -688,7 +686,6 @@ export function AdminPage() {
         evId,
         {
           title: evTitle,
-          hindiName: evHindi,
           category: evCat,
           description: evDesc,
           rules: evRules,
@@ -702,7 +699,6 @@ export function AdminPage() {
       setEditingEventId(null);
       setEvId('');
       setEvTitle('');
-      setEvHindi('');
       setEvDesc('');
       setEvRules('');
       setEvJudging('');
@@ -1191,10 +1187,6 @@ export function AdminPage() {
                 <label htmlFor="ev-title" className="field-label">Title</label>
                 <input id="ev-title" className="input-field" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} required />
               </div>
-              <div className="field-group flex-1">
-                <label htmlFor="ev-hindi" className="field-label">Hindi Name</label>
-                <input id="ev-hindi" className="input-field" value={evHindi} onChange={(e) => setEvHindi(e.target.value)} />
-              </div>
             </div>
             <div className="field-group">
               <label htmlFor="ev-desc" className="field-label">Description</label>
@@ -1230,7 +1222,6 @@ export function AdminPage() {
                     setEditingEventId(null);
                     setEvId('');
                     setEvTitle('');
-                    setEvHindi('');
                     setEvDesc('');
                     setEvRules('');
                     setEvJudging('');
@@ -1259,7 +1250,6 @@ export function AdminPage() {
                       setEditingEventId(ev.id);
                       setEvId(ev.id);
                       setEvTitle(ev.title);
-                      setEvHindi(ev.hindiName || '');
                       setEvCat(ev.category);
                       setEvDesc(ev.description);
                       setEvRules(ev.rules);

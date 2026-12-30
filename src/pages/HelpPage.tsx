@@ -69,10 +69,9 @@ function ContactAvatar({ name }: { name: string }) {
 }
 
 export function HelpPage() {
-  const { s, officialContent, emergencyContacts, prefs, navigate, showToast } = useApp();
+  const { s, officialContent, emergencyContacts, navigate, showToast } = useApp();
   const contacts = officialContent?.contacts || [];
-  const faqs = FAQ_ITEMS[prefs.lang] || FAQ_ITEMS.en;
-  const isHi = prefs.lang === 'hi';
+  const faqs = FAQ_ITEMS.en;
 
   const [qCategory, setQCategory] = useState<HelpQueryItem['category']>('other');
   const [qName, setQName] = useState('');
@@ -134,23 +133,23 @@ export function HelpPage() {
     e.preventDefault();
     setQError('');
     if (!qName.trim()) {
-      setQError(isHi ? 'कृपया अपना नाम दर्ज करें।' : 'Please enter your name.');
+      setQError('Please enter your name.');
       return;
     }
     if (!qUniversity.trim()) {
-      setQError(isHi ? 'कृपया अपने विश्वविद्यालय का नाम दर्ज करें।' : 'Please enter your university name.');
+      setQError('Please enter your university name.');
       return;
     }
     if (!qPhone.trim() || qPhone.replace(/[^0-9]/g, '').length < 6) {
-      setQError(isHi ? 'कृपया मान्य संपर्क नंबर दर्ज करें।' : 'Please enter a valid contact number.');
+      setQError('Please enter a valid contact number.');
       return;
     }
     if (qMessage.trim().length < 5) {
-      setQError(isHi ? 'कृपया कम से कम 5 अक्षरों में अपना प्रश्न लिखें।' : 'Please write your question (at least 5 characters).');
+      setQError('Please write your question (at least 5 characters).');
       return;
     }
     if (!turnstileToken) {
-      setQError(isHi ? 'कृपया सुरक्षा सत्यापन पूरा करें।' : 'Please complete the security check.');
+      setQError('Please complete the security check.');
       return;
     }
     setQSubmitting(true);
@@ -171,10 +170,7 @@ export function HelpPage() {
       if (widgetIdRef.current && window.turnstile?.reset) {
         window.turnstile.reset(widgetIdRef.current);
       }
-      showToast(
-        isHi ? 'आपका प्रश्न आयोजकों को भेज दिया गया है।' : 'Your question has been sent to the organisers.',
-        'success',
-      );
+      showToast('Your question has been sent to the organisers.', 'success');
     } catch (err) {
       setQError(err instanceof Error ? err.message : 'Could not submit your question.');
       setTurnstileToken('');
@@ -299,32 +295,28 @@ export function HelpPage() {
           <div className="section-header">
             <h2 className="section-title row-center">
               <MessageSquarePlus size={18} aria-hidden="true" />
-              {isHi ? 'हेल्पडेस्क / प्रश्न पूछें' : 'Participant Helpdesk / Ask a Question'}
+              Participant Helpdesk / Ask a Question
             </h2>
           </div>
           <form className="fest-card fest-card-pad stack-sm" onSubmit={handleSubmitQuery} noValidate>
             <div className="row-wrap">
               <div className="field-group flex-1">
-                <label htmlFor="hq-category" className="field-label">
-                  {isHi ? 'विषय' : 'Topic'}
-                </label>
+                <label htmlFor="hq-category" className="field-label">Topic</label>
                 <select
                   id="hq-category"
                   className="input-field"
                   value={qCategory}
                   onChange={(e) => setQCategory(e.target.value as HelpQueryItem['category'])}
                 >
-                  <option value="accommodation">{isHi ? 'आवास (Hostel)' : 'Accommodation'}</option>
-                  <option value="schedule">{isHi ? 'कार्यक्रम समय-सारणी' : 'Schedule / Events'}</option>
-                  <option value="venue">{isHi ? 'स्थल / दिशा-निर्देश' : 'Venue / Directions'}</option>
-                  <option value="transport">{isHi ? 'परिवहन' : 'Transport'}</option>
-                  <option value="other">{isHi ? 'अन्य' : 'Other'}</option>
+                  <option value="accommodation">Accommodation</option>
+                  <option value="schedule">Schedule / Events</option>
+                  <option value="venue">Venue / Directions</option>
+                  <option value="transport">Transport</option>
+                  <option value="other">Other</option>
                 </select>
               </div>
               <div className="field-group flex-1">
-                <label htmlFor="hq-name" className="field-label">
-                  {isHi ? 'आपका नाम *' : 'Your Name *'}
-                </label>
+                <label htmlFor="hq-name" className="field-label">Your Name *</label>
                 <input
                   id="hq-name"
                   type="text"
@@ -338,9 +330,7 @@ export function HelpPage() {
             </div>
             <div className="row-wrap">
               <div className="field-group flex-1">
-                <label htmlFor="hq-univ" className="field-label">
-                  {isHi ? 'विश्वविद्यालय *' : 'University / Contingent *'}
-                </label>
+                <label htmlFor="hq-univ" className="field-label">University / Contingent *</label>
                 <input
                   id="hq-univ"
                   type="text"
@@ -352,9 +342,7 @@ export function HelpPage() {
                 />
               </div>
               <div className="field-group flex-1">
-                <label htmlFor="hq-phone" className="field-label">
-                  {isHi ? 'संपर्क नंबर *' : 'Contact No. *'}
-                </label>
+                <label htmlFor="hq-phone" className="field-label">Contact No. *</label>
                 <input
                   id="hq-phone"
                   type="tel"
@@ -367,9 +355,7 @@ export function HelpPage() {
               </div>
             </div>
             <div className="field-group">
-              <label htmlFor="hq-message" className="field-label">
-                {isHi ? 'आपका प्रश्न / समस्या *' : 'Question / Query *'}
-              </label>
+              <label htmlFor="hq-message" className="field-label">Question / Query *</label>
               <textarea
                 id="hq-message"
                 className="input-field"
@@ -388,9 +374,7 @@ export function HelpPage() {
             ) : null}
             <div>
               <button type="submit" className="btn btn-primary btn-sm" disabled={qSubmitting}>
-                {qSubmitting
-                  ? isHi ? 'भेजा जा रहा है…' : 'Sending…'
-                  : isHi ? 'प्रश्न भेजें' : 'Submit Question'}
+                {qSubmitting ? 'Sending…' : 'Submit Question'}
               </button>
             </div>
           </form>

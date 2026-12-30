@@ -16,7 +16,7 @@ import {
 import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader, ShareButton } from '../components/ui';
 
 export function VenuesPage() {
-  const { s, venues, officialContent, prefs, navigate, staff, openAdminPanel } = useApp();
+  const { s, venues, officialContent, navigate, staff, openAdminPanel } = useApp();
   const [selectedId, setSelectedId] = useState<string>('__campus__');
   const selectedVenue =
     selectedId === '__campus__'
@@ -24,10 +24,7 @@ export function VenuesPage() {
       : venues.find((v) => v.id === selectedId) || venues[0] || null;
   const directionsUrl = venueDirectionsHref(selectedVenue);
   const travel = officialContent?.howToReach;
-  const venueCountLabel =
-    prefs.lang === 'hi'
-      ? `${venues.length} स्थल`
-      : `${venues.length} ${venues.length === 1 ? 'venue' : 'venues'}`;
+  const venueCountLabel = `${venues.length} ${venues.length === 1 ? 'venue' : 'venues'}`;
 
   return (
     <div className="venues-page stack-lg">
@@ -224,7 +221,7 @@ export function VenuesPage() {
 }
 
 export function VenueDetailPage({ venueId }: { venueId: string }) {
-  const { s, venues, events, officialContent, prefs, navigate } = useApp();
+  const { s, venues, events, officialContent, navigate } = useApp();
   const venue = venues.find((v) => v.id === venueId);
 
   if (!venue) {
@@ -326,10 +323,10 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
         ) : (
           <div className="stack-sm">
             {hostedEvents.map((ev) => {
-              const dateLabel = ev.day > 0 ? formatEventDate(ev.day, prefs.lang) : '';
+              const dateLabel = ev.day > 0 ? formatEventDate(ev.day, 'en') : '';
               const dayPart =
                 ev.day > 0
-                  ? `${formatDay(prefs.lang, ev.day)}${dateLabel ? ` (${dateLabel})` : ''}`
+                  ? `${formatDay('en', ev.day)}${dateLabel ? ` (${dateLabel})` : ''}`
                   : '';
               const scheduleText = [dayPart, ev.startTime || s.to_be_announced]
                 .filter(Boolean)

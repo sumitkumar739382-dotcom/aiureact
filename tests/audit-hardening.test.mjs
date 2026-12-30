@@ -115,9 +115,9 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.equal(Buffer.compare(srcCss, pubCss), 0);
   });
 
-  it('all service worker precache URLs exist under public/ and cache version is v39', () => {
+  it('all service worker precache URLs exist under public/ and cache version is v40', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v39';/);
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v40';/);
     const block = sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
     assert.ok(block, 'PRECACHE_URLS array must exist in public/sw.js');
     const urls = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -261,7 +261,7 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.doesNotMatch(admin, /Feature on Home/);
     assert.doesNotMatch(home, /featuredGallery|प्रमुख झलकियाँ|Featured Photos/);
     assert.match(spirit, /selectFestivalSpiritPhotos/);
-    assert.match(spirit, /isHi \? 'प्रमुख' : 'Featured'/);
+    assert.match(spirit, /const featuredLabel = 'Featured';/);
     assert.match(spirit, /spirit-featured-badge/);
 
     // Verify featured survives deduplicating Supabase + Drive items regardless of order

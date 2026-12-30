@@ -305,14 +305,11 @@ export function AdminLiveStatusTab() {
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
           >
-            {events.map((ev) => {
-              const title = prefs.lang === 'hi' && ev.hindiName ? ev.hindiName : ev.title;
-              return (
-                <option key={ev.id} value={ev.id}>
-                  {title}
-                </option>
-              );
-            })}
+            {events.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.title}
+              </option>
+            ))}
           </select>
         </div>
       </section>

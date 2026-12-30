@@ -102,8 +102,8 @@ describe('formatEventDate', () => {
     assert.equal(formatEventDate(1, 'en'), '6 January 2027');
     assert.equal(formatEventDate(5, 'en'), '10 January 2027');
     assert.equal(formatEventDate('06-01-2027', 'en'), '6 January 2027');
-    assert.equal(formatEventDate(1, 'hi'), '6 जनवरी 2027');
-    assert.equal(formatEventDate('09-01-2027', 'hi'), '9 जनवरी 2027');
+    assert.equal(formatEventDate(1, 'hi'), '6 January 2027');
+    assert.equal(formatEventDate('09-01-2027', 'hi'), '9 January 2027');
   });
 
   it('returns empty string for invalid or missing day/date values', () => {

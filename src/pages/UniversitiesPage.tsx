@@ -12,7 +12,7 @@ const SORTED_UNIVERSITIES = [...PARTICIPATING_UNIVERSITIES]
   }));
 
 export function UniversitiesPage() {
-  const { s, prefs } = useApp();
+  const { s } = useApp();
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
   const totalCount = SORTED_UNIVERSITIES.length;
@@ -24,10 +24,7 @@ export function UniversitiesPage() {
     );
   }, [normalizedQuery]);
 
-  const countLabel =
-    prefs.lang === 'hi'
-      ? `${totalCount} ${s.universities_count_suffix}`
-      : `${totalCount} ${totalCount === 1 ? 'university' : s.universities_count_suffix}`;
+  const countLabel = `${totalCount} ${totalCount === 1 ? 'university' : s.universities_count_suffix}`;
 
   return (
     <div className="stack-md">

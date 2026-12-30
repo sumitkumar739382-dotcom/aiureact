@@ -22,7 +22,6 @@ export function SettingsPage() {
   } = useApp();
 
   const [refreshingCache, setRefreshingCache] = useState(false);
-  const isHi = prefs.lang === 'hi';
 
   const savedCount = events.filter((ev) => prefs.savedEventIds.includes(ev.id)).length;
 
@@ -43,9 +42,7 @@ export function SettingsPage() {
         <p className="m-0 text-sm muted-text">
           {savedCount === 0
             ? s.no_saved_events
-            : isHi
-              ? `आपने ${savedCount} कार्यक्रम सहेजे हैं। उन्हें दिन-वार समय-सारणी में देखें या प्रबंधित करें।`
-              : `You have ${savedCount} saved ${savedCount === 1 ? 'event' : 'events'}. View and manage them on the dedicated day-wise schedule page.`}
+            : `You have ${savedCount} saved ${savedCount === 1 ? 'event' : 'events'}. View and manage them on the dedicated day-wise schedule page.`}
         </p>
         <div className="row-wrap">
           <button
@@ -54,7 +51,7 @@ export function SettingsPage() {
             onClick={() => navigate('/schedule')}
           >
             <BookmarkCheck size={15} aria-hidden="true" />
-            {isHi ? 'मेरी समय-सारणी खोलें' : 'Open My Schedule'}
+            Open My Schedule
           </button>
           <button
             type="button"
@@ -72,12 +69,10 @@ export function SettingsPage() {
         <div className="row-between-wrap">
           <div className="row-center">
             <Moon size={17} className="text-primary" aria-hidden="true" />
-            <h2 className="m-0 font-display text-base">
-              {isHi ? 'थीम और दिखावट' : 'Appearance'}
-            </h2>
+            <h2 className="m-0 font-display text-base">Appearance</h2>
           </div>
         </div>
-        <div className="row-wrap" role="group" aria-label={isHi ? 'थीम चुनें' : 'Select theme'}>
+        <div className="row-wrap" role="group" aria-label="Select theme">
           <button
             type="button"
             className={(prefs.theme ?? 'system') === 'system' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
@@ -85,7 +80,7 @@ export function SettingsPage() {
             aria-pressed={(prefs.theme ?? 'system') === 'system'}
           >
             <Monitor size={14} aria-hidden="true" />
-            {isHi ? 'सिस्टम' : 'System'}
+            System
           </button>
           <button
             type="button"
@@ -94,7 +89,7 @@ export function SettingsPage() {
             aria-pressed={prefs.theme === 'light'}
           >
             <Sun size={14} aria-hidden="true" />
-            {isHi ? 'लाइट' : 'Light'}
+            Light
           </button>
           <button
             type="button"
@@ -103,7 +98,7 @@ export function SettingsPage() {
             aria-pressed={prefs.theme === 'dark'}
           >
             <Moon size={14} aria-hidden="true" />
-            {isHi ? 'डार्क' : 'Dark'}
+            Dark
           </button>
         </div>
       </section>
@@ -112,36 +107,22 @@ export function SettingsPage() {
         <div className="row-between-wrap">
           <div className="row-center">
             <Database size={17} className="text-primary" aria-hidden="true" />
-            <h2 className="m-0 font-display text-base">
-              {isHi ? 'कुकी और ऑफ़लाइन कैश' : 'Storage & Offline Cache'}
-            </h2>
+            <h2 className="m-0 font-display text-base">Storage &amp; Offline Cache</h2>
           </div>
           <span className={consent?.offlineCache ? 'pill pill-saffron-solid' : 'pill pill-neutral'}>
             {consent === null
-              ? isHi
-                ? 'सहमति लंबित'
-                : 'Not Set'
+              ? 'Not Set'
               : consent.status === 'accepted'
-                ? isHi
-                  ? 'स्वीकृत'
-                  : 'Accepted'
+                ? 'Accepted'
                 : consent.status === 'essential'
-                  ? isHi
-                    ? 'केवल आवश्यक'
-                    : 'Essential Only'
-                  : isHi
-                    ? 'कस्टम'
-                    : 'Custom'}
+                  ? 'Essential Only'
+                  : 'Custom'}
           </span>
         </div>
         <p className="m-0 text-xs muted-text">
-          {isHi
-            ? `कैश की गई प्रविष्टियाँ: ${cacheStats.entries} (${formatBytes(cacheStats.approxBytes)})`
-            : `Cached items: ${cacheStats.entries} (${formatBytes(cacheStats.approxBytes)})`}
+          {`Cached items: ${cacheStats.entries} (${formatBytes(cacheStats.approxBytes)})`}
           {cacheStats.snapshotUpdatedAt
-            ? isHi
-              ? ` · अंतिम अपडेट: ${new Date(cacheStats.snapshotUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : ` · Last synced: ${new Date(cacheStats.snapshotUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            ? ` · Last synced: ${new Date(cacheStats.snapshotUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
             : ''}
         </p>
         <div className="row-wrap">
@@ -151,7 +132,7 @@ export function SettingsPage() {
             onClick={() => setConsentModalOpen(true)}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
-            {isHi ? 'प्राथमिकताएँ प्रबंधित करें' : 'Manage Preferences'}
+            Manage Preferences
           </button>
           <button
             type="button"
@@ -162,14 +143,14 @@ export function SettingsPage() {
               try {
                 await refreshRemoteData();
                 await refreshCacheStats();
-                showToast(isHi ? 'डेटा और कैश अपडेट किया गया।' : 'Data and cache refreshed.', 'success');
+                showToast('Data and cache refreshed.', 'success');
               } finally {
                 setRefreshingCache(false);
               }
             }}
           >
             <RefreshCw size={14} aria-hidden="true" />
-            {isHi ? 'कैश रिफ्रेश करें' : 'Refresh Cache'}
+            Refresh Cache
           </button>
           <button
             type="button"
@@ -177,7 +158,7 @@ export function SettingsPage() {
             onClick={() => void clearOptionalCaches()}
           >
             <Trash2 size={14} aria-hidden="true" />
-            {isHi ? 'कैश साफ़ करें' : 'Clear Cache'}
+            Clear Cache
           </button>
         </div>
       </section>

@@ -52,15 +52,15 @@ describe('Participating Universities and Explore grid', () => {
     }
   });
 
-  it('provides English and Hindi labels for the tile and Participating Universities page', () => {
+  it('provides English labels for the tile and Participating Universities page and falls back for hi', () => {
     const en = getStrings('en');
     const hi = getStrings('hi');
     assert.equal(en.universities_title, 'Participating Universities');
-    assert.equal(hi.universities_title, 'प्रतिभागी विश्वविद्यालय');
+    assert.equal(hi.universities_title, 'Participating Universities');
     assert.equal(en.universities_provisional, 'Provisional list');
-    assert.equal(hi.universities_provisional, 'अस्थायी सूची');
+    assert.equal(hi.universities_provisional, 'Provisional list');
     assert.equal(en.tile_universities, 'Universities');
-    assert.equal(hi.tile_universities, 'विश्वविद्यालय');
+    assert.equal(hi.tile_universities, 'Universities');
   });
 
   it('rearranges the Explore grid to 4x3 desktop with Events spanning 2 cols, Venues small, and Admin Panel separate', () => {

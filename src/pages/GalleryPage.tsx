@@ -10,8 +10,7 @@ import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/
 import { LightboxModal, PageBanner, ResilientImg } from '../components/ui';
 
 export function GalleryPage() {
-  const { s, gallery, events, driveUrl, prefs, filters, setFilters, refreshGallery } = useApp();
-  const isHi = prefs.lang === 'hi';
+  const { s, gallery, events, driveUrl, filters, setFilters, refreshGallery } = useApp();
   const [driveItems, setDriveItems] = useState<GalleryItem[]>(() =>
     mapDriveImagesToGallery(getCachedDriveImages('gallery')),
   );
@@ -135,7 +134,7 @@ export function GalleryPage() {
     () =>
       filtered.map((item) => {
         const fullSrc = resolveGalleryImage(item.imageKey);
-        const dayLabel = formatDay(prefs.lang, item.day);
+        const dayLabel = formatDay('en', item.day);
         const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
         return {
           badge: eventName ? `${dayLabel} · ${eventName}` : dayLabel,
@@ -144,18 +143,12 @@ export function GalleryPage() {
           caption: item.caption,
         };
       }),
-    [filtered, eventMap, prefs.lang],
+    [filtered, eventMap],
   );
 
-  const allEventsLabel = isHi ? 'सभी कार्यक्रम' : 'All events';
+  const allEventsLabel = 'All events';
   const photoCountLabel =
-    filtered.length === 1
-      ? isHi
-        ? '1 फ़ोटो'
-        : '1 photograph'
-      : isHi
-        ? `${filtered.length} फ़ोटो`
-        : `${filtered.length} photographs`;
+    filtered.length === 1 ? '1 photograph' : `${filtered.length} photographs`;
 
   return (
     <div className="stack-md">
@@ -198,7 +191,7 @@ export function GalleryPage() {
               aria-pressed={filters.galleryDay === day}
               onClick={() => setFilters((f) => ({ ...f, galleryDay: day, galleryEvent: '' }))}
             >
-              {formatDay(prefs.lang, day)}
+              {formatDay('en', day)}
             </button>
           ))}
         </div>
@@ -207,7 +200,7 @@ export function GalleryPage() {
           <div
             className="chip-row"
             role="group"
-            aria-label={isHi ? 'कार्यक्रम के अनुसार फ़िल्टर करें' : 'Filter photos by event'}
+            aria-label="Filter photos by event"
           >
             <button
               type="button"
@@ -249,7 +242,7 @@ export function GalleryPage() {
             {filtered.map((item, idx) => {
               const fullSrc = resolveGalleryImage(item.imageKey);
               const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
-              const dayLabel = formatDay(prefs.lang, item.day);
+              const dayLabel = formatDay('en', item.day);
               const eventName = item.eventId ? eventMap.get(item.eventId)?.title || '' : '';
               const show = () => setLightboxIndex(idx);
               const showCaption =

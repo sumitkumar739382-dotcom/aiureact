@@ -73,9 +73,9 @@ export const OFFICIAL_MESSAGES: DignitaryMessage[] = [
     paragraphs: [
       "It gives me immense pleasure to extend my warm greetings to all participants of the AIU's 40th Inter-University North Central Zone Youth Festival (UNIFEST) 2026-27 to be hosted by Banaras Hindu University (BHU), Varanasi.",
       'UNIFEST celebrates the creativity, talent, and leadership of our youth while fostering cultural appreciation, teamwork, and national integration. It provides a vibrant platform for students to showcase their abilities, build friendships, and develop into confident and responsible citizens.',
-      'The timeless wisdom of the Bhagavad Gita inspires us: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।" — श्रीमद्भगवद्गीता 2.47 ("Let us focus on sincere action and dedicated effort.")',
-      'Guided by the Indian ideal of वसुधैव कुटुम्बकम् — "The world is one family" — may this festival strengthen unity, mutual respect, and appreciation of Bharat\'s rich cultural heritage.',
-      '"संगच्छध्वं संवदध्वं सं वो मनांसि जानताम्।" — ऋग्वेद 10.191.2. Let us move together and unite our minds.',
+      'The timeless wisdom of the Bhagavad Gita inspires us: "Karmanye vadhikaraste ma phaleshu kadachana." — Bhagavad Gita 2.47 ("Let us focus on sincere action and dedicated effort.")',
+      'Guided by the Indian ideal of Vasudhaiva Kutumbakam — "The world is one family" — may this festival strengthen unity, mutual respect, and appreciation of Bharat\'s rich cultural heritage.',
+      '"Sangacchadhvam samvadadhvam sam vo manamsi janatam." — Rigveda 10.191.2. Let us move together and unite our minds.',
       'I extend my heartfelt best wishes to all participants, Banaras Hindu University (BHU), Varanasi and the organising team. May UNIFEST 2026-27 inspire our youth to dream boldly, create fearlessly, and contribute meaningfully towards Viksit Bharat @2047.',
       'May this festival be a memorable celebration of creativity, friendship, cultural harmony, and excellence!',
     ],
@@ -152,59 +152,36 @@ export const BHU_EMERGENCY_GROUPS: EmergencyGroup[] = [
   { title: '4. Ambulance BHU', phones: ['0542 2369 088', '0542 2369 033'] },
 ];
 
+const FAQ_ITEMS_EN: FaqItem[] = [
+  {
+    q: 'When and where is Kashi Yuva Mahotsav 2027 held?',
+    a: 'From 6th to 10th January 2027 at Banaras Hindu University (BHU), Varanasi, Uttar Pradesh, under the aegis of the Association of Indian Universities (AIU).',
+  },
+  {
+    q: 'Do participants or visitors need to create an account?',
+    a: 'No. All schedules, events, venues, notices, gallery photos, accommodation details, and helpline numbers are freely accessible without signing in. Only authorised festival staff sign in to manage updates.',
+  },
+  {
+    q: 'Can I use this guide without a strong connection on campus?',
+    a: 'Yes. All bundled festival data (events, venues, contacts, rules, and hostel list) is built directly into the app for fast loading. Live updates sync automatically when connected.',
+  },
+  {
+    q: 'How do I save events?',
+    a: 'Open any competition and tap "Save to Schedule" to keep it in Settings → My Schedule.',
+  },
+  {
+    q: 'How does Lost & Found work?',
+    a: 'Anyone can report a lost or found item. Open lost-item reports appear publicly without reporter names or phone numbers; found items and contact details are visible only to authorised festival staff.',
+  },
+  {
+    q: 'Where can I read the complete rules and eligibility criteria?',
+    a: 'Open Help → Rules & Info for the complete summary of eligibility, contingent rules, accommodation, medical, discipline, and appeals.',
+  },
+];
+
 export const FAQ_ITEMS: Record<Language, FaqItem[]> = {
-  en: [
-    {
-      q: 'When and where is Kashi Yuva Mahotsav 2027 held?',
-      a: 'From 6th to 10th January 2027 at Banaras Hindu University (BHU), Varanasi, Uttar Pradesh, under the aegis of the Association of Indian Universities (AIU).',
-    },
-    {
-      q: 'Do participants or visitors need to create an account?',
-      a: 'No. All schedules, events, venues, notices, gallery photos, accommodation details, and helpline numbers are freely accessible without signing in. Only authorised festival staff sign in to manage updates.',
-    },
-    {
-      q: 'Can I use this guide without a strong connection on campus?',
-      a: 'Yes. All bundled festival data (events, venues, contacts, rules, and hostel list) is built directly into the app for fast loading. Live updates sync automatically when connected.',
-    },
-    {
-      q: 'How do I save events?',
-      a: 'Open any competition and tap "Save to Schedule" to keep it in Settings → My Schedule.',
-    },
-    {
-      q: 'How does Lost & Found work?',
-      a: 'Anyone can report a lost or found item. Open lost-item reports appear publicly without reporter names or phone numbers; found items and contact details are visible only to authorised festival staff.',
-    },
-    {
-      q: 'Where can I read the complete rules and eligibility criteria?',
-      a: 'Open Help → Rules & Info for the complete summary of eligibility, contingent rules, accommodation, medical, discipline, and appeals.',
-    },
-  ],
-  hi: [
-    {
-      q: 'काशी युवा महोत्सव 2027 कब और कहाँ आयोजित हो रहा है?',
-      a: '6 से 10 जनवरी 2027 तक काशी हिन्दू विश्वविद्यालय (BHU), वाराणसी, उत्तर प्रदेश में भारतीय विश्वविद्यालय संघ (AIU) के तत्वावधान में।',
-    },
-    {
-      q: 'क्या प्रतिभागियों या आगंतुकों को खाता बनाने की आवश्यकता है?',
-      a: 'नहीं। सभी कार्यक्रम, प्रतियोगिताएँ, स्थल, सूचनाएँ, गैलरी, आवास और संपर्क नंबर बिना लॉगिन के उपलब्ध हैं। केवल अधिकृत स्टाफ़ अपडेट प्रबंधित करने के लिए लॉगिन करते हैं।',
-    },
-    {
-      q: 'क्या यह मार्गदर्शिका परिसर में कम इंटरनेट पर भी काम करेगी?',
-      a: 'हाँ। मुख्य महोत्सव डेटा (कार्यक्रम, स्थल, संपर्क, नियम और छात्रावास सूची) सीधे ऐप में सहेजा गया है। इंटरनेट मिलने पर लाइव अपडेट अपने आप सिंक होते हैं।',
-    },
-    {
-      q: 'मैं प्रतियोगिताओं को कैसे सहेजूँ?',
-      a: 'किसी भी प्रतियोगिता को खोलकर "समय-सारणी में सहेजें" पर टैप करें। यह आपकी सेटिंग्स → मेरी समय-सारणी में सुरक्षित रहेगी।',
-    },
-    {
-      q: 'खोया-पाया सेवा कैसे काम करती है?',
-      a: 'कोई भी व्यक्ति खोई या मिली वस्तु की रिपोर्ट कर सकता है। खोए सामान की रिपोर्ट बिना नाम और फ़ोन नंबर के सार्वजनिक दिखती है; मिले सामान व संपर्क विवरण केवल अधिकृत स्टाफ़ को दिखते हैं।',
-    },
-    {
-      q: 'संपूर्ण नियम और पात्रता कहाँ पढ़ें?',
-      a: 'संपूर्ण सारांश के लिए सहायता → नियम व जानकारी खोलें।',
-    },
-  ],
+  en: FAQ_ITEMS_EN,
+  hi: FAQ_ITEMS_EN,
 };
 
 export function getVenuePhotoUrl(venueId: string): string {

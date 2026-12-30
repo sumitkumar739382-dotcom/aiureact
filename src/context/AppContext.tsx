@@ -317,6 +317,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [pushPromptNonce, setPushPromptNonce] = useState(0);
   const swWaitingRef = useRef<ServiceWorker | null>(null);
+  const swReloadTriggeredRef = useRef(false);
   const staffTapCountRef = useRef(0);
   const staffTapTimerRef = useRef<number | null>(null);
 
@@ -540,6 +541,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     };
   }, [consent?.offlineCache]);
+
+  // Auto-apply waiting SW update outside form routes so half-filled forms aren't wiped
+  useEffect(() => {
+    if (!swUpdateReady) return;
+    // Don't wipe a half-filled form; update after the visitor leaves these pages
+    if (/^\/(admin|staff-login|help|lost-found)(?:\/|$)/.test(route.path)) return;
+    if (!('serviceWorker' in navigator)) return;
+    const waiting = swWaitingRef.current;
+    if (!waiting || swReloadTriggeredRef.current) return;
+    swReloadTriggeredRef.current = true;
+
+    navigator.serviceWorker.addEventListener(
+      'controllerchange',
+      () => window.location.reload(),
+      { once: true },
+    );
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+  }, [swUpdateReady, route.path]);
 
   useEffect(() => {
     if (!events.length || !prefs.savedEventIds.length) return;
@@ -834,13 +853,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferences: true,
       updatedAt: new Date().toISOString(),
     });
-    showToast(
-      prefs.lang === 'hi'
-        ? 'ऑफ़लाइन कैशिंग और स्थानीय प्राथमिकताएँ सक्षम की गईं।'
-        : 'Offline caching and local preferences enabled.',
-      'success',
-    );
-  }, [applyConsent, showToast, prefs.lang]);
+    showToast('Offline caching and local preferences enabled.', 'success');
+  }, [applyConsent, showToast]);
 
   const acceptEssentialConsent = useCallback(async () => {
     await applyConsent({
@@ -851,13 +865,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferences: false,
       updatedAt: new Date().toISOString(),
     });
-    showToast(
-      prefs.lang === 'hi'
-        ? 'केवल आवश्यक स्टोरेज सक्रिय रखा गया है।'
-        : 'Only essential storage is active. Optional caches cleared.',
-      'info',
-    );
-  }, [applyConsent, showToast, prefs.lang]);
+    showToast('Only essential storage is active. Optional caches cleared.', 'info');
+  }, [applyConsent, showToast]);
 
   const saveCustomConsent = useCallback(
     async (opts: { offlineCache: boolean; preferences: boolean }) => {
@@ -875,22 +884,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         preferences: opts.preferences,
         updatedAt: new Date().toISOString(),
       });
-      showToast(
-        prefs.lang === 'hi' ? 'स्टोरेज प्राथमिकताएँ सहेजी गईं।' : 'Storage preferences saved.',
-        'success',
-      );
+      showToast('Storage preferences saved.', 'success');
     },
-    [applyConsent, showToast, prefs.lang],
+    [applyConsent, showToast],
   );
 
   const clearOptionalCaches = useCallback(async () => {
     await clearAllOptionalCaches();
     await refreshCacheStats();
-    showToast(
-      prefs.lang === 'hi' ? 'कैश किया गया डेटा साफ़ हो गया।' : 'Cached data cleared.',
-      'success',
-    );
-  }, [refreshCacheStats, showToast, prefs.lang]);
+    showToast('Cached data cleared.', 'success');
+  }, [refreshCacheStats, showToast]);
 
   // Restore staff session (auto-refreshing expired JWT if refresh token exists) & enforce 12-hour inactivity auto-logout
   useEffect(() => {

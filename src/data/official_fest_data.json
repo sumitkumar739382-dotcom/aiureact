@@ -55,7 +55,7 @@
     {
       "id": "cultural-procession",
       "title": "Cultural Procession",
-      "hindiName": "सांस्कृतिक शोभायात्रा",
+      "hindiName": null,
       "category": "Miscellaneous",
       "description": "Assembly Point: Agriculture Sports Ground. Time: 12:00 PM.",
       "rules": "• Additional event; counts towards the Overall Championship Trophy (3–5 min zonal stage slot)\n• Contingents may represent a State, Region or national/integrity culture\n• Two participation modes: Introductory Participation (march only) and Performance Participation (cultural troop demonstration)\n• Held on the inaugural day before the formal inauguration; contingent in-charges must deposit two university flags (ideal size 6 × 4 ft) near the registration desk\n• Host provides flag poles; teams are advised to wear local/regional costumes\n• Previous year's zonal overall champion leads; host university is last; other teams are arranged alphabetically\n• Route may be 1–2 km or more depending on venue with a performance area near the end\n• University banner is optional (preferred size 10 × 3 ft)\n• Host provides PA system with three microphones; recorded music/audio is allowed\n• Judging begins at the start of the procession and continues until officially declared finished",
@@ -364,7 +364,7 @@
       "id": "lit-elocution-hindi",
       "category": "Literary",
       "title": "Vagmita (Hindi Elocution)",
-      "hindiName": "वाग्मिता (हिंदी भाषण)",
+      "hindiName": null,
       "maxParticipants": 1,
       "maxAccompanists": 0,
       "maxTotal": 1,
@@ -430,7 +430,7 @@
       "id": "lit-debate-hindi",
       "category": "Literary",
       "title": "Vaad Vivaad (Hindi Debate)",
-      "hindiName": "वाद-विवाद (हिंदी)",
+      "hindiName": null,
       "maxParticipants": 2,
       "maxAccompanists": 0,
       "maxTotal": 2,
@@ -679,7 +679,7 @@
     {
       "id": "managers-meet",
       "title": "Manager's Meet",
-      "hindiName": "प्रबंधक बैठक",
+      "hindiName": null,
       "category": "Miscellaneous",
       "description": "Senate Hall, Swatantrata Bhawan",
       "rules": "Mandatory briefing for Contingent Managers and Officials.",
@@ -701,7 +701,7 @@
     {
       "id": "opening-ceremony",
       "title": "Opening Ceremony",
-      "hindiName": "उद्घाटन समारोह",
+      "hindiName": null,
       "category": "Miscellaneous",
       "description": "Inaugural ceremony of Kashi Yuva Mahotsav 2027 at Swatantrata Bhawan.",
       "rules": "All university contingents to be seated by 03:45 PM.",
@@ -723,7 +723,7 @@
     {
       "id": "valedictory-ceremony",
       "title": "Valedictory Ceremony",
-      "hindiName": "समापन समारोह",
+      "hindiName": null,
       "category": "Miscellaneous",
       "description": "Closing and prize distribution ceremony at Swatantrata Bhawan.",
       "rules": "All contingents and winners attend at Swatantrata Bhawan at 10:00 AM.",

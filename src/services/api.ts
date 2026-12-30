@@ -198,7 +198,7 @@ export class ApiError extends Error {
 
 export function translateSupabaseError(
   err: unknown,
-  lang: Language = 'en',
+  _lang: Language = 'en',
   includeDetailsForStaff = false,
 ): string {
   const e = (err || {}) as { name?: string; code?: string; status?: number; message?: string };
@@ -207,47 +207,30 @@ export function translateSupabaseError(
   const msg = String(e.message || '').toLowerCase();
 
   if (code === 'TIMEOUT' || e.name === 'AbortError') {
-    return lang === 'hi'
-      ? 'अनुरोध में बहुत समय लगा। कृपया अपना कनेक्शन जाँचें और पुनः प्रयास करें।'
-      : 'The request took too long. Please check your connection and try again.';
+    return 'The request took too long. Please check your connection and try again.';
   }
   if (code === '401' || status === 401 || msg.includes('jwt expired') || msg.includes('invalid jwt')) {
-    return lang === 'hi'
-      ? 'आपका सत्र समाप्त हो गया है। कृपया पुनः साइन इन करें।'
-      : 'Your session expired. Please sign in again.';
+    return 'Your session expired. Please sign in again.';
   }
   if (code === '42501' || status === 403 || msg.includes('permission denied')) {
-    return lang === 'hi'
-      ? 'आपको यह कार्य करने की अनुमति नहीं है। अपनी भूमिका जाँचें या पुनः साइन इन करें।'
-      : "You don't have permission to perform this action. Check your role or sign in again.";
+    return "You don't have permission to perform this action. Check your role or sign in again.";
   }
   if (msg.includes('invalid login credentials')) {
-    return lang === 'hi'
-      ? 'अमान्य यूज़र आईडी या पासवर्ड।'
-      : 'Invalid User ID or password.';
+    return 'Invalid User ID or password.';
   }
   if (code === '23505') {
     if (msg.includes('staff_single_volunteer')) {
-      return lang === 'hi'
-        ? 'सिस्टम में केवल एक सक्रिय वॉलंटियर खाता अनुमत है।'
-        : 'Only one volunteer account is allowed in the system.';
+      return 'Only one volunteer account is allowed in the system.';
     }
     if (msg.includes('performances_event_id_contingent_id')) {
-      return lang === 'hi'
-        ? 'यह टीम पहले से इस प्रतियोगिता में जुड़ी हुई है।'
-        : 'This team is already added to this event.';
+      return 'This team is already added to this event.';
     }
     if (includeDetailsForStaff) {
-      return lang === 'hi'
-        ? `अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें। (code: ${code}${status ? `, HTTP ${status}` : ''})`
-        : `Request could not be completed. Please try again. (code: ${code}${status ? `, HTTP ${status}` : ''})`;
+      return `Request could not be completed. Please try again. (code: ${code}${status ? `, HTTP ${status}` : ''})`;
     }
   }
 
-  const base =
-    lang === 'hi'
-      ? 'अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।'
-      : 'Request could not be completed. Please try again.';
+  const base = 'Request could not be completed. Please try again.';
 
   if (!includeDetailsForStaff) return base;
   const parts: string[] = [];
@@ -389,7 +372,7 @@ export function mapEventRow(
   return {
     id: String(row.id || ''),
     title: String(row.title || ''),
-    hindiName: row.hindi_name ? String(row.hindi_name) : null,
+    hindiName: null,
     category: String(row.category || 'Miscellaneous'),
     description: String(row.description || ''),
     rules: String(row.rules || ''),
@@ -1356,7 +1339,6 @@ export async function adminSaveEvent(
   const body = {
     ...(isNew ? { id: id.trim() } : {}),
     title: payload.title.trim(),
-    hindi_name: payload.hindiName?.trim() || null,
     category: payload.category,
     description: payload.description.trim() || null,
     rules: payload.rules.trim() || null,
