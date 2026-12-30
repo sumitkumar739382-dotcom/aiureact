@@ -23,6 +23,8 @@ describe('Vercel Web Analytics Admin integration', () => {
     assert.match(fn, /VERCEL_PROJECT_ID/);
     assert.match(fn, /\/v1\/query\/web-analytics\/visits\/count/);
     assert.match(fn, /\/v1\/query\/web-analytics\/visits\/aggregate/);
+    assert.match(fn, /row\.timestamp/);
+    assert.match(fn, /countUntil/);
     assert.match(fn, /web_analytics_not_enabled/);
     assert.match(api, /\/functions\/v1\/get-vercel-analytics/);
     assert.doesNotMatch(api, /VERCEL_TOKEN/);

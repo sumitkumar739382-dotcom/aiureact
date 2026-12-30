@@ -134,17 +134,29 @@ function parseRange(raw: string | null): RangeKey {
   return '7d';
 }
 
-function computeWindow(range: RangeKey): { since: string; until: string; granularity: 'hour' | 'day' } {
-  const now = Date.now();
+function computeWindow(range: RangeKey): {
+  since: string;
+  until: string;
+  countUntil: string;
+  granularity: 'hour' | 'day';
+} {
+  const nowDate = new Date();
+  const now = nowDate.getTime();
   const ms =
     range === '24h'
       ? 24 * 60 * 60 * 1000
       : range === '30d'
         ? 30 * 24 * 60 * 60 * 1000
         : 7 * 24 * 60 * 60 * 1000;
+  // Vercel's /visits/count truncates `until` down to 00:00:00Z of that day,
+  // which drops all of today's traffic unless we pass the next UTC midnight.
+  const nextUtcMidnight = new Date(
+    Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate() + 1, 0, 0, 0, 0),
+  ).toISOString();
   return {
     since: new Date(now - ms).toISOString(),
-    until: new Date(now).toISOString(),
+    until: nowDate.toISOString(),
+    countUntil: nextUtcMidnight,
     granularity: range === '24h' ? 'hour' : 'day',
   };
 }
@@ -216,7 +228,7 @@ function extractRows(payload: unknown): Record<string, unknown>[] {
 function mapSeriesRows(payload: unknown): Array<{ label: string; pageviews: number; visitors: number }> {
   return extractRows(payload)
     .map((row) => ({
-      label: String(row.groupId ?? row.day ?? row.hour ?? row.key ?? ''),
+      label: String(row.timestamp ?? row.groupId ?? row.day ?? row.hour ?? row.key ?? ''),
       pageviews: toNumber(row.pageviews ?? row.total ?? 0),
       visitors: toNumber(row.visitors ?? row.devices ?? 0),
     }))
@@ -285,7 +297,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(cached.payload, 200, cors);
   }
 
-  const { since, until, granularity } = computeWindow(range);
+  const { since, until, countUntil, granularity } = computeWindow(range);
   const scopeParams: Record<string, string | undefined> = {
     projectId,
     ...(teamId ? { teamId } : teamSlug ? { slug: teamSlug } : {}),
@@ -293,10 +305,14 @@ Deno.serve(async (req: Request) => {
 
   try {
     const [countRaw, seriesRaw, pagesRaw, devicesRaw, countriesRaw] = await Promise.all([
-      vercelGet('/v1/query/web-analytics/visits/count', { ...scopeParams, since, until }, vercelToken),
+      vercelGet(
+        '/v1/query/web-analytics/visits/count',
+        { ...scopeParams, since, until: countUntil },
+        vercelToken,
+      ),
       vercelGet(
         '/v1/query/web-analytics/visits/aggregate',
-        { ...scopeParams, by: granularity, since, until, limit: 31 },
+        { ...scopeParams, by: granularity, since, until, limit: 32 },
         vercelToken,
       ),
       vercelGet(
@@ -321,6 +337,22 @@ Deno.serve(async (req: Request) => {
         ? ((countRaw as { data: Record<string, unknown> }).data || {})
         : ((countRaw as Record<string, unknown>) || {});
 
+    const series = mapSeriesRows(seriesRaw);
+    const seriesPageviews = series.reduce((sum, pt) => sum + pt.pageviews, 0);
+    const maxBucketVisitors = series.reduce((max, pt) => Math.max(max, pt.visitors), 0);
+    const countPageviews = toNumber(countData.pageviews ?? countData.total ?? 0);
+    const countVisitors = toNumber(countData.visitors ?? countData.devices ?? 0);
+    const topPages = mapBreakdownRows(pagesRaw, 'requestPath');
+    const breakdownPageviews = topPages.reduce((sum, row) => sum + row.pageviews, 0);
+
+    // For rolling 24h, /visits/count snaps to UTC day boundaries, so prefer the
+    // exact hourly sum to stay consistent with Top Pages / Devices / Countries.
+    const totalPageviews =
+      range === '24h'
+        ? seriesPageviews || breakdownPageviews || countPageviews
+        : countPageviews || seriesPageviews || breakdownPageviews;
+    const totalVisitors = countVisitors || maxBucketVisitors;
+
     const payload = {
       configured: true,
       enabled: true,
@@ -330,11 +362,11 @@ Deno.serve(async (req: Request) => {
       until,
       fetchedAt: new Date().toISOString(),
       totals: {
-        pageviews: toNumber(countData.pageviews ?? countData.total ?? 0),
-        visitors: toNumber(countData.visitors ?? countData.devices ?? 0),
+        pageviews: totalPageviews,
+        visitors: totalVisitors,
       },
-      series: mapSeriesRows(seriesRaw),
-      topPages: mapBreakdownRows(pagesRaw, 'requestPath'),
+      series,
+      topPages,
       devices: mapBreakdownRows(devicesRaw, 'deviceType'),
       countries: mapBreakdownRows(countriesRaw, 'country'),
     };
