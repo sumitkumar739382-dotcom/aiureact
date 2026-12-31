@@ -7709,18 +7709,45 @@ img {
 
 .university-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.university-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.university-logo-wrap {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.university-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .university-number {
-  min-width: 28px;
-  height: 28px;
+  width: 52px;
+  height: 52px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
   background: var(--bhu-maroon-container);
@@ -7734,21 +7761,75 @@ img {
   flex-shrink: 0;
 }
 
+.university-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
 .university-name {
   font-size: var(--fs-body);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.38;
   min-width: 0;
   overflow-wrap: break-word;
-  padding-top: 2px;
+  color: var(--text);
+}
+
+.university-link {
+  text-decoration: none;
+  display: inline;
+}
+
+.university-link:hover,
+.university-link:focus-visible {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.university-link-icon {
+  display: inline-block;
+  margin-left: 5px;
+  vertical-align: -1px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.university-link:hover .university-link-icon,
+.university-link:focus-visible .university-link-icon {
+  color: var(--primary);
+}
+
+.university-meta-num {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 [data-theme="dark"] .university-item {
   border-color: rgba(215, 180, 107, 0.2);
 }
 
+[data-theme="dark"] .university-item:hover {
+  border-color: rgba(215, 180, 107, 0.42);
+}
+
+[data-theme="dark"] .university-logo-wrap {
+  background: #ffffff;
+  border-color: rgba(215, 180, 107, 0.35);
+}
+
 [data-theme="dark"] .university-number {
   border: 1px solid rgba(215, 180, 107, 0.22);
+}
+
+[data-theme="dark"] .university-link:hover,
+[data-theme="dark"] .university-link:focus-visible {
+  color: #f0d48f;
 }
 /* Menu: no hover underline and no bar under the selected tab */
 .nav-rail-item:hover,

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PARTICIPATING_UNIVERSITIES } from '../src/data/universities.ts';
+import { PARTICIPATING_UNIVERSITIES, UNIVERSITY_META } from '../src/data/universities.ts';
 import { getStrings } from '../src/i18n/strings.ts';
 
 const EXPECTED_UNIVERSITIES = [
@@ -119,5 +119,22 @@ describe('Participating Universities and Explore grid', () => {
     assert.match(css, /\.universities-grid\s*\{[\s\S]*?grid-template-columns:\s*1fr;/);
     assert.match(css, /@media\s*\(min-width:\s*640px\)\s*\{\s*\.universities-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     assert.match(css, /@media\s*\(min-width:\s*1024px\)\s*\{\s*\.universities-grid\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  });
+
+  it('ships local official logos and HTTPS website links in UNIVERSITY_META', () => {
+    const page = fs.readFileSync('src/pages/UniversitiesPage.tsx', 'utf8');
+    assert.match(page, /UNIVERSITY_META/);
+    assert.match(page, /safeHttpsUrl/);
+    assert.match(page, /rel="noopener noreferrer"/);
+
+    for (const name of PARTICIPATING_UNIVERSITIES) {
+      const meta = UNIVERSITY_META[name];
+      assert.ok(meta, `Missing UNIVERSITY_META entry for ${name}`);
+      assert.ok(meta.logo?.startsWith('/images/universities/'), `Expected local logo for ${name}`);
+      assert.ok(fs.existsSync(`public${meta.logo}`), `Missing logo file public${meta.logo}`);
+      if (meta.website) {
+        assert.match(meta.website, /^https:\/\//, `Expected HTTPS website for ${name}`);
+      }
+    }
   });
 });
