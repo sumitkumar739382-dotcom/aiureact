@@ -8439,3 +8439,87 @@ img {
 [data-theme="dark"] .va-progress::-moz-progress-bar {
   background: #d7b46b;
 }
+
+/* ---- Palette: Ganga at dusk ---- */
+:root {
+  --bhu-maroon: #17456b;
+  --bhu-maroon-dark: #0d2c47;
+  --bhu-maroon-container: #ddecf7;
+  --bhu-on-maroon-container: #08233a;
+  --bhu-cream: #f3f7f8;
+  --bhu-ivory: #ffffff;
+  --bhu-sand: #e6eef1;
+  --bhu-header-bg: #f8fbfc;
+  --bhu-ink: #132631;
+  --bhu-ink-muted: #435a66;
+  --fest-banner-scrim-maroon: linear-gradient(120deg, rgba(10, 38, 62, 0.94), rgba(23, 69, 107, 0.82), rgba(20, 102, 110, 0.72));
+}
+[data-theme="dark"] {
+  --bhu-maroon: #6fb2dc;
+  --bhu-maroon-dark: #2d6f9c;
+  --bhu-maroon-container: #132f44;
+  --bhu-on-maroon-container: #d5ebfa;
+  --bhu-cream: #0c161d;
+  --bhu-ivory: #132029;
+  --bhu-sand: #1a2a35;
+  --bhu-header-bg: #0a131a;
+  --bhu-ink: #eaf2f5;
+  --bhu-ink-muted: #a9bdc7;
+  --fest-banner-scrim-maroon: linear-gradient(120deg, rgba(8, 26, 42, 0.95), rgba(18, 55, 84, 0.86), rgba(14, 62, 68, 0.74));
+}
+.ticket-filter-surface, .ticket-list-surface {
+  --ticket-surface-bg: #ffffff;
+  --ticket-notch-bg: #ffffff;
+}
+[data-theme="dark"] .ticket-filter-surface, [data-theme="dark"] .ticket-list-surface {
+  --ticket-surface-bg: #101b23;
+  --ticket-notch-bg: #101b23;
+  --ticket-card-bg: #162530;
+}
+
+/* ---- Event cards tinted by category ---- */
+.ticket-card[class*="cat-tone-"] {
+  background: color-mix(in srgb, var(--cat-accent) 11%, var(--ticket-card-bg));
+  border-color: color-mix(in srgb, var(--cat-accent) 55%, transparent);
+}
+.ticket-card[class*="cat-tone-"] .ticket-perf::before,
+.ticket-card[class*="cat-tone-"] .ticket-perf::after {
+  border-color: color-mix(in srgb, var(--cat-accent) 55%, transparent);
+}
+.ticket-card[class*="cat-tone-"] :is(.ticket-date-month, .ticket-date-num, .ticket-cta) {
+  color: var(--cat-ink);
+}
+[data-theme="dark"] .ticket-card[class*="cat-tone-"] { --cat-ink: color-mix(in srgb, var(--cat-accent) 45%, #ffffff); }
+[data-theme="dark"] body {
+  background-color: #0c161d;
+  background-image: radial-gradient(ellipse 68% 42% at 14% 0%, rgba(45, 111, 156, 0.2), transparent 68%),
+    radial-gradient(ellipse 56% 36% at 88% 8%, rgba(215, 180, 107, 0.07), transparent 62%);
+}
+[data-theme="dark"] body::before { background: none; }
+[data-theme="dark"] .nav-rail { background: rgba(10, 19, 26, 0.92); }
+[data-theme="dark"] .nav-rail-item.active { background: rgba(45, 111, 156, 0.36); }
+[data-theme="dark"] .search-box .input-field { background: #132029; }
+
+/* ---- Stronger, distinct category colours on event cards ---- */
+.ticket-card.cat-tone-music         { --cat-accent: #e6236f; --cat-ink: #a80f4c; }
+.ticket-card.cat-tone-dance         { --cat-accent: #8b45e0; --cat-ink: #5f1fb0; }
+.ticket-card.cat-tone-theatre       { --cat-accent: #f26a1b; --cat-ink: #a23d00; }
+.ticket-card.cat-tone-literary      { --cat-accent: #2f6bff; --cat-ink: #1c45b5; }
+.ticket-card.cat-tone-fine-arts     { --cat-accent: #00a884; --cat-ink: #006b54; }
+.ticket-card.cat-tone-miscellaneous { --cat-accent: #e0a800; --cat-ink: #755600; }
+[data-theme="dark"] .ticket-card.cat-tone-music         { --cat-ink: #ff8fbd; }
+[data-theme="dark"] .ticket-card.cat-tone-dance         { --cat-ink: #c9a2ff; }
+[data-theme="dark"] .ticket-card.cat-tone-theatre       { --cat-ink: #ffa561; }
+[data-theme="dark"] .ticket-card.cat-tone-literary      { --cat-ink: #93b4ff; }
+[data-theme="dark"] .ticket-card.cat-tone-fine-arts     { --cat-ink: #4fe3bd; }
+[data-theme="dark"] .ticket-card.cat-tone-miscellaneous { --cat-ink: #ffd447; }
+.ticket-card[class*="cat-tone-"] {
+  background: color-mix(in srgb, var(--cat-accent) 18%, var(--ticket-card-bg));
+  border-color: var(--cat-accent);
+  box-shadow: inset 5px 0 0 var(--cat-accent), var(--ticket-card-shadow);
+}
+[data-theme="dark"] .ticket-card[class*="cat-tone-"] {
+  background: color-mix(in srgb, var(--cat-accent) 26%, var(--ticket-card-bg));
+}
+.ticket-card[class*="cat-tone-"] .ticket-perf::before,
+.ticket-card[class*="cat-tone-"] .ticket-perf::after { border-color: var(--cat-accent); }
