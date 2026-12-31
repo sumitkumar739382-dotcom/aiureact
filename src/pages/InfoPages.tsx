@@ -499,15 +499,23 @@ export function AboutPage() {
         <section className="editorial-doc-section">
           <SectionHeader title="Association of Indian Universities (AIU)" />
           <div className="about-card-split">
-            <img
-              src="/images/about/aiu.webp"
-              alt="Association of Indian Universities logo"
-              className="about-card-media about-card-logo"
-              width={112}
-              height={112}
-              loading="lazy"
-              decoding="async"
-            />
+            <a
+              href="https://aiu.ac.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="about-card-media about-card-logo-link"
+              aria-label="Visit Association of Indian Universities (AIU) website"
+            >
+              <img
+                src="/images/about/aiu.webp"
+                alt="Association of Indian Universities logo"
+                className="about-card-logo"
+                width={112}
+                height={112}
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
             <div className="about-card-copy editorial-prose">
               {shownAiu.map((blk, i) => (
                 <p key={i} className="editorial-prose-p prose-measure">

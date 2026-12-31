@@ -116,6 +116,7 @@ describe('event merge, category helpers, and sort', () => {
 
     const infoPages = fs.readFileSync('src/pages/InfoPages.tsx', 'utf8');
     assert.match(infoPages, /about-card-split/);
+    assert.match(infoPages, /href="https:\/\/aiu\.ac\.in"[\s\S]*?\/images\/about\/aiu\.webp/);
     assert.match(infoPages, /committee-accordion-list/);
     assert.match(infoPages, /committee-card-accordion/);
   });
