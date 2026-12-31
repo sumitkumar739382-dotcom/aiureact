@@ -17,9 +17,10 @@ describe('Seminar Hall, Institute of Science venue and Venue Committees', () => 
     assert.equal(seminar.name, 'Seminar Hall, Institute of Science');
     assert.equal(seminar.lat, null);
     assert.equal(seminar.lng, null);
-    assert.equal(seminar.mapsUrl, '');
-    assert.equal(venueDirectionsHref(seminar), '');
-    assert.equal(getVenuePhotoUrl(seminar.id), '');
+    assert.equal(seminar.mapsUrl, 'https://share.google/Vw2peVI6v6H76kAeD');
+    assert.equal(venueDirectionsHref(seminar), 'https://share.google/Vw2peVI6v6H76kAeD');
+    assert.equal(getVenuePhotoUrl(seminar.id), '/assets/aistudio/image_5ca17427.png');
+    assert.ok(fs.existsSync('public/assets/aistudio/image_5ca17427.png'));
 
     const movedEvents = data.events.filter((e) => e.venueId === 'seminar_hall_institute_of_science');
     assert.equal(movedEvents.length, 0);
@@ -36,9 +37,9 @@ describe('Seminar Hall, Institute of Science venue and Venue Committees', () => 
     for (const sql of [mig, seed, setupAll]) {
       assert.match(sql, /'seminar_hall_institute_of_science'/);
       assert.match(sql, /'Seminar Hall, Institute of Science'/);
+      assert.match(sql, /'https:\/\/share\.google\/Vw2peVI6v6H76kAeD'/);
       assert.match(sql, /on conflict \(id\) do update/i);
     }
-    assert.doesNotMatch(mig, /maps\.app\.goo\.gl|google\.com\/maps/i);
     assert.match(sitemap, /\/venues\/seminar_hall_institute_of_science<\/loc>/);
   });
 

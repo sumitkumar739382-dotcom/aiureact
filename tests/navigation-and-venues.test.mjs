@@ -75,8 +75,8 @@ describe('venue coordinates and Google Maps integration', () => {
     for (const v of data.venues) {
       if (v.id === 'seminar_hall_institute_of_science') {
         assert.equal(hasValidCoordinates(v.lat, v.lng), false);
-        assert.equal(v.mapsUrl, '');
-        assert.equal(venueDirectionsHref(v), '');
+        assert.equal(v.mapsUrl, 'https://share.google/Vw2peVI6v6H76kAeD');
+        assert.equal(venueDirectionsHref(v), 'https://share.google/Vw2peVI6v6H76kAeD');
         assert.match(venueEmbedSrc(v), /Seminar%20Hall/);
         unmappedIds.push(v.id);
         continue;

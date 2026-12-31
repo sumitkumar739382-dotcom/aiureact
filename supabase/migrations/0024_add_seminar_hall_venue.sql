@@ -1,7 +1,7 @@
 -- Migration 0024: Add Seminar Hall, Institute of Science venue (safe to rerun)
 -- Keeps all existing venues (including Faculty Lounge, Faculty of Law).
 -- Does not move any events.
--- Does not invent a map link, coordinates, or photo.
+-- Uses the official provided location link (no invented coordinates).
 
 insert into public.venues (
   id,
@@ -18,8 +18,9 @@ values (
   null,
   'Open',
   null,
-  null,
+  'https://share.google/Vw2peVI6v6H76kAeD',
   null
 )
 on conflict (id) do update
-  set name = excluded.name;
+  set name = excluded.name,
+      maps_url = excluded.maps_url;
