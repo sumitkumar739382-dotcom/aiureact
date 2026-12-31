@@ -347,7 +347,9 @@ export function EventsPage() {
           day: ev.day,
           startTime: ev.startTime,
           venueId: ev.venueId,
-          label: ev.additionalSlots?.length ? 'First 9 plays' : '',
+          label:
+            ev.slotLabel ||
+            (ev.id === 'theatre-one-act-play' && ev.additionalSlots?.length ? 'First 9 plays' : ''),
         },
         ...(ev.additionalSlots || []).map((slot) => ({
           day: slot.day,
@@ -356,9 +358,9 @@ export function EventsPage() {
           label: slot.label || '',
         })),
       ];
-      return slots.map((slot) => ({
+      return slots.map((slot, idx) => ({
         ...ev,
-        slotKey: `${ev.id}-${slot.day}-${slot.startTime}`,
+        slotKey: `${ev.id}-${idx}-${slot.day}-${slot.startTime}`,
         slotLabel: slot.label || '',
         day: slot.day,
         startTime: slot.startTime,
@@ -819,7 +821,16 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
           <SectionHeader title={s.venue_heading} icon={<MapPin size={18} aria-hidden="true" />} />
           <div className="editorial-kv-block prose-measure">
             <InfoLine label="Day & Date" value={schedulePill} />
-            <InfoLine label="Time" value={ev.startTime || s.to_be_announced} />
+            <InfoLine
+              label="Time"
+              value={
+                ev.startTime
+                  ? ev.slotLabel
+                    ? `${ev.startTime} (${ev.slotLabel})`
+                    : ev.startTime
+                  : s.to_be_announced
+              }
+            />
             {(ev.additionalSlots || []).map((slot, idx) => {
               const extraDate = slot.day > 0 ? formatEventDate(slot.day, 'en') : '';
               const extraDay = slot.day > 0 ? formatDay('en', slot.day) : '';

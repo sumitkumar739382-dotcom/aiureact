@@ -101,6 +101,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://youthfestbhu.vercel.app/venues/senate_hall_swatantrata_bhawan</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://youthfestbhu.vercel.app/events/cultural-procession</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

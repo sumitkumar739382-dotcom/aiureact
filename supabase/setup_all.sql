@@ -730,11 +730,12 @@ grant execute on function public.delete_staff_account(uuid) to authenticated;
 -- Generated from official_fest_data.json
 
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('swatantrata_bhawan', 'Swatantrata Bhawan', null, 'Open', 'Prof. Seema Tiwari', 'https://maps.app.goo.gl/JBTq7K3Bby4drHuF7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
-insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('pt_onkar_nath_thakur_prekshagrih', 'Pt. Onkar Nath Thakur Prekshagrih', null, 'Open', 'Prof. Sangeeta Pandit', 'https://maps.app.goo.gl/LQ7FUaxK7xqzuaVE7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
+insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('pt_onkar_nath_thakur_prekshagrih', 'Pt. Omkar Nath Thakur Auditorium', null, 'Open', 'Prof. Sangeeta Pandit', 'https://maps.app.goo.gl/LQ7FUaxK7xqzuaVE7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('faculty_lounge_faculty_of_law', 'Faculty Lounge, Faculty of Law', null, 'Open', 'Prof. Krishna Nand Singh', 'https://maps.app.goo.gl/oyfynVaCKB89rKfJ8', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
-insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('faculty_of_visual_arts', 'Faculty of Visual Arts', null, 'Open', 'Prof. Jasminder Kaur', 'https://maps.app.goo.gl/JTPGZovuwxSJW9Ad7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
-insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('k_n_udupa_auditorium', 'K N Udupa Auditorium', null, 'Open', null, 'https://maps.app.goo.gl/MXY7k2Uk7DqcmHtp6', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
+insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('faculty_of_visual_arts', 'LT-1, Faculty of Visual Arts', null, 'Open', 'Prof. Jasminder Kaur', 'https://maps.app.goo.gl/JTPGZovuwxSJW9Ad7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
+insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('k_n_udupa_auditorium', 'K.N. Udupa Auditorium', null, 'Open', null, 'https://maps.app.goo.gl/MXY7k2Uk7DqcmHtp6', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('seminar_hall_institute_of_science', 'Seminar Hall, Institute of Science', null, 'Open', null, 'https://share.google/Vw2peVI6v6H76kAeD', null) on conflict (id) do update set name = excluded.name, maps_url = excluded.maps_url;
+insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('senate_hall_swatantrata_bhawan', 'Senate Hall, Swatantrata Bhawan', null, 'Open', 'Prof. Seema Tiwari', 'https://maps.app.goo.gl/JBTq7K3Bby4drHuF7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 
 insert into public.events (id, title, hindi_name, category, description, rules, judging_criteria, max_participants, max_accompanists, max_total, min_minutes, max_minutes, setup_minutes, entries_per_university) values ('music-classical-vocal', 'Classical Vocal Solo (Hindustani/Karnatak)', null, 'Music', null, '• Either Hindustani or Carnatic style
 • Accompaniment must be live; recorded music not permitted.
@@ -981,7 +982,7 @@ insert into public.events (id, title, hindi_name, category, description, rules, 
 • Colour Harmony & Aesthetic Appeal', 1, null, 1, 120, 150, null, 1) on conflict (id) do update set title = excluded.title, category = excluded.category, rules = excluded.rules;
 
 insert into public.events (id, title, hindi_name, category, description, rules, judging_criteria, max_participants, max_accompanists, max_total, min_minutes, max_minutes, setup_minutes, entries_per_university, venue_coordinator_name) values
-  ('cultural-procession', 'Cultural Procession', 'सांस्कृतिक शोभायात्रा', 'Miscellaneous', 'Assembly Point: Main Gate of the Institute of Environment and Sustainable Development. Time: 01:00 PM.', 'All participating university contingents assemble at the Main Gate of the Institute of Environment and Sustainable Development at 01:00 PM.', 'Non-competitive inaugural cultural procession.', 60, 0, 60, 0, 0, 0, 1, 'Prof. Seema Tiwari'),
+  ('cultural-procession', 'Cultural Procession', 'सांस्कृतिक शोभायात्रा', 'Miscellaneous', 'Assembly Point: Agricultural Ground. Time: 01:00 PM.', 'All participating university contingents assemble at the Agricultural Ground at 01:00 PM.', 'Non-competitive inaugural cultural procession.', 60, 0, 60, 0, 0, 0, 1, 'Prof. Seema Tiwari'),
   ('managers-meet', 'Manager''s Meet', 'प्रबंधक बैठक', 'Miscellaneous', 'Senate Hall, Swatantrata Bhawan', 'Mandatory briefing for Contingent Managers and Officials.', 'Non-competitive schedule event.', 0, 0, 0, 0, 0, 0, 1, 'Prof. Seema Tiwari'),
   ('opening-ceremony', 'Opening Ceremony', 'उद्घाटन समारोह', 'Miscellaneous', 'Inaugural ceremony of Kashi Yuva Mahotsav 2027 at Swatantrata Bhawan.', 'All university contingents to be seated by 03:45 PM.', 'Non-competitive inaugural ceremony.', 0, 0, 0, 0, 0, 0, 1, 'Prof. Seema Tiwari'),
   ('valedictory-ceremony', 'Valedictory Ceremony', 'समापन समारोह', 'Miscellaneous', 'Closing and prize distribution ceremony at Swatantrata Bhawan.', 'Valedictory Ceremony and prize distribution at Swatantrata Bhawan, 10:00 AM.', 'Closing ceremony.', 0, 0, 0, 0, 0, 0, 1, 'Prof. Seema Tiwari')
@@ -2095,3 +2096,285 @@ values (
 on conflict (id) do update
   set name = excluded.name,
       maps_url = excluded.maps_url;
+
+-- =========================================================================
+-- Migration 0025: Official programme venues, schedule, slots, and notices
+-- =========================================================================
+insert into public.venues (
+  id,
+  name,
+  description,
+  live_status,
+  coordinator_name,
+  maps_url,
+  how_to_reach
+)
+values (
+  'senate_hall_swatantrata_bhawan',
+  'Senate Hall, Swatantrata Bhawan',
+  null,
+  'Open',
+  'Prof. Seema Tiwari',
+  'https://maps.app.goo.gl/JBTq7K3Bby4drHuF7',
+  null
+)
+on conflict (id) do update
+  set name = excluded.name,
+      coordinator_name = excluded.coordinator_name,
+      maps_url = excluded.maps_url,
+      updated_at = now();
+
+update public.venues
+set
+  name = 'LT-1, Faculty of Visual Arts',
+  updated_at = now()
+where id = 'faculty_of_visual_arts';
+
+update public.events
+set
+  description = 'Assembly Point: Agricultural Ground. Time: 01:00 PM.',
+  rules = 'All participating university contingents assemble at the Agricultural Ground at 01:00 PM.',
+  venue_coordinator_name = 'Prof. Seema Tiwari',
+  updated_at = now()
+where id = 'cultural-procession';
+
+update public.events
+set
+  description = 'Schedule: 9 Jan 2027 - Quiz (Prelims) 10:00 AM, Quiz (Final) 02:30 PM. Venue: Senate Hall, Swatantrata Bhawan.',
+  venue_coordinator_name = null,
+  updated_at = now()
+where id = 'lit-general-quiz';
+
+update public.events
+set
+  description = 'Senate Hall, Swatantrata Bhawan',
+  venue_coordinator_name = 'Prof. Seema Tiwari',
+  updated_at = now()
+where id = 'managers-meet';
+
+update public.events
+set
+  venue_coordinator_name = 'Prof. Seema Tiwari',
+  updated_at = now()
+where id in (
+  'dance-creative-choreography',
+  'dance-folk-tribal',
+  'theatre-skit',
+  'theatre-mime',
+  'fa-rangoli',
+  'theatre-one-act-play'
+);
+
+update public.events
+set
+  venue_coordinator_name = 'Prof. Sangeeta Pandit',
+  updated_at = now()
+where id in (
+  'music-western-instrumental',
+  'dance-classical',
+  'theatre-mimicry'
+);
+
+update public.events
+set
+  venue_coordinator_name = null,
+  updated_at = now()
+where id in (
+  'music-classical-non-percussion',
+  'music-light-vocal',
+  'lit-elocution-english',
+  'lit-elocution-hindi',
+  'lit-debate-english',
+  'lit-debate-hindi'
+);
+
+do $$
+declare
+  rec record;
+  v_slot_id uuid;
+  v_slot_id_2 uuid;
+begin
+  for rec in
+    select * from (values
+      ('managers-meet',                  1, '09:30'::time, 'senate_hall_swatantrata_bhawan'),
+      ('cultural-procession',            1, '13:00'::time, 'swatantrata_bhawan'),
+      ('music-classical-non-percussion', 3, '09:30'::time, 'k_n_udupa_auditorium'),
+      ('music-light-vocal',              3, '14:30'::time, 'k_n_udupa_auditorium'),
+      ('music-western-instrumental',     3, '09:30'::time, 'pt_onkar_nath_thakur_prekshagrih'),
+      ('dance-creative-choreography',    2, '18:00'::time, 'swatantrata_bhawan'),
+      ('dance-classical',                3, '14:30'::time, 'pt_onkar_nath_thakur_prekshagrih'),
+      ('dance-folk-tribal',              4, '16:00'::time, 'swatantrata_bhawan'),
+      ('theatre-skit',                   4, '09:30'::time, 'swatantrata_bhawan'),
+      ('theatre-mime',                   3, '18:00'::time, 'swatantrata_bhawan'),
+      ('theatre-mimicry',                4, '16:00'::time, 'pt_onkar_nath_thakur_prekshagrih'),
+      ('fa-rangoli',                     4, '14:00'::time, 'swatantrata_bhawan'),
+      ('lit-elocution-english',          2, '11:00'::time, 'senate_hall_swatantrata_bhawan'),
+      ('lit-elocution-hindi',            3, '14:00'::time, 'senate_hall_swatantrata_bhawan'),
+      ('lit-debate-english',             3, '10:00'::time, 'senate_hall_swatantrata_bhawan'),
+      ('lit-debate-hindi',               2, '14:00'::time, 'senate_hall_swatantrata_bhawan')
+    ) as t(event_id, day, start_time, venue_id)
+  loop
+    select id into v_slot_id
+    from public.event_slots
+    where event_id = rec.event_id
+    order by position asc, day asc, id asc
+    limit 1;
+
+    if v_slot_id is not null then
+      update public.event_slots
+      set day = rec.day,
+          start_time = rec.start_time,
+          venue_id = rec.venue_id,
+          label = '',
+          position = 0
+      where id = v_slot_id;
+    elsif exists (select 1 from public.events where id = rec.event_id) then
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values (rec.event_id, rec.day, rec.start_time, rec.venue_id, '', 0);
+    end if;
+  end loop;
+
+  if exists (select 1 from public.events where id = 'lit-general-quiz') then
+    select id into v_slot_id
+    from public.event_slots
+    where event_id = 'lit-general-quiz'
+    order by position asc, day asc, start_time asc, id asc
+    limit 1;
+
+    if v_slot_id is not null then
+      update public.event_slots
+      set day = 4,
+          start_time = '10:00'::time,
+          venue_id = 'senate_hall_swatantrata_bhawan',
+          label = 'Prelims',
+          position = 0
+      where id = v_slot_id;
+    else
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values ('lit-general-quiz', 4, '10:00'::time, 'senate_hall_swatantrata_bhawan', 'Prelims', 0)
+      returning id into v_slot_id;
+    end if;
+
+    select id into v_slot_id_2
+    from public.event_slots
+    where event_id = 'lit-general-quiz'
+      and id <> v_slot_id
+    order by position asc, day asc, start_time asc, id asc
+    limit 1;
+
+    if v_slot_id_2 is not null then
+      update public.event_slots
+      set day = 4,
+          start_time = '14:30'::time,
+          venue_id = 'senate_hall_swatantrata_bhawan',
+          label = 'Final',
+          position = 1
+      where id = v_slot_id_2;
+    else
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values ('lit-general-quiz', 4, '14:30'::time, 'senate_hall_swatantrata_bhawan', 'Final', 1);
+    end if;
+  end if;
+
+  if exists (select 1 from public.events where id = 'theatre-one-act-play') then
+    select id into v_slot_id
+    from public.event_slots
+    where event_id = 'theatre-one-act-play' and day = 2
+    order by position asc, id asc
+    limit 1;
+
+    if v_slot_id is not null then
+      update public.event_slots
+      set start_time = '09:30'::time,
+          venue_id = 'swatantrata_bhawan',
+          label = 'First 9 plays',
+          position = 0
+      where id = v_slot_id;
+    else
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values ('theatre-one-act-play', 2, '09:30'::time, 'swatantrata_bhawan', 'First 9 plays', 0);
+    end if;
+
+    select id into v_slot_id_2
+    from public.event_slots
+    where event_id = 'theatre-one-act-play' and day = 3
+    order by position asc, id asc
+    limit 1;
+
+    if v_slot_id_2 is not null then
+      update public.event_slots
+      set start_time = '09:30'::time,
+          venue_id = 'swatantrata_bhawan',
+          label = '10th to last play',
+          position = 1
+      where id = v_slot_id_2;
+    else
+      insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+      values ('theatre-one-act-play', 3, '09:30'::time, 'swatantrata_bhawan', '10th to last play', 1);
+    end if;
+  end if;
+end $$;
+
+update public.notices
+set
+  title = 'Cultural Procession - 01:00 PM',
+  body = 'Cultural Procession at 01:00 PM. Assembly point: Agricultural Ground. Date: 6 January 2027.'
+where pinned = true
+  and type = 'event'
+  and title like 'Cultural Procession%';
+
+-- =========================================================================
+-- Migration 0026: Official schedule markdown alignment
+-- =========================================================================
+update public.venues
+set
+  name = 'Pt. Omkar Nath Thakur Auditorium',
+  updated_at = now()
+where id = 'pt_onkar_nath_thakur_prekshagrih';
+
+update public.venues
+set
+  name = 'K.N. Udupa Auditorium',
+  updated_at = now()
+where id = 'k_n_udupa_auditorium';
+
+update public.events
+set
+  description = 'Assembly Point: Agricultural Ground. Time: 01:00 PM.',
+  rules = 'All participating university contingents assemble at the Agricultural Ground at 01:00 PM on Day 5 (10 January 2027).',
+  venue_coordinator_name = 'Prof. Seema Tiwari',
+  updated_at = now()
+where id = 'cultural-procession';
+
+do $$
+declare
+  v_slot_id uuid;
+begin
+  select id into v_slot_id
+  from public.event_slots
+  where event_id = 'cultural-procession'
+  order by position asc, day asc, id asc
+  limit 1;
+
+  if v_slot_id is not null then
+    update public.event_slots
+    set day = 5,
+        start_time = '13:00'::time,
+        venue_id = 'swatantrata_bhawan',
+        label = '',
+        position = 0
+    where id = v_slot_id;
+  elsif exists (select 1 from public.events where id = 'cultural-procession') then
+    insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
+    values ('cultural-procession', 5, '13:00'::time, 'swatantrata_bhawan', '', 0);
+  end if;
+end $$;
+
+update public.notices
+set
+  title = 'Cultural Procession - 10 Jan 2027, 01:00 PM',
+  body = 'Cultural Procession at 01:00 PM. Assembly point: Agricultural Ground. Date: 10 January 2027.'
+where pinned = true
+  and type = 'event'
+  and title like 'Cultural Procession%';
+

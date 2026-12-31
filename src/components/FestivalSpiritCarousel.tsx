@@ -85,14 +85,14 @@ export function FestivalSpiritCarousel() {
       {
         href: '/events',
         src: '/images/venues/venue_onkar_nath.jpg',
-        alt: 'Pt. Onkar Nath Thakur Auditorium, BHU',
+        alt: 'Pt. Omkar Nath Thakur Auditorium, BHU',
         title: s.fest_showcase_music_title,
         sub: s.fest_showcase_music_sub,
       },
       {
         href: '/events',
         src: '/images/venues/venue_visual_arts.jpg',
-        alt: 'Faculty of Visual Arts, BHU',
+        alt: 'LT-1, Faculty of Visual Arts, BHU',
         title: s.fest_showcase_arts_title,
         sub: s.fest_showcase_arts_sub,
       },

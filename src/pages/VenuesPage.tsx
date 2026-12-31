@@ -241,7 +241,34 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
   }
 
   const photo = getVenuePhotoUrl(venue.id);
-  const hostedEvents = sortEvents(events.filter((e) => e.venueId === venue.id));
+  const hostedEvents = sortEvents(
+    events.flatMap((ev) => {
+      const slots = [
+        {
+          day: ev.day,
+          startTime: ev.startTime,
+          venueId: ev.venueId,
+          slotLabel: ev.slotLabel || '',
+        },
+        ...(ev.additionalSlots || []).map((slot) => ({
+          day: slot.day,
+          startTime: slot.startTime || ev.startTime,
+          venueId: slot.venueId || ev.venueId,
+          slotLabel: slot.label || '',
+        })),
+      ];
+      return slots
+        .filter((slot) => slot.venueId === venue.id)
+        .map((slot, idx) => ({
+          ...ev,
+          slotKey: `${ev.id}-${idx}-${slot.day}-${slot.startTime}`,
+          day: slot.day,
+          startTime: slot.startTime,
+          venueId: slot.venueId,
+          slotLabel: slot.slotLabel,
+        }));
+    }),
+  );
   const directionsUrl = venueDirectionsHref(venue);
   const howToReachText =
     venue.howToReach ||
@@ -328,12 +355,12 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
                 ev.day > 0
                   ? `${formatDay('en', ev.day)}${dateLabel ? ` (${dateLabel})` : ''}`
                   : '';
-              const scheduleText = [dayPart, ev.startTime || s.to_be_announced]
+              const scheduleText = [dayPart, ev.startTime || s.to_be_announced, ev.slotLabel]
                 .filter(Boolean)
                 .join(' · ');
               return (
                 <button
-                  key={ev.id}
+                  key={ev.slotKey}
                   type="button"
                   className="fest-card fest-card-clickable fest-card-pad stack-xs text-left w-full"
                   onClick={() => navigate(`/events/${encodeURIComponent(ev.id)}`)}

@@ -5,13 +5,28 @@ import { getVenuePhotoUrl } from '../src/data/staticContent.ts';
 import { formatVenueCount } from '../src/i18n/strings.ts';
 import { venueDirectionsHref } from '../src/utils/helpers.ts';
 
-describe('Seminar Hall, Institute of Science venue and Venue Committees', () => {
-  it('adds Seminar Hall, Institute of Science while keeping all existing venues and moving no events', () => {
+describe('Festival venues and Venue Committees', () => {
+  it('keeps all 7 venues including Senate Hall, Swatantrata Bhawan and LT-1, Faculty of Visual Arts', () => {
     const data = JSON.parse(fs.readFileSync('src/data/official_fest_data.json', 'utf8'));
     const ids = data.venues.map((v) => v.id);
-    assert.equal(ids.length, 6);
+    assert.equal(ids.length, 7);
     assert.ok(ids.includes('faculty_lounge_faculty_of_law'));
     assert.ok(ids.includes('seminar_hall_institute_of_science'));
+    assert.ok(ids.includes('senate_hall_swatantrata_bhawan'));
+
+    const visualArts = data.venues.find((v) => v.id === 'faculty_of_visual_arts');
+    assert.equal(visualArts.name, 'LT-1, Faculty of Visual Arts');
+
+    const omkar = data.venues.find((v) => v.id === 'pt_onkar_nath_thakur_prekshagrih');
+    assert.equal(omkar.name, 'Pt. Omkar Nath Thakur Auditorium');
+
+    const udupa = data.venues.find((v) => v.id === 'k_n_udupa_auditorium');
+    assert.equal(udupa.name, 'K.N. Udupa Auditorium');
+
+    const senate = data.venues.find((v) => v.id === 'senate_hall_swatantrata_bhawan');
+    assert.equal(senate.name, 'Senate Hall, Swatantrata Bhawan');
+    assert.equal(senate.mapsUrl, 'https://maps.app.goo.gl/JBTq7K3Bby4drHuF7');
+    assert.equal(getVenuePhotoUrl(senate.id), '/images/venues/venue_swatantrata_bhawan.jpg');
 
     const seminar = data.venues.find((v) => v.id === 'seminar_hall_institute_of_science');
     assert.equal(seminar.name, 'Seminar Hall, Institute of Science');
@@ -25,11 +40,13 @@ describe('Seminar Hall, Institute of Science venue and Venue Committees', () => 
     const movedEvents = data.events.filter((e) => e.venueId === 'seminar_hall_institute_of_science');
     assert.equal(movedEvents.length, 0);
 
-    assert.equal(formatVenueCount('en', data.venues.length), '6 venues');
+    assert.equal(formatVenueCount('en', data.venues.length), '7 venues');
   });
 
-  it('keeps SQL migration 0024, seed.sql, setup_all.sql, and sitemap.xml in sync', () => {
+  it('keeps SQL migration 0024, 0025, 0026, seed.sql, setup_all.sql, and sitemap.xml in sync', () => {
     const mig = fs.readFileSync('supabase/migrations/0024_add_seminar_hall_venue.sql', 'utf8');
+    const mig25 = fs.readFileSync('supabase/migrations/0025_official_programme_update.sql', 'utf8');
+    const mig26 = fs.readFileSync('supabase/migrations/0026_schedule_update_from_official_md.sql', 'utf8');
     const seed = fs.readFileSync('supabase/seed.sql', 'utf8');
     const setupAll = fs.readFileSync('supabase/setup_all.sql', 'utf8');
     const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
@@ -40,7 +57,17 @@ describe('Seminar Hall, Institute of Science venue and Venue Committees', () => 
       assert.match(sql, /'https:\/\/share\.google\/Vw2peVI6v6H76kAeD'/);
       assert.match(sql, /on conflict \(id\) do update/i);
     }
+    for (const sql of [mig25, seed, setupAll]) {
+      assert.match(sql, /'senate_hall_swatantrata_bhawan'/);
+      assert.match(sql, /'Senate Hall, Swatantrata Bhawan'/);
+      assert.match(sql, /'LT-1, Faculty of Visual Arts'/);
+    }
+    for (const sql of [mig26, seed, setupAll]) {
+      assert.match(sql, /'Pt\. Omkar Nath Thakur Auditorium'/);
+      assert.match(sql, /'K\.N\. Udupa Auditorium'/);
+    }
     assert.match(sitemap, /\/venues\/seminar_hall_institute_of_science<\/loc>/);
+    assert.match(sitemap, /\/venues\/senate_hall_swatantrata_bhawan<\/loc>/);
   });
 
   it('stores all 5 Venue Committees offline with Chairperson first, dept/role, and no emails or phone numbers', () => {

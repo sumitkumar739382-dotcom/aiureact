@@ -239,7 +239,7 @@ const EN = {
   lf_status_open: 'Open',
   lf_status_returned: 'Returned',
   lf_status_hidden: 'Hidden',
-  accommodation_intro: 'The 12 BHU hostels identified for the festival are listed below. Use Open in Google Maps to check each location.',
+  accommodation_intro: 'The 13 BHU hostels identified for the festival are listed below. Use Open in Google Maps to check each location.',
   accommodation_note: 'Links open Google Maps for each hostel name.',
   hostel_photo_pending: 'Photo not yet added',
   max_participants_label: 'Max Participants',

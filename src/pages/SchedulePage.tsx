@@ -25,7 +25,9 @@ export function SchedulePage() {
             day: ev.day,
             startTime: ev.startTime,
             venueId: ev.venueId,
-            label: ev.additionalSlots?.length ? 'First 9 plays' : '',
+            label:
+              ev.slotLabel ||
+              (ev.id === 'theatre-one-act-play' && ev.additionalSlots?.length ? 'First 9 plays' : ''),
           },
           ...(ev.additionalSlots || []).map((slot) => ({
             day: slot.day,
@@ -34,9 +36,9 @@ export function SchedulePage() {
             label: slot.label || '',
           })),
         ];
-        return slots.map((slot) => ({
+        return slots.map((slot, idx) => ({
           ...ev,
-          slotKey: `${ev.id}-${slot.day}-${slot.startTime}`,
+          slotKey: `${ev.id}-${idx}-${slot.day}-${slot.startTime}`,
           slotLabel: slot.label || '',
           day: slot.day,
           startTime: slot.startTime,

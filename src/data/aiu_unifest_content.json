@@ -45,7 +45,7 @@
    "qrOnBrochure": true
   },
   {
-   "name": "Pt. Onkar Nath Thakur Prekshagrih",
+   "name": "Pt. Omkar Nath Thakur Auditorium",
    "qrOnBrochure": true
   },
   {
@@ -53,15 +53,19 @@
    "qrOnBrochure": true
   },
   {
-   "name": "Faculty of Visual Arts",
+   "name": "LT-1, Faculty of Visual Arts",
    "qrOnBrochure": true
   },
   {
-   "name": "K N Udupa Auditorium",
+   "name": "K.N. Udupa Auditorium",
    "qrOnBrochure": true
   },
   {
    "name": "Seminar Hall, Institute of Science",
+   "qrOnBrochure": false
+  },
+  {
+   "name": "Senate Hall, Swatantrata Bhawan",
    "qrOnBrochure": false
   }
  ],
@@ -854,7 +858,7 @@
    "Performance Participation (cultural troops perform)"
   ],
   "rules": [
-   "Held on inaugural day before the formal inaugural ceremony",
+   "Assembly Point: Agricultural Ground at 01:00 PM on Day 5 (10 January 2027)",
    "Team Managers deposit two university flags near the registration desk (ideal size 6 ft x 4 ft); flags hoisted before procession",
    "Bring local/regional costumes",
    "Host provides flag poles",
@@ -1413,7 +1417,7 @@
   },
   {
    "venueId": "pt_onkar_nath_thakur_prekshagrih",
-   "venueName": "Pt. Onkar Nath Thakur Prekshagrih",
+   "venueName": "Pt. Omkar Nath Thakur Auditorium",
    "eventsNote": "Music, Classical Dance",
    "chairperson": {
     "name": "Prof. Sangeeta Pandit",
@@ -1431,7 +1435,7 @@
   },
   {
    "venueId": "faculty_of_visual_arts",
-   "venueName": "Faculty of Visual Arts",
+   "venueName": "LT-1, Faculty of Visual Arts",
    "eventsNote": "Visual Arts events",
    "chairperson": {
     "name": "Prof. Jasminder Kaur",
@@ -1468,7 +1472,7 @@
   },
   {
    "venueId": "k_n_udupa_auditorium",
-   "venueName": "K N Udupa Auditorium",
+   "venueName": "K.N. Udupa Auditorium",
    "eventsNote": "",
    "chairperson": {
     "name": "Prof. K.A. Chanchal",

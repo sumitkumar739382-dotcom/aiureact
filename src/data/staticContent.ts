@@ -128,10 +128,12 @@ export const HOSTELS: Hostel[] = [
   { id: 'lal_bahadur_shastri', name: 'Lal Bahadur Shastri Hostel', imageUrl: '/assets/aistudio/lbs_hostel_5afa5321.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lal+Bahadur+Shastri+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
   { id: 'brajnath', name: 'Pt. Brajnath Hostel', imageUrl: '/images/hostels/hostel_brajnath.webp', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pt+Brajnath+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
   { id: 'rama_krishna', name: 'Rama Krishna Hostel', imageUrl: '/assets/aistudio/ramakrishna_hostel_e16c8449.jpg', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Rama+Krishna+Hostel%2C+Banaras+Hindu+University%2C+Varanasi' },
+  { id: 'nursing_bhu_trauma_centre', name: 'Nursing Hostel, BHU Trauma Centre', imageUrl: '/images/hostels/hostel_new_pg_girls.jpg', mapsUrl: 'https://maps.app.goo.gl/UoDEYr3Hw6QY5i2q7' },
 ];
 
 export const VENUE_PHOTOS: Record<string, string> = {
   swatantrata_bhawan: '/images/venues/venue_swatantrata_bhawan.jpg',
+  senate_hall_swatantrata_bhawan: '/images/venues/venue_swatantrata_bhawan.jpg',
   pt_onkar_nath_thakur_prekshagrih: '/images/venues/venue_onkar_nath.jpg',
   faculty_lounge_faculty_of_law: '/images/venues/venue_faculty_of_law.jpg',
   faculty_of_visual_arts: '/images/venues/venue_visual_arts.jpg',

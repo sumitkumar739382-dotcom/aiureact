@@ -72,7 +72,7 @@ describe('Daily Bites newsletter', () => {
     assert.match(css, /\.daily-bites-card\s*\{/);
     assert.match(css, /\[data-theme="dark"\] \.daily-bites-card/);
     assert.doesNotMatch(
-      css.slice(css.indexOf('/* Daily Bites')),
+      css.slice(css.indexOf('/* Daily Bites'), css.indexOf('/* ===== Admin Live Vercel Web Analytics')),
       /backdrop-filter:|filter:\s*blur|@keyframes|animation:/,
     );
 

@@ -371,6 +371,7 @@ export function mapEventRow(
   const minM = row.min_minutes != null ? Number(row.min_minutes) : null;
   const maxM = row.max_minutes != null ? Number(row.max_minutes) : null;
   const setupM = row.setup_minutes != null ? Number(row.setup_minutes) : null;
+  const slotLabel = slot?.label ? String(slot.label).trim() : '';
   return {
     id: String(row.id || ''),
     title: String(row.title || ''),
@@ -382,6 +383,7 @@ export function mapEventRow(
     day: slot?.day != null ? Number(slot.day) : 0,
     startTime: slot?.start_time ? formatTimeFromPg(slot.start_time) : '',
     venueId: slot?.venue_id ? String(slot.venue_id) : '',
+    ...(slotLabel ? { slotLabel } : {}),
     durationMin: maxM && maxM > 0 ? maxM : minM && minM > 0 ? minM : 0,
     maxParticipants: Number(row.max_participants ?? 0),
     maxAccompanists: Number(row.max_accompanists ?? 0),
@@ -587,18 +589,27 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
           label: s.label ? String(s.label) : undefined,
         }))
         .filter((s) => s.day > 0);
+      const fallbackAdditional =
+        local?.additionalSlots && local.additionalSlots.length > 0
+          ? local.additionalSlots.filter(
+              (slot) => !(slot.day === mapped.day && slot.startTime === mapped.startTime),
+            )
+          : [];
       const additionalSlots =
         remoteAdditional.length > 0
           ? remoteAdditional
-          : local?.additionalSlots && local.additionalSlots.length > 0
-            ? local.additionalSlots
+          : fallbackAdditional.length > 0
+            ? fallbackAdditional
             : undefined;
       if (local) {
+        const mergedSlotLabel =
+          mapped.slotLabel || (additionalSlots?.length ? local.slotLabel : undefined);
         return {
           ...mapped,
           day: mapped.day || local.day,
           startTime: mapped.startTime || local.startTime,
           venueId: mapped.venueId || local.venueId,
+          ...(mergedSlotLabel ? { slotLabel: mergedSlotLabel } : {}),
           ...(additionalSlots ? { additionalSlots } : {}),
         };
       }

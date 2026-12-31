@@ -61,9 +61,9 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.match(src, /selectedId === '__campus__'\s*\?\s*null/);
   });
 
-  it('builds Google Maps embed and directions URLs for BHU campus and all 6 official venues', () => {
+  it('builds Google Maps embed and directions URLs for BHU campus and all 7 official venues', () => {
     const data = JSON.parse(fs.readFileSync('src/data/official_fest_data.json', 'utf8'));
-    assert.equal(data.venues.length, 6);
+    assert.equal(data.venues.length, 7);
 
     assert.equal(venueEmbedSrc(null), BHU_CAMPUS_EMBED_URL);
     assert.equal(venueDirectionsHref(null), BHU_CAMPUS_MAPS_URL);

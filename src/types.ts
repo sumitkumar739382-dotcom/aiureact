@@ -53,6 +53,7 @@ export interface FestivalEvent {
   day: number;
   startTime: string;
   venueId: string;
+  slotLabel?: string;
   additionalSlots?: EventScheduleSlot[];
   durationMin: number;
   maxParticipants: number;
