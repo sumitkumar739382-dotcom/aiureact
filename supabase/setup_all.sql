@@ -2341,7 +2341,7 @@ where id = 'k_n_udupa_auditorium';
 update public.events
 set
   description = 'Assembly Point: Agricultural Ground. Time: 01:00 PM.',
-  rules = 'All participating university contingents assemble at the Agricultural Ground at 01:00 PM on Day 5 (10 January 2027).',
+  rules = 'All participating university contingents assemble at the Agricultural Ground at 01:00 PM on Day 1 (6 January 2027).',
   venue_coordinator_name = 'Prof. Seema Tiwari',
   updated_at = now()
 where id = 'cultural-procession';
@@ -2358,7 +2358,7 @@ begin
 
   if v_slot_id is not null then
     update public.event_slots
-    set day = 5,
+    set day = 1,
         start_time = '13:00'::time,
         venue_id = 'swatantrata_bhawan',
         label = '',
@@ -2366,14 +2366,14 @@ begin
     where id = v_slot_id;
   elsif exists (select 1 from public.events where id = 'cultural-procession') then
     insert into public.event_slots (event_id, day, start_time, venue_id, label, position)
-    values ('cultural-procession', 5, '13:00'::time, 'swatantrata_bhawan', '', 0);
+    values ('cultural-procession', 1, '13:00'::time, 'swatantrata_bhawan', '', 0);
   end if;
 end $$;
 
 update public.notices
 set
-  title = 'Cultural Procession - 10 Jan 2027, 01:00 PM',
-  body = 'Cultural Procession at 01:00 PM. Assembly point: Agricultural Ground. Date: 10 January 2027.'
+  title = 'Cultural Procession - 6 Jan 2027, 01:00 PM',
+  body = 'Cultural Procession at 01:00 PM. Assembly point: Agricultural Ground. Date: 6 January 2027.'
 where pinned = true
   and type = 'event'
   and title like 'Cultural Procession%';

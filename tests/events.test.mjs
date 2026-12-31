@@ -62,7 +62,7 @@ describe('event merge, category helpers, and sort', () => {
 
     const expected = [
       ['managers-meet', 1, '09:30 AM', 'senate_hall_swatantrata_bhawan'],
-      ['cultural-procession', 5, '01:00 PM', 'swatantrata_bhawan'],
+      ['cultural-procession', 1, '01:00 PM', 'swatantrata_bhawan'],
       ['music-classical-non-percussion', 3, '09:30 AM', 'k_n_udupa_auditorium'],
       ['music-light-vocal', 3, '02:30 PM', 'k_n_udupa_auditorium'],
       ['music-western-instrumental', 3, '09:30 AM', 'pt_onkar_nath_thakur_prekshagrih'],
@@ -104,8 +104,8 @@ describe('event merge, category helpers, and sort', () => {
 
     assert.match(byId.get('cultural-procession').description, /Agricultural Ground/);
     const processionNotice = data.notices.find((n) => n.id === 'sched-cultural-procession');
-    assert.match(processionNotice.title, /10 Jan 2027, 01:00 PM/);
-    assert.match(processionNotice.body, /Agricultural Ground.*10 January 2027/);
+    assert.match(processionNotice.title, /6 Jan 2027, 01:00 PM/);
+    assert.match(processionNotice.body, /Agricultural Ground.*6 January 2027/);
 
     const mig25 = fs.readFileSync('supabase/migrations/0025_official_programme_update.sql', 'utf8');
     assert.match(mig25, /'senate_hall_swatantrata_bhawan'/);
@@ -119,7 +119,7 @@ describe('event merge, category helpers, and sort', () => {
     const mig26 = fs.readFileSync('supabase/migrations/0026_schedule_update_from_official_md.sql', 'utf8');
     assert.match(mig26, /'Pt\. Omkar Nath Thakur Auditorium'/);
     assert.match(mig26, /'K\.N\. Udupa Auditorium'/);
-    assert.match(mig26, /day = 5,\s*start_time = '13:00'::time,\s*venue_id = 'swatantrata_bhawan'/s);
+    assert.match(mig26, /day = 1,\s*start_time = '13:00'::time,\s*venue_id = 'swatantrata_bhawan'/s);
 
     const valedictoryNotice = data.notices.find((n) => n.id === 'sched-valedictory');
     assert.match(valedictoryNotice.body, /Swatantrata Bhawan/);
