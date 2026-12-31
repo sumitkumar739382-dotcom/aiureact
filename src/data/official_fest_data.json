@@ -21,16 +21,6 @@
       "coordinatorName": "Prof. Sangeeta Pandit"
     },
     {
-      "id": "faculty_lounge_faculty_of_law",
-      "name": "Faculty Lounge, Faculty of Law",
-      "qrOnBrochure": true,
-      "hasCoordinates": true,
-      "lat": 25.2696384,
-      "lng": 82.9982958,
-      "mapsUrl": "https://maps.app.goo.gl/oyfynVaCKB89rKfJ8",
-      "coordinatorName": "Prof. Krishna Nand Singh"
-    },
-    {
       "id": "faculty_of_visual_arts",
       "name": "LT-1, Faculty of Visual Arts",
       "qrOnBrochure": true,
@@ -48,16 +38,6 @@
       "lat": 25.2736273,
       "lng": 82.9997481,
       "mapsUrl": "https://maps.app.goo.gl/MXY7k2Uk7DqcmHtp6",
-      "coordinatorName": ""
-    },
-    {
-      "id": "seminar_hall_institute_of_science",
-      "name": "Seminar Hall, Institute of Science",
-      "qrOnBrochure": false,
-      "hasCoordinates": false,
-      "lat": null,
-      "lng": null,
-      "mapsUrl": "https://share.google/Vw2peVI6v6H76kAeD",
       "coordinatorName": ""
     },
     {

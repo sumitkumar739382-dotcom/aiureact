@@ -81,22 +81,12 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues/faculty_lounge_faculty_of_law</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://youthfestbhu.vercel.app/venues/faculty_of_visual_arts</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://youthfestbhu.vercel.app/venues/k_n_udupa_auditorium</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://youthfestbhu.vercel.app/venues/seminar_hall_institute_of_science</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

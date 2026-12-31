@@ -545,23 +545,26 @@ export async function fetchAllPublicData(): Promise<PublicDataBundle> {
     ]);
 
   // Merge coordinates from bundled venues when Supabase venue rows lack lat/lng columns
+  // and exclude any retired venue rows no longer present in official_fest_data.json
   const bundledVenueCoords = new Map(bundled.venues.map((v) => [v.id, v]));
-  const venues: Venue[] = (venuesRes || []).map((row) => {
-    const mapped = mapVenueRow(row);
-    if (!mapped.hasCoordinates) {
-      const local = bundledVenueCoords.get(mapped.id);
-      if (local && local.lat !== null && local.lng !== null) {
-        return {
-          ...mapped,
-          lat: local.lat,
-          lng: local.lng,
-          hasCoordinates: true,
-          qrOnBrochure: mapped.qrOnBrochure ?? local.qrOnBrochure,
-        };
+  const venues: Venue[] = (venuesRes || [])
+    .map((row) => {
+      const mapped = mapVenueRow(row);
+      if (!mapped.hasCoordinates) {
+        const local = bundledVenueCoords.get(mapped.id);
+        if (local && local.lat !== null && local.lng !== null) {
+          return {
+            ...mapped,
+            lat: local.lat,
+            lng: local.lng,
+            hasCoordinates: true,
+            qrOnBrochure: mapped.qrOnBrochure ?? local.qrOnBrochure,
+          };
+        }
       }
-    }
-    return mapped;
-  });
+      return mapped;
+    })
+    .filter((v) => bundledVenueCoords.has(v.id));
 
   // Group slots per event so multi-day events (e.g. One Act Play) show on every scheduled day
   const slotsByEvent = new Map<string, Record<string, unknown>[]>();

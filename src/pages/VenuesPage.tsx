@@ -275,7 +275,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
     (venue.directions?.[0]?.steps?.length ? venue.directions[0].steps.join(' • ') : '');
   const travel = officialContent?.howToReach;
 
-  const showCapacity = venue.id !== 'faculty_lounge_faculty_of_law' && Boolean(venue.capacity && venue.capacity > 0);
+  const showCapacity = Boolean(venue.capacity && venue.capacity > 0);
 
   return (
     <div className="stack-md">

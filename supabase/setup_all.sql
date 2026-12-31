@@ -731,10 +731,8 @@ grant execute on function public.delete_staff_account(uuid) to authenticated;
 
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('swatantrata_bhawan', 'Swatantrata Bhawan', null, 'Open', 'Prof. Seema Tiwari', 'https://maps.app.goo.gl/JBTq7K3Bby4drHuF7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('pt_onkar_nath_thakur_prekshagrih', 'Pt. Omkar Nath Thakur Auditorium', null, 'Open', 'Prof. Sangeeta Pandit', 'https://maps.app.goo.gl/LQ7FUaxK7xqzuaVE7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
-insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('faculty_lounge_faculty_of_law', 'Faculty Lounge, Faculty of Law', null, 'Open', 'Prof. Krishna Nand Singh', 'https://maps.app.goo.gl/oyfynVaCKB89rKfJ8', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('faculty_of_visual_arts', 'LT-1, Faculty of Visual Arts', null, 'Open', 'Prof. Jasminder Kaur', 'https://maps.app.goo.gl/JTPGZovuwxSJW9Ad7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('k_n_udupa_auditorium', 'K.N. Udupa Auditorium', null, 'Open', null, 'https://maps.app.goo.gl/MXY7k2Uk7DqcmHtp6', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
-insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('seminar_hall_institute_of_science', 'Seminar Hall, Institute of Science', null, 'Open', null, 'https://share.google/Vw2peVI6v6H76kAeD', null) on conflict (id) do update set name = excluded.name, maps_url = excluded.maps_url;
 insert into public.venues (id, name, description, live_status, coordinator_name, maps_url, how_to_reach) values ('senate_hall_swatantrata_bhawan', 'Senate Hall, Swatantrata Bhawan', null, 'Open', 'Prof. Seema Tiwari', 'https://maps.app.goo.gl/JBTq7K3Bby4drHuF7', null) on conflict (id) do update set name = excluded.name, coordinator_name = excluded.coordinator_name, maps_url = excluded.maps_url;
 
 insert into public.events (id, title, hindi_name, category, description, rules, judging_criteria, max_participants, max_accompanists, max_total, min_minutes, max_minutes, setup_minutes, entries_per_university) values ('music-classical-vocal', 'Classical Vocal Solo (Hindustani/Karnatak)', null, 'Music', null, '• Either Hindustani or Carnatic style
@@ -2071,31 +2069,6 @@ drop policy if exists "Staff delete daily_bites" on public.daily_bites;
 create policy "Staff delete daily_bites" on public.daily_bites
   for delete to authenticated
   using (public.is_staff_with(array['super_admin', 'organiser']));
-
--- =========================================================================
--- Migration 0024: Add Seminar Hall, Institute of Science venue
--- =========================================================================
-insert into public.venues (
-  id,
-  name,
-  description,
-  live_status,
-  coordinator_name,
-  maps_url,
-  how_to_reach
-)
-values (
-  'seminar_hall_institute_of_science',
-  'Seminar Hall, Institute of Science',
-  null,
-  'Open',
-  null,
-  'https://share.google/Vw2peVI6v6H76kAeD',
-  null
-)
-on conflict (id) do update
-  set name = excluded.name,
-      maps_url = excluded.maps_url;
 
 -- =========================================================================
 -- Migration 0025: Official programme venues, schedule, slots, and notices

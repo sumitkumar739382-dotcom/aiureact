@@ -49,20 +49,12 @@
    "qrOnBrochure": true
   },
   {
-   "name": "Faculty Lounge, Faculty of Law",
-   "qrOnBrochure": true
-  },
-  {
    "name": "LT-1, Faculty of Visual Arts",
    "qrOnBrochure": true
   },
   {
    "name": "K.N. Udupa Auditorium",
    "qrOnBrochure": true
-  },
-  {
-   "name": "Seminar Hall, Institute of Science",
-   "qrOnBrochure": false
   },
   {
    "name": "Senate Hall, Swatantrata Bhawan",
@@ -1449,25 +1441,6 @@
     { "name": "Dr. Ashish Gupta", "department": "Visual Arts", "role": "Member" },
     { "name": "Dr. Suresh Chandra Jangid", "department": "Visual Arts", "role": "Member" },
     { "name": "Dr. Rukmini Jaiswal", "department": "MMV", "role": "Member" }
-   ]
-  },
-  {
-   "venueId": "seminar_hall_institute_of_science",
-   "venueName": "Seminar Hall, Institute of Science",
-   "eventsNote": "",
-   "chairperson": {
-    "name": "Prof. Ashutosh Mohan",
-    "department": "Management Studies",
-    "role": "Chairperson"
-   },
-   "members": [
-    { "name": "Prof. Sruti Trivedi", "department": "Chemistry", "role": "Member" },
-    { "name": "Dr. Sudhakar Srivastava", "department": "ESD", "role": "Member" },
-    { "name": "Dr. Akhtar Ali", "department": "Science", "role": "Member" },
-    { "name": "Dr. Shailendra Kr. Singh", "department": "Arts", "role": "Member" },
-    { "name": "Dr. Yogendra Pandey", "department": "Education", "role": "Member" },
-    { "name": "Dr. Ashish Pathak", "department": "Institute of Science", "role": "Member" },
-    { "name": "Dr. Mayank Pratap", "department": "Law", "role": "Member" }
    ]
   },
   {

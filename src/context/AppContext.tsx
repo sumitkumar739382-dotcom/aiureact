@@ -671,32 +671,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const lastSliceHashesRef = useRef<Record<string, string>>({});
 
-  const applyPublicBundle = useCallback((bundle: PublicDataBundle) => {
-    const hashes = lastSliceHashesRef.current;
-    const setIfChanged = <T,>(key: string, value: T, setter: (v: T) => void) => {
-      const nextHash = serializeForCompare(value);
-      if (nextHash && hashes[key] === nextHash) return;
-      if (nextHash) hashes[key] = nextHash;
-      setter(value);
-    };
+  const officialVenueIds = useMemo(
+    () => new Set(initialBundled.venues.map((v) => v.id)),
+    [initialBundled.venues],
+  );
 
-    const approvedGallery = bundle.gallery.filter((g) => g.status !== 'pending');
-    setIfChanged('events', bundle.events, setEvents);
-    setIfChanged('venues', bundle.venues, setVenues);
-    setIfChanged('notices', bundle.notices, setNotices);
-    setIfChanged('dailyBites', bundle.dailyBites || [], setDailyBites);
-    setIfChanged('contingents', bundle.contingents, setContingents);
-    setIfChanged('contacts', bundle.emergencyContacts, setEmergencyContacts);
-    setIfChanged('gallery', approvedGallery, setGallery);
-    setIfChanged('officialContent', bundle.officialContent, setOfficialContent);
-    setIfChanged('driveUrl', bundle.driveUploadUrl, setRawDriveUrl);
-    setIfChanged('youtubeLiveUrl', bundle.youtubeLiveUrl || '', setYoutubeLiveUrl);
-    setDataSource((prev) => (prev === bundle.source ? prev : bundle.source));
-    setFallbackReason((prev) => {
-      const next = bundle.source === 'supabase' ? '' : 'offline';
-      return prev === next ? prev : next;
-    });
-  }, []);
+  const applyPublicBundle = useCallback(
+    (bundle: PublicDataBundle) => {
+      const hashes = lastSliceHashesRef.current;
+      const setIfChanged = <T,>(key: string, value: T, setter: (v: T) => void) => {
+        const nextHash = serializeForCompare(value);
+        if (nextHash && hashes[key] === nextHash) return;
+        if (nextHash) hashes[key] = nextHash;
+        setter(value);
+      };
+
+      const approvedGallery = bundle.gallery.filter((g) => g.status !== 'pending');
+      const activeVenues = bundle.venues.filter((v) => officialVenueIds.has(v.id));
+      setIfChanged('events', bundle.events, setEvents);
+      setIfChanged('venues', activeVenues.length > 0 ? activeVenues : initialBundled.venues, setVenues);
+      setIfChanged('notices', bundle.notices, setNotices);
+      setIfChanged('dailyBites', bundle.dailyBites || [], setDailyBites);
+      setIfChanged('contingents', bundle.contingents, setContingents);
+      setIfChanged('contacts', bundle.emergencyContacts, setEmergencyContacts);
+      setIfChanged('gallery', approvedGallery, setGallery);
+      setIfChanged('officialContent', bundle.officialContent, setOfficialContent);
+      setIfChanged('driveUrl', bundle.driveUploadUrl, setRawDriveUrl);
+      setIfChanged('youtubeLiveUrl', bundle.youtubeLiveUrl || '', setYoutubeLiveUrl);
+      setDataSource((prev) => (prev === bundle.source ? prev : bundle.source));
+      setFallbackReason((prev) => {
+        const next = bundle.source === 'supabase' ? '' : 'offline';
+        return prev === next ? prev : next;
+      });
+    },
+    [initialBundled.venues, officialVenueIds],
+  );
 
   const refreshRemoteData = useCallback(async (force = false) => {
     if (!isSupabaseConfigured()) {

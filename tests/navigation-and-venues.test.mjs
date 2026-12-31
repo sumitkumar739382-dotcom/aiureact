@@ -61,9 +61,9 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.match(src, /selectedId === '__campus__'\s*\?\s*null/);
   });
 
-  it('builds Google Maps embed and directions URLs for BHU campus and all 7 official venues', () => {
+  it('builds Google Maps embed and directions URLs for BHU campus and all 5 official venues', () => {
     const data = JSON.parse(fs.readFileSync('src/data/official_fest_data.json', 'utf8'));
-    assert.equal(data.venues.length, 7);
+    assert.equal(data.venues.length, 5);
 
     assert.equal(venueEmbedSrc(null), BHU_CAMPUS_EMBED_URL);
     assert.equal(venueDirectionsHref(null), BHU_CAMPUS_MAPS_URL);
@@ -71,17 +71,7 @@ describe('venue coordinates and Google Maps integration', () => {
     assert.match(BHU_CAMPUS_EMBED_URL, /output=embed/);
 
     const uniquePairs = new Set();
-    const unmappedIds = [];
     for (const v of data.venues) {
-      if (v.id === 'seminar_hall_institute_of_science') {
-        assert.equal(hasValidCoordinates(v.lat, v.lng), false);
-        assert.equal(v.mapsUrl, 'https://share.google/Vw2peVI6v6H76kAeD');
-        assert.equal(venueDirectionsHref(v), 'https://share.google/Vw2peVI6v6H76kAeD');
-        assert.match(venueEmbedSrc(v), /Seminar%20Hall/);
-        unmappedIds.push(v.id);
-        continue;
-      }
-
       assert.equal(hasValidCoordinates(v.lat, v.lng), true, `Missing coords for ${v.id}`);
       uniquePairs.add(`${v.lat},${v.lng}`);
 
@@ -91,8 +81,7 @@ describe('venue coordinates and Google Maps integration', () => {
       const dir = venueDirectionsHref(v);
       assert.equal(dir, v.mapsUrl);
     }
-    assert.equal(uniquePairs.size, 5);
-    assert.deepEqual(unmappedIds, ['seminar_hall_institute_of_science']);
+    assert.equal(uniquePairs.size, 4);
 
     assert.equal(
       venueDirectionsHref({ lat: 25.26, lng: 82.99 }),
@@ -176,9 +165,8 @@ describe('hidden admin and staff login entry points', () => {
     assert.match(home, /onClick=\{openAdminPanel\}/);
   });
 
-  it('hides capacity on faculty_lounge_faculty_of_law and renders Program Schedule before collapsible How to Reach', () => {
+  it('renders Program Schedule before collapsible How to Reach on VenueDetailPage', () => {
     const venues = fs.readFileSync('src/pages/VenuesPage.tsx', 'utf8');
-    assert.match(venues, /faculty_lounge_faculty_of_law/);
     const schedIdx = venues.indexOf('s.program_schedule_heading');
     const reachIdx = venues.indexOf('s.how_to_reach_heading');
     assert.ok(schedIdx > 0 && reachIdx > schedIdx);

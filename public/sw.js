@@ -34,7 +34,6 @@ const PRECACHE_URLS = [
   '/images/venues/venue_swatantrata_bhawan.jpg',
   '/images/venues/venue_k_n_udupa.webp',
   '/images/venues/venue_onkar_nath.jpg',
-  '/images/venues/venue_faculty_of_law.jpg',
   '/images/venues/venue_visual_arts.jpg',
   '/icons/icon-192.png',
   '/icons/apple-touch-icon.png',

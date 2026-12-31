@@ -135,10 +135,8 @@ export const VENUE_PHOTOS: Record<string, string> = {
   swatantrata_bhawan: '/images/venues/venue_swatantrata_bhawan.jpg',
   senate_hall_swatantrata_bhawan: '/images/venues/venue_swatantrata_bhawan.jpg',
   pt_onkar_nath_thakur_prekshagrih: '/images/venues/venue_onkar_nath.jpg',
-  faculty_lounge_faculty_of_law: '/images/venues/venue_faculty_of_law.jpg',
   faculty_of_visual_arts: '/images/venues/venue_visual_arts.jpg',
   k_n_udupa_auditorium: '/images/venues/venue_k_n_udupa.webp',
-  seminar_hall_institute_of_science: '/assets/aistudio/image_5ca17427.png',
 };
 
 export const GALLERY_LOCAL_PHOTOS: Record<string, string> = {
