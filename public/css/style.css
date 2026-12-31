@@ -3828,7 +3828,7 @@ img {
   border: 1px solid var(--ticket-card-border);
   border-radius: 12px;
   box-shadow: var(--ticket-card-shadow);
-  overflow: hidden;
+  overflow: visible;
   transition: transform 0.14s ease, border-color 0.16s ease;
 }
 
@@ -3883,8 +3883,7 @@ img {
   position: absolute;
   left: -1px;
   width: 14px;
-  height: 14px;
-  border-radius: 50%;
+  height: 7px;
   background: var(--ticket-notch-bg);
   border: 1px solid var(--ticket-card-border);
   transform: translateX(-50%);
@@ -3893,11 +3892,15 @@ img {
 }
 
 .ticket-perf::before {
-  top: -18px;
+  top: -11px;
+  border-radius: 0 0 999px 999px;
+  border-top: 0;
 }
 
 .ticket-perf::after {
-  bottom: -18px;
+  bottom: -11px;
+  border-radius: 999px 999px 0 0;
+  border-bottom: 0;
 }
 
 .ticket-body {
