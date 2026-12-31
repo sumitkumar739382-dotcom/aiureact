@@ -66,19 +66,16 @@ describe('Cloudflare deployment configuration', () => {
     }
   });
 
-  it('includes Cloudflare Pages SPA fallback in public/_redirects and copies configs to dist/', () => {
-    const redirects = fs.readFileSync('public/_redirects', 'utf8');
-    assert.match(redirects, /^\/\*\s+\/index\.html\s+200$/m);
+  it('uses wrangler.jsonc single-page-application handling without _redirects and copies _headers to dist/', () => {
+    const cfg = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+    assert.equal(cfg.assets?.not_found_handling, 'single-page-application');
+    assert.equal(fs.existsSync('public/_redirects'), false, 'public/_redirects must not exist');
+    assert.equal(fs.existsSync('dist/_redirects'), false, 'dist/_redirects must not exist');
 
     assert.ok(fs.existsSync('dist/_headers'), 'dist/_headers must exist after build');
-    assert.ok(fs.existsSync('dist/_redirects'), 'dist/_redirects must exist after build');
     assert.equal(
       fs.readFileSync('dist/_headers', 'utf8'),
       fs.readFileSync('public/_headers', 'utf8'),
-    );
-    assert.equal(
-      fs.readFileSync('dist/_redirects', 'utf8'),
-      fs.readFileSync('public/_redirects', 'utf8'),
     );
   });
 });

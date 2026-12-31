@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Analytics } from '@vercel/analytics/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
@@ -278,7 +277,6 @@ export default function App() {
           <RouteView />
         </ErrorBoundary>
       </Layout>
-      <Analytics />
     </AppProvider>
   );
 }
