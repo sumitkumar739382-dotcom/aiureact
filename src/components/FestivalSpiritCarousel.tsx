@@ -11,15 +11,15 @@ import { isTabActiveAndOnline } from '../utils/polling';
 import { LightboxModal, ResilientImg, type LightboxItem } from './ui';
 
 const MAX_SPIRIT_PHOTOS = 18;
-const MIN_MARQUEE_ITEMS = 3;
+const MIN_MARQUEE_ITEMS = 5;
 
 export function FestivalSpiritCarousel() {
   const { s, gallery, events, navigate, refreshGallery } = useApp();
 
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [galleryError, setGalleryError] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   const loadSupabaseGallery = useCallback(
     (quiet = false, force = false) => {
@@ -109,9 +109,8 @@ export function FestivalSpiritCarousel() {
 
   const canAutoScroll = spiritPhotos.length >= MIN_MARQUEE_ITEMS;
   const isInitialLoading = galleryLoading && spiritPhotos.length === 0;
-  const pauseLabel = isPaused ? 'Play gallery scroll' : 'Pause gallery scroll';
 
-  const renderPhotoCard = (item: GalleryItem, idx: number, isClone: boolean) => {
+  const renderPhotoCard = (item: GalleryItem, idx: number, isClone = false) => {
     const fullSrc = resolveGalleryImage(item.imageKey);
     const thumbSrc = getDriveThumbnailUrl(fullSrc, 800);
     const dayLabel = formatDay('en', item.day);
@@ -120,11 +119,11 @@ export function FestivalSpiritCarousel() {
 
     return (
       <button
-        key={isClone ? `clone-${item.id}` : item.id}
+        key={isClone ? `${item.id}-clone` : item.id}
         type="button"
         className="spirit-slide-card"
-        tabIndex={isClone ? -1 : 0}
-        aria-hidden={isClone ? 'true' : undefined}
+        tabIndex={isClone ? -1 : undefined}
+        aria-hidden={isClone ? true : undefined}
         aria-label={
           isClone
             ? undefined
@@ -140,11 +139,11 @@ export function FestivalSpiritCarousel() {
           ) : null}
           <ResilientImg
             src={thumbSrc}
-            alt={isClone ? '' : item.title}
+            alt={item.title}
             className="spirit-slide-img"
             width={640}
             height={480}
-            loading={!isClone && idx < 4 ? 'eager' : 'lazy'}
+            loading={idx < 4 ? 'eager' : 'lazy'}
           />
           <div className="spirit-slide-overlay">
             <span className="spirit-slide-kicker">
@@ -173,10 +172,8 @@ export function FestivalSpiritCarousel() {
             <button
               type="button"
               className="spirit-toggle-btn"
-              onClick={() => setIsPaused((p) => !p)}
               aria-pressed={isPaused}
-              aria-label={pauseLabel}
-              title={pauseLabel}
+              onClick={() => setIsPaused((prev) => !prev)}
             >
               {isPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
               <span className="spirit-toggle-text">{isPaused ? 'Play' : 'Pause'}</span>
@@ -205,13 +202,10 @@ export function FestivalSpiritCarousel() {
         <div
           className={
             canAutoScroll
-              ? isPaused
-                ? 'spirit-carousel spirit-carousel-marquee spirit-carousel-paused'
-                : 'spirit-carousel spirit-carousel-marquee'
+              ? `spirit-carousel spirit-carousel-marquee${isPaused ? ' spirit-carousel-paused' : ''}`
               : 'spirit-carousel spirit-carousel-static'
           }
           role="region"
-          aria-roledescription="carousel"
           aria-label={s.fest_showcase_heading}
         >
           <div className="spirit-marquee-track">

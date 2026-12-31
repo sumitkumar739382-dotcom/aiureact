@@ -7875,7 +7875,7 @@ img {
 }
 
 .daily-bites-card {
-  background: var(--surface);
+  background: #fff5d9;
   border: 1px solid rgba(168, 128, 48, 0.42);
   border-radius: var(--radius-md);
   padding: 18px 18px 20px;
@@ -8439,7 +8439,6 @@ img {
 [data-theme="dark"] .va-progress::-moz-progress-bar {
   background: #d7b46b;
 }
-
 /* ---- Palette: Ganga at dusk ---- */
 :root {
   --bhu-maroon: #17456b;
@@ -8523,3 +8522,4 @@ img {
 }
 .ticket-card[class*="cat-tone-"] .ticket-perf::before,
 .ticket-card[class*="cat-tone-"] .ticket-perf::after { border-color: var(--cat-accent); }
+
