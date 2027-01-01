@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { TURNSTILE_SITE_KEY } from '../config';
 import { useApp } from '../context/AppContext';
-import { submitBugReport } from '../services/api';
+import { isSupabaseConfigured, isTurnstileConfigured, submitBugReport } from '../services/api';
 import { Modal } from './ui';
 
 export function BugReportModal({
@@ -18,15 +19,84 @@ export function BugReportModal({
   const [pageUrl, setPageUrl] = useState(currentPath || '/');
   const [reporterName, setReporterName] = useState('');
   const [reporterContact, setReporterContact] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (open) {
-      setPageUrl(currentPath || '/');
-      setError('');
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
+
+  const renderWidget = useCallback(() => {
+    if (!open || !isTurnstileConfigured() || !isSupabaseConfigured()) return;
+    if (window.turnstile && turnstileRef.current && !widgetIdRef.current) {
+      widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: (token: string) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken(''),
+      });
     }
-  }, [open, currentPath]);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      setTurnstileToken('');
+      if (widgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // ignore cleanup errors
+        }
+        widgetIdRef.current = null;
+      }
+      return;
+    }
+
+    setPageUrl(currentPath || '/');
+    setError('');
+
+    if (!isTurnstileConfigured() || !isSupabaseConfigured()) return;
+
+    const timer = window.setTimeout(() => {
+      if (window.turnstile) {
+        renderWidget();
+        return;
+      }
+      let script = document.querySelector<HTMLScriptElement>('script[data-turnstile="1"]');
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.dataset.turnstile = '1';
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', renderWidget, { once: true });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (widgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // ignore cleanup errors
+        }
+        widgetIdRef.current = null;
+      }
+    };
+  }, [open, currentPath, renderWidget]);
+
+  const resetCaptcha = () => {
+    setTurnstileToken('');
+    if (widgetIdRef.current && window.turnstile?.reset) {
+      try {
+        window.turnstile.reset(widgetIdRef.current);
+      } catch {
+        // ignore reset errors
+      }
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,6 +110,10 @@ export function BugReportModal({
     }
     if (cleanDesc.length < 10) {
       setError('Please describe what went wrong (at least 10 characters).');
+      return;
+    }
+    if (!turnstileToken) {
+      setError('Please complete the security verification check.');
       return;
     }
 
@@ -57,19 +131,24 @@ export function BugReportModal({
         reporterName: reporterName.trim(),
         reporterContact: reporterContact.trim(),
         deviceInfo,
+        turnstileToken,
       });
       setSummary('');
       setDescription('');
       setReporterName('');
       setReporterContact('');
+      resetCaptcha();
       showToast('Bug report submitted. Thank you for helping improve the site!', 'success');
       onClose();
     } catch (err) {
+      resetCaptcha();
       setError(err instanceof Error ? err.message : 'Could not submit bug report right now.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  const captchaReady = isSupabaseConfigured() && isTurnstileConfigured();
 
   return (
     <Modal open={open} title="Report a Bug" onClose={onClose}>
@@ -155,6 +234,16 @@ export function BugReportModal({
           />
         </div>
 
+        {captchaReady ? (
+          <div className="field-group">
+            <div ref={turnstileRef} />
+          </div>
+        ) : (
+          <p className="m-0 text-xs muted-text">
+            Security verification is not configured right now.
+          </p>
+        )}
+
         {error ? (
           <p className="field-error m-0" role="alert">
             {error}
@@ -162,7 +251,11 @@ export function BugReportModal({
         ) : null}
 
         <div className="row-wrap">
-          <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
+          <button
+            type="submit"
+            className="btn btn-primary btn-sm"
+            disabled={submitting || !captchaReady}
+          >
             {submitting ? 'Submitting…' : 'Submit Bug Report'}
           </button>
           <button type="button" className="btn btn-outline btn-sm" onClick={onClose} disabled={submitting}>

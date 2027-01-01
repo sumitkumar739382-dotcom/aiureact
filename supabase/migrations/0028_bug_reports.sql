@@ -93,5 +93,5 @@ begin
 end;
 $$;
 
-revoke all on function public.submit_bug_report(text, text, text, text, text, text) from public;
-grant execute on function public.submit_bug_report(text, text, text, text, text, text) to anon, authenticated, service_role;
+revoke all on function public.submit_bug_report(text, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.submit_bug_report(text, text, text, text, text, text) to service_role;

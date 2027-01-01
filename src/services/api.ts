@@ -2087,26 +2087,19 @@ export async function submitBugReport(payload: {
   reporterName?: string;
   reporterContact?: string;
   deviceInfo?: string;
+  turnstileToken: string;
 }): Promise<void> {
   if (!isSupabaseConfigured()) {
     throw new Error('Bug report service is not configured right now.');
   }
-  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/submit_bug_report`, {
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/submit-bug-report`, {
     method: 'POST',
     cache: 'no-store',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      p_summary: payload.summary.trim().slice(0, 120),
-      p_description: payload.description.trim().slice(0, 1500),
-      p_page_url: payload.pageUrl?.trim().slice(0, 300) || null,
-      p_reporter_name: payload.reporterName?.trim().slice(0, 80) || null,
-      p_reporter_contact: payload.reporterContact?.trim().slice(0, 120) || null,
-      p_device_info: payload.deviceInfo?.trim().slice(0, 300) || null,
-    }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     throw await parseErrorResponse(res);

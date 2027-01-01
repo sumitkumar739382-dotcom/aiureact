@@ -14,23 +14,26 @@ describe('Footer Bug Reports (super_admin only)', () => {
       assert.match(sql, /create policy "Super admin read bug_reports"/i);
       assert.match(sql, /create policy "Super admin update bug_reports"/i);
       assert.match(sql, /create policy "Super admin delete bug_reports"/i);
-      assert.match(sql, /create or replace function public\.submit_bug_report/i);
-      assert.match(sql, /security definer/i);
-      assert.match(sql, /set search_path = public/i);
+      assert.match(sql, /grant execute on function public\.submit_bug_report\(text, text, text, text, text, text\) to service_role/i);
     }
   });
 
-  it('wires Report a Bug button in footer Helpline, BugReportModal, and super_admin AdminPage tab', () => {
+  it('verifies Turnstile server-side in submit-bug-report Edge Function and wires footer + AdminPage', () => {
+    const fn = fs.readFileSync('supabase/functions/submit-bug-report/index.ts', 'utf8');
     const layout = fs.readFileSync('src/components/Layout.tsx', 'utf8');
     const modal = fs.readFileSync('src/components/BugReportModal.tsx', 'utf8');
     const admin = fs.readFileSync('src/pages/AdminPage.tsx', 'utf8');
     const api = fs.readFileSync('src/services/api.ts', 'utf8');
 
+    assert.match(fn, /turnstile\/v0\/siteverify/);
+    assert.match(fn, /check_lost_found_rate_limit/);
     assert.match(layout, /Report a Bug/);
     assert.match(layout, /<BugReportModal/);
     assert.match(modal, /submitBugReport/);
+    assert.match(modal, /turnstileToken/);
+    assert.match(modal, /window\.turnstile\.remove/);
     assert.doesNotMatch(modal, /style=\{\{/);
-    assert.match(api, /\/rest\/v1\/rpc\/submit_bug_report/);
+    assert.match(api, /\/functions\/v1\/submit-bug-report/);
     assert.match(api, /export async function adminFetchBugReports/);
     assert.match(admin, /activeTab === 'bug_reports' && RoleGuard\.canManageBugReports/);
   });
