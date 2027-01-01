@@ -520,8 +520,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         const cacheAllowed = consent?.offlineCache === true;
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        const AUTO_RELOAD_KEY = 'kym_2027_sw_reloaded_at';
+        const AUTO_RELOAD_COOLDOWN_MS = 15_000;
+        const isFormRoute = () =>
+          /^\/(admin|staff-login|help|lost-found)(?:\/|$)/.test(window.location.pathname);
+
+        const reloadOnceSilently = () => {
+          if (swReloadTriggeredRef.current || isFormRoute()) return;
+          try {
+            const last = Number(window.sessionStorage.getItem(AUTO_RELOAD_KEY) || '0');
+            if (last && Date.now() - last < AUTO_RELOAD_COOLDOWN_MS) return;
+            window.sessionStorage.setItem(AUTO_RELOAD_KEY, String(Date.now()));
+          } catch {
+            // ignore storage errors
+          }
+          swReloadTriggeredRef.current = true;
+          window.location.reload();
+        };
+
+        const activateWaitingSilently = (worker: ServiceWorker | null) => {
+          if (!worker) return;
+          worker.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        };
+
         onControllerChange = () => {
           notifyServiceWorkerCacheMode(cacheAllowed);
+          if (hadController) {
+            reloadOnceSilently();
+          }
         };
         navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
         navigator.serviceWorker
@@ -529,12 +557,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           .then((reg) => {
             notifyServiceWorkerCacheMode(cacheAllowed);
             reg.active?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-            reg.waiting?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
-            reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
             if (reg.waiting) {
               swWaitingRef.current = reg.waiting;
-              setSwUpdateReady(true);
+              activateWaitingSilently(reg.waiting);
             }
+            reg.installing?.postMessage({ type: 'SET_CACHE_ENABLED', enabled: cacheAllowed });
             reg.addEventListener('updatefound', () => {
               const installing = reg.installing;
               if (!installing) return;
@@ -542,10 +569,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               installing.addEventListener('statechange', () => {
                 if (installing.state === 'installed' && navigator.serviceWorker.controller) {
                   swWaitingRef.current = installing;
-                  setSwUpdateReady(true);
+                  activateWaitingSilently(installing);
                 }
               });
             });
+            // Trigger a quiet background check for a newer SW on load
+            void reg.update().catch(() => {});
           })
           .catch(() => {
             // ignore SW registration failures in unsupported contexts
@@ -562,7 +591,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [consent?.offlineCache]);
 
-  // Auto-apply waiting SW update disabled; users apply updates manually via applySwUpdate.
+  // Silent background SW updates never show a reload prompt.
 
   useEffect(() => {
     if (!events.length || !prefs.savedEventIds.length) return;

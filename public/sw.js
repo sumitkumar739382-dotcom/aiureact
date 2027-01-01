@@ -242,7 +242,9 @@ async function trimCache(cacheName, maxEntries) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    isCacheEnabledNow().then((enabled) => (enabled ? precacheAppAssets() : undefined)),
+    isCacheEnabledNow()
+      .then((enabled) => (enabled ? precacheAppAssets() : undefined))
+      .then(() => self.skipWaiting()),
   );
 });
 

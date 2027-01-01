@@ -11,7 +11,6 @@ import {
   Info,
   Megaphone,
   Package,
-  RefreshCw,
   Settings,
   WifiOff,
 } from 'lucide-react';
@@ -47,8 +46,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     dataSource,
     fallbackReason,
     toast,
-    swUpdateReady,
-    applySwUpdate,
     setConsentModalOpen,
     handleStaffPortalTap,
   } = useApp();
@@ -542,16 +539,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           aria-live="polite"
         >
           {toast.message}
-        </div>
-      ) : null}
-
-      {swUpdateReady ? (
-        <div className="update-toast" role="status" aria-live="polite">
-          <span>{s.update_available}</span>
-          <button type="button" className="btn btn-primary btn-sm" onClick={applySwUpdate}>
-            <RefreshCw size={14} aria-hidden="true" />
-            {s.reload_btn}
-          </button>
         </div>
       ) : null}
 
