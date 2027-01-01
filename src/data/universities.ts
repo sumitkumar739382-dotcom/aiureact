@@ -51,7 +51,7 @@ export const UNIVERSITY_META: Record<string, UniversityMeta> = {
   },
   'Banaras Hindu University': {
     website: 'https://www.bhu.ac.in',
-    logo: '/images/universities/bhu.png',
+    logo: '/images/universities/bhu.jpg',
   },
   'Bhagat Phool Singh Mahila Vishwavidyalaya, Sonipat': {
     // bpsmv.ac.in currently lacks a valid HTTPS certificate (HTTP only).
@@ -123,7 +123,7 @@ export const UNIVERSITY_META: Record<string, UniversityMeta> = {
   },
   'Maharishi Markandeshwar (Deemed to be University), Mullana, Ambala': {
     website: 'https://www.mmumullana.org',
-    logo: '/images/universities/mmdu.png',
+    logo: '/images/universities/mmdu.jpg',
   },
   'Manav Rachna International University (Deemed to be University), Faridabad': {
     website: 'https://manavrachna.edu.in',
@@ -151,7 +151,7 @@ export const UNIVERSITY_META: Record<string, UniversityMeta> = {
   },
   'University of Delhi': {
     website: 'https://www.du.ac.in',
-    logo: '/images/universities/du.png',
+    logo: '/images/universities/du.jpg',
   },
   'Vidya University, Meerut': {
     website: 'https://vidya.edu.in',
