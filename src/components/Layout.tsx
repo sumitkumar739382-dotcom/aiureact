@@ -4,6 +4,7 @@ import {
   Building2,
   Calendar,
   Compass,
+  Eye,
   HelpCircle,
   Home,
   Images,
@@ -15,6 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { fetchOrIncrementSiteVisits } from '../services/api';
 import { getActiveNavId, safeMailtoHref, safeTelHref } from '../utils/helpers';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
 import { NotificationPrompt } from './NotificationPrompt';
@@ -52,8 +54,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const [navHidden, setNavHidden] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const [visitCount, setVisitCount] = useState<number | null>(null);
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchOrIncrementSiteVisits().then((count) => {
+      if (active && count !== null) {
+        setVisitCount(count);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isHome = route.path === '/';
   const isMainTab = MAIN_TAB_PATHS.has(route.path);
@@ -432,6 +447,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
                 </p>
                 <div className="footer-legal-links">
+                  {visitCount !== null ? (
+                    <span
+                      className="footer-visitor-count"
+                      aria-label={`Total visitors: ${visitCount.toLocaleString('en-IN')}`}
+                    >
+                      <Eye size={13} aria-hidden="true" />
+                      <span>{`${visitCount.toLocaleString('en-IN')} visits`}</span>
+                    </span>
+                  ) : null}
                   <a
                     href="/privacy"
                     className="footer-legal-link"

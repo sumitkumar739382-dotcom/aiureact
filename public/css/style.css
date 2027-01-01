@@ -1283,6 +1283,27 @@ img {
   color: var(--link-color);
 }
 
+.footer-visitor-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bhu-maroon-container);
+  color: var(--bhu-maroon);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .footer-visitor-count {
+  background: rgba(215, 180, 107, 0.14);
+  color: #f0d48f;
+  border-color: rgba(215, 180, 107, 0.3);
+}
+
 /* Mobile footer: smaller text, Festival Hub and Helpline side by side */
 @media (max-width: 767px) {
   .footer-main-grid {

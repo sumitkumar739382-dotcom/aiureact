@@ -2012,5 +2012,69 @@ export async function fetchVercelAnalytics(
   return (await res.json()) as VercelAnalyticsResponse;
 }
 
+// =========================================================================
+// Public Site Visitor Counter (footer, visible to everyone)
+// =========================================================================
+const VISIT_COUNTED_KEY = 'kym_2027_visit_counted';
+let siteVisitsPromise: Promise<number | null> | null = null;
+
+export function fetchOrIncrementSiteVisits(): Promise<number | null> {
+  if (!isSupabaseConfigured()) return Promise.resolve(null);
+  if (siteVisitsPromise) return siteVisitsPromise;
+
+  siteVisitsPromise = (async () => {
+    let alreadyCounted = false;
+    try {
+      alreadyCounted = window.sessionStorage.getItem(VISIT_COUNTED_KEY) === '1';
+    } catch {
+      alreadyCounted = false;
+    }
+
+    try {
+      if (!alreadyCounted) {
+        const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/increment_site_visits`, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        });
+        if (!res.ok) return null;
+        const count = Number(await res.json());
+        if (!Number.isFinite(count) || count < 0) return null;
+        try {
+          window.sessionStorage.setItem(VISIT_COUNTED_KEY, '1');
+        } catch {
+          // ignore storage errors
+        }
+        return Math.round(count);
+      }
+
+      const res = await fetchWithTimeout(
+        `${SUPABASE_URL}/rest/v1/site_stats?id=eq.main&select=visit_count&limit=1`,
+        {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        },
+      );
+      if (!res.ok) return null;
+      const rows = (await res.json()) as Array<{ visit_count?: number }>;
+      const count = Number(rows[0]?.visit_count);
+      return Number.isFinite(count) && count >= 0 ? Math.round(count) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  return siteVisitsPromise;
+}
+
 
 
