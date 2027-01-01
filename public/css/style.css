@@ -837,7 +837,7 @@ img {
   border: 2px solid var(--surface);
 }
 
-/* Tablet Sidebar Rail (768px–1023px — unchanged full-height column; mobile .bottom-dock untouched) */
+/* Tablet Sidebar Rail (768px–1023px — compact, no scrollbar on normal viewports; mobile .bottom-dock untouched) */
 @media (min-width: 768px) {
   .bottom-dock {
     display: none;
@@ -847,9 +847,9 @@ img {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
-    width: 104px;
-    padding: 16px 6px;
+    gap: 2px;
+    width: 88px;
+    padding: 12px 6px;
     background: var(--surface);
     border-right: 1px solid var(--border-strong);
     position: sticky;
@@ -858,9 +858,14 @@ img {
     align-self: flex-start;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-width: none;
     z-index: 40;
     flex-shrink: 0;
-    transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), padding 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-rail::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-rail-brand-link {
@@ -868,10 +873,10 @@ img {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    min-width: 44px;
-    min-height: 44px;
-    margin: 0 auto 12px;
-    border-radius: var(--radius-md);
+    min-width: 40px;
+    min-height: 40px;
+    margin: 0 auto 8px;
+    border-radius: 14px;
   }
 
   .nav-rail-brand-link:hover {
@@ -880,17 +885,17 @@ img {
   }
 
   .nav-rail-brand {
-    width: 52px;
-    height: 52px;
+    width: 42px;
+    height: 42px;
     box-sizing: border-box;
-    padding: 3px;
-    border-radius: var(--radius-md);
+    padding: 2px;
+    border-radius: 12px;
     object-fit: contain;
     background: #FFFFFF;
     border: 1.5px solid var(--accent-brass);
     display: block;
     flex-shrink: 0;
-    transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .nav-rail-item {
@@ -899,11 +904,11 @@ img {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    min-height: 48px;
-    padding: 8px 6px;
-    border-radius: var(--radius-md);
-    font-size: var(--fs-label);
+    gap: 2px;
+    min-height: 42px;
+    padding: 6px 4px;
+    border-radius: 14px;
+    font-size: 0.68rem;
     font-weight: 600;
     color: var(--text-muted);
     background: transparent;
@@ -911,13 +916,14 @@ img {
     cursor: pointer;
     text-align: center;
     overflow: hidden;
+    flex-shrink: 0;
     transition:
       background-color 0.18s ease,
       color 0.18s ease,
-      transform 0.14s ease,
-      padding 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      gap 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      min-height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      gap 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      min-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .nav-rail-label {
@@ -926,22 +932,23 @@ img {
     white-space: nowrap;
     text-overflow: ellipsis;
     max-width: 100%;
-    max-height: 22px;
+    max-height: 20px;
     opacity: 1;
     transform: translateY(0);
     transition:
       opacity 0.2s ease,
-      max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .nav-rail-item:hover {
     background: var(--surface-variant);
     color: var(--text);
+    text-decoration: none;
   }
 
   .nav-rail-item:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
 
   .nav-rail-item.active {
@@ -956,24 +963,24 @@ img {
 
   .nav-rail-divider {
     height: 1px;
-    margin: 6px 8px;
+    margin: 4px 10px;
     background: var(--border-strong);
     flex-shrink: 0;
   }
 
   .nav-rail.nav-rail-collapsed {
-    width: 72px;
-    padding: 16px 8px;
+    width: 64px;
+    padding: 12px 6px;
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-brand {
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-item {
-    padding: 10px;
-    min-height: 44px;
+    padding: 8px;
+    min-height: 40px;
     gap: 0;
   }
 
@@ -994,95 +1001,102 @@ img {
   }
 }
 
-/* Desktop Only (1024px+): Full-height sidebar at top, morphing smoothly into floating dock on scroll */
+/* Desktop Only (1024px+): True Floating Dock capsule — fits full screen with zero scrollbar */
 @media (min-width: 1024px) {
   .main-column {
-    padding-left: 104px;
+    padding-left: 112px;
   }
 
   .nav-rail {
     position: fixed;
-    left: 0;
-    top: 0;
-    transform: translateY(0);
-    width: 104px;
-    height: 100vh;
-    max-height: 100vh;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 88px;
+    height: auto;
+    max-height: calc(100vh - 28px);
     margin: 0;
-    padding: 16px 6px;
+    padding: 12px 6px;
     align-items: stretch;
-    gap: 6px;
-    border-radius: 0;
+    gap: 2px;
+    border-radius: 26px;
     background: var(--surface);
-    border: 0 solid transparent;
-    border-right: 1px solid var(--border-strong);
-    box-shadow: 0 0 0 rgba(31, 26, 23, 0), 0 0 0 rgba(31, 26, 23, 0);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 34px rgba(31, 26, 23, 0.12), 0 3px 10px rgba(31, 26, 23, 0.06);
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-width: none;
     z-index: 50;
     transition:
-      left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      padding 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      gap 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.24s ease,
       background-color 0.24s ease,
       border-color 0.24s ease;
   }
 
   .nav-rail-brand-link {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 6px;
+    border-radius: 14px;
     transition:
-      width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      min-width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      min-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      margin 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      margin 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-rail-brand-link:hover {
+    transform: scale(1.06);
   }
 
   .nav-rail-brand {
-    transition:
-      width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      padding 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 40px;
+    height: 40px;
+    aspect-ratio: 1 / 1;
+    padding: 2px;
+    border-radius: 12px;
   }
 
-  /* Scrolled state: morph into floating vertical dock (icons only, tooltips enabled) */
+  .nav-rail-item {
+    min-height: 40px;
+    padding: 5px 4px;
+    border-radius: 14px;
+  }
+
+  /* Scrolled state: sleek floating vertical pill dock (icons only, tooltips enabled) */
   .nav-rail.nav-rail-collapsed {
-    left: 16px;
+    left: 14px;
     top: 50%;
     transform: translateY(-50%);
-    width: 58px;
+    width: 56px;
     height: auto;
-    max-height: calc(100vh - 24px);
+    max-height: calc(100vh - 28px);
     padding: 10px 6px;
     align-items: center;
-    gap: 4px;
-    border-radius: 5px;
+    gap: 2px;
+    border-radius: 28px;
     background: var(--surface);
     border: 1px solid var(--border-strong);
-    box-shadow: 0 10px 26px rgba(31, 26, 23, 0.12), 0 2px 6px rgba(31, 26, 23, 0.06);
+    box-shadow: 0 14px 34px rgba(31, 26, 23, 0.14), 0 3px 10px rgba(31, 26, 23, 0.08);
     overflow: visible;
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-brand-link {
     position: relative;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
     margin: 0 auto 4px;
     border-radius: 50%;
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-brand {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     aspect-ratio: 1 / 1;
     padding: 2px;
     border-radius: 50%;
@@ -1090,10 +1104,10 @@ img {
 
   .nav-rail.nav-rail-collapsed .nav-rail-item {
     position: relative;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
     padding: 0;
     gap: 0;
     border-radius: 50%;
@@ -1101,7 +1115,7 @@ img {
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    transition: background-color 0.16s ease, color 0.16s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-icon svg {
@@ -1110,11 +1124,11 @@ img {
 
   .nav-rail.nav-rail-collapsed .nav-rail-item:hover .nav-rail-icon svg,
   .nav-rail.nav-rail-collapsed .nav-rail-item:focus-visible .nav-rail-icon svg {
-    transform: scale(1.15);
+    transform: scale(1.14);
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-item:active {
-    transform: none;
+    transform: scale(0.94);
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-item.active,
@@ -1132,7 +1146,7 @@ img {
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-divider {
-    width: 28px;
+    width: 26px;
     height: 1px;
     margin: 4px auto;
     background: var(--border-strong);
@@ -1147,14 +1161,14 @@ img {
     top: 50%;
     transform: translateY(-50%);
     padding: 6px 10px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: #1F1A17;
     color: #FFFFFF;
     font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
     opacity: 0;
     pointer-events: none;
     z-index: 60;
@@ -1175,34 +1189,42 @@ img {
   }
 }
 
-/* Wide Desktop (1200px+): Expanded sidebar uses 204px width with labels beside icons */
+/* Wide Desktop (1200px+): Expanded floating dock capsule (labels beside icons, fits ~515px tall — zero scroll) */
 @media (min-width: 1200px) {
   .main-column {
-    padding-left: 204px;
+    padding-left: 222px;
   }
 
   .nav-rail:not(.nav-rail-collapsed) {
-    width: 204px;
-    padding: 20px 14px;
-    gap: 4px;
+    left: 16px;
+    width: 192px;
+    padding: 14px 10px;
+    gap: 3px;
+    border-radius: 26px;
   }
 
   .nav-rail:not(.nav-rail-collapsed) .nav-rail-brand-link {
     width: 100%;
+    height: auto;
     justify-content: flex-start;
-    margin: 0 0 16px;
-    padding-left: 8px;
+    margin: 0 0 8px;
+    padding-left: 6px;
   }
 
   .nav-rail:not(.nav-rail-collapsed) .nav-rail-item {
     flex-direction: row;
     justify-content: flex-start;
     align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    padding: 10px 12px;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 14px;
     text-align: left;
     font-size: 0.875rem;
+  }
+
+  .nav-rail:not(.nav-rail-collapsed) .nav-rail-item:hover {
+    transform: translateX(2px);
   }
 
   .nav-rail:not(.nav-rail-collapsed) .nav-rail-label {
@@ -1211,51 +1233,34 @@ img {
   }
 
   .nav-rail:not(.nav-rail-collapsed) .nav-rail-divider {
-    margin: 8px 6px;
+    margin: 5px 8px;
   }
 }
 
-/* Compact dock spacing for short desktop windows (e.g. 1024×600) */
-@media (min-width: 1024px) and (max-height: 640px) {
+/* Ultra-short desktop window fallback (only scrolls when viewport height < 520px) */
+@media (min-width: 1024px) and (max-height: 520px) {
+  .nav-rail,
   .nav-rail.nav-rail-collapsed {
+    max-height: calc(100vh - 16px);
     padding: 8px 6px;
     gap: 2px;
-  }
-
-  .nav-rail.nav-rail-collapsed .nav-rail-brand-link {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-    margin-bottom: 2px;
-  }
-
-  .nav-rail.nav-rail-collapsed .nav-rail-brand {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-    margin-bottom: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
   }
 
   .nav-rail.nav-rail-collapsed .nav-rail-item {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
   }
 
-  .nav-rail.nav-rail-collapsed .nav-rail-divider {
-    margin: 2px auto;
-  }
-}
-
-/* Fallback scroll if window height is extremely short */
-@media (min-width: 1024px) and (max-height: 510px) {
-  .nav-rail.nav-rail-collapsed {
-    max-height: calc(100vh - 20px);
-    overflow-y: auto;
-    scrollbar-width: none;
+  .nav-rail.nav-rail-collapsed .nav-rail-brand-link,
+  .nav-rail.nav-rail-collapsed .nav-rail-brand {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
   }
 }
 
@@ -7327,10 +7332,11 @@ img {
 }
 
 @media (min-width: 1024px) {
+  [data-theme="dark"] .nav-rail,
   [data-theme="dark"] .nav-rail.nav-rail-collapsed {
     background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.28);
   }
 
   [data-theme="dark"] .nav-rail.nav-rail-collapsed .nav-rail-item.active,
