@@ -83,7 +83,7 @@ export const UNIVERSITY_META: Record<string, UniversityMeta> = {
   },
   'Dayalbagh Educational Institute, Agra': {
     website: 'https://www.dei.ac.in',
-    logo: '/images/universities/dei.png',
+    logo: '/images/universities/dei-v2.jpg',
   },
   'Deen Dayal Upadhyaya Gorakhpur University': {
     website: 'https://ddugu.ac.in',
