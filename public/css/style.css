@@ -1228,6 +1228,42 @@ img {
   color: var(--text);
 }
 
+.footer-bug-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-variant);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.footer-bug-btn:hover,
+.footer-bug-btn:focus-visible {
+  border-color: var(--bhu-maroon);
+  color: var(--bhu-maroon);
+}
+
+[data-theme="dark"] .footer-bug-btn {
+  border-color: rgba(215, 180, 107, 0.35);
+  color: #f0d48f;
+}
+
+[data-theme="dark"] .footer-bug-btn:hover,
+[data-theme="dark"] .footer-bug-btn:focus-visible {
+  border-color: #f0d48f;
+  background: rgba(215, 180, 107, 0.12);
+}
+
 .footer-bottom-bar {
   margin-top: 12px;
   padding-top: 10px;

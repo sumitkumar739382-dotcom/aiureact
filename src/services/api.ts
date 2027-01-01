@@ -9,6 +9,7 @@ import bundledUnifestRaw from '../data/aiu_unifest_content.json';
 import bundledOfficialRaw from '../data/official_fest_data.json';
 import type {
   AdminOverviewCounts,
+  BugReportItem,
   Contingent,
   DailyBite,
   EmergencyContact,
@@ -2074,6 +2075,85 @@ export function fetchOrIncrementSiteVisits(): Promise<number | null> {
   })();
 
   return siteVisitsPromise;
+}
+
+// =========================================================================
+// Bug Reports (public submit via RPC, super_admin read/update/delete)
+// =========================================================================
+export async function submitBugReport(payload: {
+  summary: string;
+  description: string;
+  pageUrl?: string;
+  reporterName?: string;
+  reporterContact?: string;
+  deviceInfo?: string;
+}): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Bug report service is not configured right now.');
+  }
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/submit_bug_report`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      p_summary: payload.summary.trim().slice(0, 120),
+      p_description: payload.description.trim().slice(0, 1500),
+      p_page_url: payload.pageUrl?.trim().slice(0, 300) || null,
+      p_reporter_name: payload.reporterName?.trim().slice(0, 80) || null,
+      p_reporter_contact: payload.reporterContact?.trim().slice(0, 120) || null,
+      p_device_info: payload.deviceInfo?.trim().slice(0, 300) || null,
+    }),
+  });
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+}
+
+export async function adminFetchBugReports(accessToken: string): Promise<BugReportItem[]> {
+  const rows = await supabaseFetch<Record<string, unknown>[]>(
+    '/rest/v1/bug_reports?select=*&order=status.asc,created_at.desc',
+    { accessToken, cache: 'no-store' },
+  );
+  return (rows || []).map((r) => ({
+    id: String(r.id || ''),
+    summary: String(r.summary || ''),
+    description: String(r.description || ''),
+    pageUrl: String(r.page_url || ''),
+    reporterName: String(r.reporter_name || ''),
+    reporterContact: String(r.reporter_contact || ''),
+    deviceInfo: String(r.device_info || ''),
+    status: r.status === 'resolved' ? 'resolved' : 'open',
+    staffNote: String(r.staff_note || ''),
+    createdAt: String(r.created_at || ''),
+  }));
+}
+
+export async function adminUpdateBugReportStatus(
+  accessToken: string,
+  id: string,
+  status: 'open' | 'resolved',
+  staffNote?: string,
+): Promise<void> {
+  await supabaseFetch(`/rest/v1/bug_reports?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    accessToken,
+    body: {
+      status,
+      ...(staffNote !== undefined ? { staff_note: staffNote.trim().slice(0, 300) || null } : {}),
+      updated_at: new Date().toISOString(),
+    },
+  });
+}
+
+export async function adminDeleteBugReport(accessToken: string, id: string): Promise<void> {
+  await supabaseFetch(`/rest/v1/bug_reports?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
 }
 
 

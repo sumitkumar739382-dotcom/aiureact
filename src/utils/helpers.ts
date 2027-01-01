@@ -257,6 +257,9 @@ export const RoleGuard = {
   canManageQueries(role: string, disabled: boolean): boolean {
     return !disabled && role === 'super_admin';
   },
+  canManageBugReports(role: string, disabled: boolean): boolean {
+    return !disabled && role === 'super_admin';
+  },
   canUploadGallery(role: string, disabled: boolean): boolean {
     return !disabled && (role === 'tech_volunteer' || role === 'super_admin');
   },
@@ -276,7 +279,7 @@ export const RoleGuard = {
   allowedAdminTabs(role: string, disabled: boolean): string[] {
     if (disabled || !STAFF_ROLES.includes(role as StaffRole)) return [];
     if (role === 'super_admin') {
-      return ['live_status', 'notices', 'daily_bites', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'contacts', 'staff', 'audit'];
+      return ['live_status', 'notices', 'daily_bites', 'events', 'venues', 'gallery', 'lost_found', 'queries', 'bug_reports', 'contacts', 'staff', 'audit'];
     }
     if (role === 'organiser') return ['notices', 'daily_bites', 'lost_found', 'queries'];
     if (role === 'tech_volunteer') return ['live_status', 'gallery', 'lost_found', 'queries'];

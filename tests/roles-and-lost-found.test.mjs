@@ -15,6 +15,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageLostFound('super_admin', false), true);
     assert.equal(RoleGuard.canViewQueries('super_admin', false), true);
     assert.equal(RoleGuard.canManageQueries('super_admin', false), true);
+    assert.equal(RoleGuard.canManageBugReports('super_admin', false), true);
     assert.equal(RoleGuard.canManageLiveStatus('super_admin', false), true);
     assert.equal(RoleGuard.canUploadGallery('super_admin', false), true);
     assert.equal(RoleGuard.canDeleteGallery('super_admin', false), true);
@@ -29,6 +30,7 @@ describe('RoleGuard permissions', () => {
       'gallery',
       'lost_found',
       'queries',
+      'bug_reports',
       'contacts',
       'staff',
       'audit',
@@ -44,6 +46,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageLostFound('organiser', false), false);
     assert.equal(RoleGuard.canViewQueries('organiser', false), true);
     assert.equal(RoleGuard.canManageQueries('organiser', false), false);
+    assert.equal(RoleGuard.canManageBugReports('organiser', false), false);
     assert.equal(RoleGuard.canManageLiveStatus('organiser', false), false);
     assert.equal(RoleGuard.canUploadGallery('organiser', false), false);
     assert.equal(RoleGuard.canDeleteGallery('organiser', false), false);
@@ -64,6 +67,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageLostFound('tech_volunteer', false), false);
     assert.equal(RoleGuard.canViewQueries('tech_volunteer', false), true);
     assert.equal(RoleGuard.canManageQueries('tech_volunteer', false), false);
+    assert.equal(RoleGuard.canManageBugReports('tech_volunteer', false), false);
     assert.equal(RoleGuard.canManageStaff('tech_volunteer', false), false);
     assert.equal(RoleGuard.canChangeOwnPassword('tech_volunteer', false), true);
     assert.deepEqual(RoleGuard.allowedAdminTabs('tech_volunteer', false), ['live_status', 'gallery', 'lost_found', 'queries']);
@@ -75,6 +79,7 @@ describe('RoleGuard permissions', () => {
     assert.equal(RoleGuard.canManageLostFound('volunteer', false), false);
     assert.equal(RoleGuard.canViewQueries('volunteer', false), true);
     assert.equal(RoleGuard.canManageQueries('volunteer', false), false);
+    assert.equal(RoleGuard.canManageBugReports('volunteer', false), false);
     assert.equal(RoleGuard.canManageLiveStatus('volunteer', false), false);
     assert.equal(RoleGuard.canPostNotices('volunteer', false), false);
     assert.equal(RoleGuard.canManageDailyBites('volunteer', false), false);

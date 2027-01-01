@@ -320,6 +320,19 @@ export interface HelpQueryItem {
   createdAt: string;
 }
 
+export interface BugReportItem {
+  id: string;
+  summary: string;
+  description: string;
+  pageUrl: string;
+  reporterName: string;
+  reporterContact: string;
+  deviceInfo: string;
+  status: 'open' | 'resolved';
+  staffNote: string;
+  createdAt: string;
+}
+
 export interface AdminOverviewCounts {
   pushSubscribers: number;
   pendingGallery: number;

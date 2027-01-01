@@ -9,6 +9,7 @@ import {
 import {
   adminCreateNotice,
   adminCreateStaffAccount,
+  adminDeleteBugReport,
   adminDeleteContact,
   adminDeleteDailyBite,
   adminDeleteEvent,
@@ -17,6 +18,7 @@ import {
   adminDeleteNotice,
   adminDeleteStaffAccount,
   adminFetchAuditLog,
+  adminFetchBugReports,
   adminFetchGalleryRows,
   adminFetchHelpQueries,
   adminFetchLostFound,
@@ -29,6 +31,7 @@ import {
   adminSaveDriveUrl,
   adminSaveEvent,
   adminSaveYouTubeLiveUrl,
+  adminUpdateBugReportStatus,
   adminUpdateHelpQueryStatus,
   adminUpdateLostFoundStatus,
   adminUpdateNotice,
@@ -53,7 +56,7 @@ import {
   type StaffLostFoundItem,
 } from '../services/api';
 import { sendNoticePushNotification } from '../services/pushNotifications';
-import type { AdminOverviewCounts, GalleryItem, HelpQueryItem, Notice, StaffRole } from '../types';
+import type { AdminOverviewCounts, BugReportItem, GalleryItem, HelpQueryItem, Notice, StaffRole } from '../types';
 import {
   EVENT_CATEGORIES,
   RoleGuard,
@@ -78,6 +81,7 @@ const TAB_LABELS: Record<string, string> = {
   gallery: 'Gallery',
   lost_found: 'Lost & Found',
   queries: 'Queries',
+  bug_reports: 'Bug Reports',
   contacts: 'Contacts',
   staff: 'Staff',
   audit: 'Audit Log',
@@ -237,6 +241,7 @@ export function AdminPage() {
   // Tab data
   const [lfItems, setLfItems] = useState<StaffLostFoundItem[]>([]);
   const [helpQueries, setHelpQueries] = useState<HelpQueryItem[]>([]);
+  const [bugReports, setBugReports] = useState<BugReportItem[]>([]);
   const [overviewCounts, setOverviewCounts] = useState<AdminOverviewCounts | null>(null);
   const [galleryRows, setGalleryRows] = useState<Array<GalleryItem & { storagePath: string }>>([]);
   const [staffRows, setStaffRows] = useState<StaffAccountRow[]>([]);
@@ -367,6 +372,9 @@ export function AdminPage() {
         } else if (tab === 'queries' && RoleGuard.canViewQueries(staff.role, staff.disabled)) {
           const rows = await adminFetchHelpQueries(accessToken);
           setHelpQueries(rows);
+        } else if (tab === 'bug_reports' && RoleGuard.canManageBugReports(staff.role, staff.disabled)) {
+          const rows = await adminFetchBugReports(accessToken);
+          setBugReports(rows);
         } else if (tab === 'gallery' && RoleGuard.canUploadGallery(staff.role, staff.disabled)) {
           const isSuperAdmin = RoleGuard.canManageAll(staff.role, staff.disabled);
           const [rows, staffList] = await Promise.all([
@@ -2080,6 +2088,86 @@ export function AdminPage() {
                       </button>
                     </div>
                   ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* BUG REPORTS TAB (super_admin only) */}
+      {activeTab === 'bug_reports' && RoleGuard.canManageBugReports(staff.role, staff.disabled) ? (
+        <div className="stack-md">
+          <SectionHeader title="Bug Reports" count={String(bugReports.length)} />
+          {bugReports.length === 0 ? (
+            <div className="fest-card fest-card-muted empty-state">No bug reports submitted yet.</div>
+          ) : (
+            <div className="admin-cards-grid">
+              {bugReports.map((b) => (
+                <div key={b.id} className="fest-card fest-card-pad stack-xs">
+                  <div className="row-between-wrap">
+                    <span className={b.status === 'resolved' ? 'pill pill-secondary' : 'pill pill-saffron-solid'}>
+                      {b.status.toUpperCase()}
+                    </span>
+                    <span className="text-xs muted-text">{formatDisplayDate(b.createdAt)}</span>
+                  </div>
+                  <div className="font-bold text-sm">{b.summary}</div>
+                  <p className="m-0 text-sm pre-wrap">{b.description}</p>
+                  {b.pageUrl ? (
+                    <div className="text-xs muted-text">
+                      Page: <strong>{b.pageUrl}</strong>
+                    </div>
+                  ) : null}
+                  {b.reporterName || b.reporterContact ? (
+                    <div className="text-xs muted-text">
+                      {b.reporterName ? `From: ${b.reporterName}` : 'From: Anonymous'}
+                      {b.reporterContact ? ` · ${b.reporterContact}` : ''}
+                    </div>
+                  ) : null}
+                  {b.deviceInfo ? (
+                    <div className="text-xs muted-text">Device: {b.deviceInfo}</div>
+                  ) : null}
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={async () => {
+                        try {
+                          const nextStatus = b.status === 'resolved' ? 'open' : 'resolved';
+                          await adminUpdateBugReportStatus(accessToken, b.id, nextStatus);
+                          showToast(`Bug report marked ${nextStatus}.`, 'success');
+                          await loadTabData('bug_reports');
+                        } catch (err) {
+                          handleErr(err);
+                        }
+                      }}
+                    >
+                      <Check size={14} aria-hidden="true" />
+                      {b.status === 'resolved' ? 'Re-open' : 'Mark Resolved'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() =>
+                        setPendingConfirm({
+                          message: `Delete bug report "${b.summary}"?`,
+                          confirmLabel: 'Delete',
+                          action: async () => {
+                            try {
+                              await adminDeleteBugReport(accessToken, b.id);
+                              showToast('Bug report deleted.', 'success');
+                              await loadTabData('bug_reports');
+                            } catch (err) {
+                              handleErr(err);
+                            }
+                          },
+                        })
+                      }
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

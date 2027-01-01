@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BookmarkCheck,
+  Bug,
   Building2,
   Calendar,
   Compass,
@@ -17,6 +18,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { fetchOrIncrementSiteVisits } from '../services/api';
 import { getActiveNavId, safeMailtoHref, safeTelHref } from '../utils/helpers';
+import { BugReportModal } from './BugReportModal';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
 import { NotificationPrompt } from './NotificationPrompt';
 import { InstallGuideModal } from './ui';
@@ -54,6 +56,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [navHidden, setNavHidden] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [visitCount, setVisitCount] = useState<number | null>(null);
+  const [bugModalOpen, setBugModalOpen] = useState(false);
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
 
@@ -437,6 +440,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         </div>
                       );
                     })()}
+                    <button
+                      type="button"
+                      className="footer-bug-btn"
+                      onClick={() => setBugModalOpen(true)}
+                    >
+                      <Bug size={13} aria-hidden="true" />
+                      <span>Report a Bug</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -548,6 +559,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <ConsentBanner />
       <NotificationPrompt />
       <ConsentPreferencesModal />
+      <BugReportModal
+        open={bugModalOpen}
+        onClose={() => setBugModalOpen(false)}
+        currentPath={route.path}
+      />
     </>
   );
 }
