@@ -19,6 +19,7 @@ import { useApp } from '../context/AppContext';
 import { fetchOrIncrementSiteVisits } from '../services/api';
 import { getActiveNavId, safeMailtoHref, safeTelHref } from '../utils/helpers';
 import { BugReportModal } from './BugReportModal';
+import { ColorSplashBackground } from './ColorSplashBackground';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
 import { OfflineSyncPanel } from './OfflineSyncPanel';
 import { NotificationPrompt } from './NotificationPrompt';
@@ -183,6 +184,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <ColorSplashBackground />
       <div className="status-bar-scrim" aria-hidden="true" />
       <a href="#main-content" className="skip-link">
         {s.skip_to_content}
