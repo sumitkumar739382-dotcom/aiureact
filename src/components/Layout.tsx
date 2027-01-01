@@ -19,6 +19,7 @@ import { fetchOrIncrementSiteVisits } from '../services/api';
 import { getActiveNavId, safeMailtoHref, safeTelHref } from '../utils/helpers';
 import { BugReportModal } from './BugReportModal';
 import { ConsentBanner, ConsentPreferencesModal } from './ConsentBanner';
+import { OfflineSyncPanel } from './OfflineSyncPanel';
 import { NotificationPrompt } from './NotificationPrompt';
 import { InstallGuideModal } from './ui';
 
@@ -305,6 +306,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           ) : null}
 
           <main id="main-content" className="page-content" tabIndex={-1}>
+            <OfflineSyncPanel scope="public" compactWhenEmpty />
             {children}
           </main>
 

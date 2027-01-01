@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { TURNSTILE_SITE_KEY } from '../config';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured, isTurnstileConfigured, submitBugReport } from '../services/api';
+import {
+  OFFLINE_SAVED_NOTICE,
+  enqueueOfflineItem,
+  generateClientRequestId,
+  isLikelyOfflineError,
+} from '../services/offlineQueue';
 import { Modal } from './ui';
 
 export function BugReportModal({
@@ -13,7 +19,7 @@ export function BugReportModal({
   onClose: () => void;
   currentPath: string;
 }) {
-  const { showToast } = useApp();
+  const { isOnline, showToast } = useApp();
   const [summary, setSummary] = useState('');
   const [description, setDescription] = useState('');
   const [pageUrl, setPageUrl] = useState(currentPath || '/');
@@ -112,6 +118,46 @@ export function BugReportModal({
       setError('Please describe what went wrong (at least 10 characters).');
       return;
     }
+    const deviceInfo =
+      typeof navigator !== 'undefined' && navigator.userAgent
+        ? navigator.userAgent.slice(0, 300)
+        : '';
+    const clientRequestId = generateClientRequestId();
+    const saveOffline = async () => {
+      await enqueueOfflineItem({
+        kind: 'bug_report',
+        label: `Bug: ${cleanSummary}`,
+        clientRequestId,
+        payload: {
+          summary: cleanSummary,
+          description: cleanDesc,
+          pageUrl: pageUrl.trim() || '/',
+          reporterName: reporterName.trim(),
+          reporterContact: reporterContact.trim(),
+          deviceInfo,
+        },
+      });
+      setSummary('');
+      setDescription('');
+      setReporterName('');
+      setReporterContact('');
+      resetCaptcha();
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+      onClose();
+    };
+
+    if (!isOnline) {
+      setSubmitting(true);
+      try {
+        await saveOffline();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not save bug report offline.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (!turnstileToken) {
       setError('Please complete the security verification check.');
       return;
@@ -120,11 +166,7 @@ export function BugReportModal({
     setSubmitting(true);
     setError('');
     try {
-      const deviceInfo =
-        typeof navigator !== 'undefined' && navigator.userAgent
-          ? navigator.userAgent.slice(0, 300)
-          : '';
-      await submitBugReport({
+      const res = await submitBugReport({
         summary: cleanSummary,
         description: cleanDesc,
         pageUrl: pageUrl.trim() || '/',
@@ -132,15 +174,29 @@ export function BugReportModal({
         reporterContact: reporterContact.trim(),
         deviceInfo,
         turnstileToken,
+        clientRequestId,
       });
       setSummary('');
       setDescription('');
       setReporterName('');
       setReporterContact('');
       resetCaptcha();
-      showToast('Bug report submitted. Thank you for helping improve the site!', 'success');
+      showToast(
+        res.duplicate
+          ? 'This bug report was already received earlier.'
+          : 'Bug report submitted. Thank you for helping improve the site!',
+        'success',
+      );
       onClose();
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through to show original error
+        }
+      }
       resetCaptcha();
       setError(err instanceof Error ? err.message : 'Could not submit bug report right now.');
     } finally {
@@ -234,7 +290,11 @@ export function BugReportModal({
           />
         </div>
 
-        {captchaReady ? (
+        {!isOnline ? (
+          <p className="m-0 text-xs field-note-offline" role="status">
+            You are offline — your bug report will be saved on this device and queued for security verification when online.
+          </p>
+        ) : captchaReady ? (
           <div className="field-group">
             <div ref={turnstileRef} />
           </div>
@@ -254,9 +314,15 @@ export function BugReportModal({
           <button
             type="submit"
             className="btn btn-primary btn-sm"
-            disabled={submitting || !captchaReady}
+            disabled={submitting || (isOnline && !captchaReady)}
           >
-            {submitting ? 'Submitting…' : 'Submit Bug Report'}
+            {submitting
+              ? isOnline
+                ? 'Submitting…'
+                : 'Saving…'
+              : isOnline
+                ? 'Submit Bug Report'
+                : 'Save Offline'}
           </button>
           <button type="button" className="btn btn-outline btn-sm" onClick={onClose} disabled={submitting}>
             Cancel

@@ -175,6 +175,10 @@ Deno.serve(async (req: Request) => {
   const reporterName = String(parsed?.reporterName || '').trim().slice(0, 80) || null;
   const reporterContact = String(parsed?.reporterContact || '').trim().slice(0, 120) || null;
   const deviceInfo = String(parsed?.deviceInfo || '').trim().slice(0, 300) || null;
+  const rawReqId = String(parsed?.clientRequestId || '').trim();
+  const clientRequestId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawReqId)
+    ? rawReqId
+    : null;
 
   if (summary.length < 3) {
     return jsonResponse({ ok: false, error: 'Please enter a short summary (at least 3 characters).' }, 400, cors);
@@ -183,26 +187,43 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ ok: false, error: 'Please describe the issue (at least 10 characters).' }, 400, cors);
   }
 
+  const insertBody: Record<string, unknown> = {
+    summary,
+    description,
+    page_url: pageUrl,
+    reporter_name: reporterName,
+    reporter_contact: reporterContact,
+    device_info: deviceInfo,
+    status: 'open',
+  };
+  if (clientRequestId) {
+    insertBody.client_request_id = clientRequestId;
+  }
+
   const insertRes = await fetch(`${supabaseUrl}/rest/v1/bug_reports`, {
     method: 'POST',
     headers: serviceHeaders(serviceKey, {
       'Content-Type': 'application/json',
-      Prefer: 'return=minimal',
+      Prefer: 'return=representation',
     }),
-    body: JSON.stringify({
-      summary,
-      description,
-      page_url: pageUrl,
-      reporter_name: reporterName,
-      reporter_contact: reporterContact,
-      device_info: deviceInfo,
-      status: 'open',
-    }),
+    body: JSON.stringify(insertBody),
   });
+
+  if (insertRes.status === 409 && clientRequestId) {
+    const existingRes = await fetch(
+      `${supabaseUrl}/rest/v1/bug_reports?client_request_id=eq.${encodeURIComponent(clientRequestId)}&select=id&limit=1`,
+      { method: 'GET', headers: serviceHeaders(serviceKey) },
+    );
+    const existingRows = (await existingRes.json().catch(() => [])) as Array<{ id?: string }>;
+    const existingId = existingRows[0]?.id ? String(existingRows[0].id) : '';
+    return jsonResponse({ ok: true, id: existingId, duplicate: true }, 200, cors);
+  }
 
   if (!insertRes.ok) {
     return jsonResponse({ ok: false, error: 'Could not save bug report right now.' }, 502, cors);
   }
 
-  return jsonResponse({ ok: true }, 201, cors);
+  const created = await insertRes.json().catch(() => []);
+  const id = Array.isArray(created) && created[0]?.id ? String(created[0].id) : '';
+  return jsonResponse({ ok: true, id, duplicate: false }, 201, cors);
 });

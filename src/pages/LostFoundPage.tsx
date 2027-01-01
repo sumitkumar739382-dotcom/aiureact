@@ -8,6 +8,12 @@ import {
   isTurnstileConfigured,
   submitLostFoundReport,
 } from '../services/api';
+import {
+  OFFLINE_SAVED_NOTICE,
+  enqueueOfflineItem,
+  generateClientRequestId,
+  isLikelyOfflineError,
+} from '../services/offlineQueue';
 import type { LostFoundItem } from '../types';
 import { RoleGuard, formatIsoDate } from '../utils/helpers';
 import { LightboxModal, Modal, PageBanner, ResilientImg, type LightboxItem } from '../components/ui';
@@ -85,7 +91,7 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export function LostFoundPage() {
-  const { s, staff, showToast } = useApp();
+  const { s, staff, isOnline, showToast } = useApp();
   const endpoint = getLostFoundEndpoint();
   const canViewStaffLf = Boolean(
     staff && RoleGuard.canViewLostFound(staff.role, staff.disabled),
@@ -252,6 +258,41 @@ export function LostFoundPage() {
       setFormError(s.lf_select_image_error);
       return;
     }
+    const reportPayload = {
+      kind,
+      item: isLost ? itemTitle.trim() : '',
+      place: place.trim(),
+      itemDate: isLost ? itemDate.trim() : '',
+      description: desc.trim(),
+      reporterName: isLost ? reporterName.trim() : '',
+      reporterPhone: isLost ? reporterPhone.trim() : '',
+    };
+    const clientRequestId = generateClientRequestId();
+
+    const saveOffline = async () => {
+      await enqueueOfflineItem({
+        kind: 'lost_found',
+        label: isLost ? `Lost: ${itemTitle.trim()}` : `Found at ${place.trim()}`,
+        clientRequestId,
+        payload: reportPayload,
+        file,
+      });
+      setModalOpen(false);
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+
+    if (!isOnline) {
+      setSubmitting(true);
+      try {
+        await saveOffline();
+      } catch (err) {
+        setFormError(err instanceof Error ? err.message : 'Could not save report offline.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (!isTurnstileConfigured()) {
       setFormError(s.lf_turnstile_unconfigured);
       return;
@@ -263,23 +304,26 @@ export function LostFoundPage() {
 
     setSubmitting(true);
     try {
-      await submitLostFoundReport(
-        {
-          kind,
-          item: isLost ? itemTitle.trim() : '',
-          place: place.trim(),
-          itemDate: isLost ? itemDate.trim() : '',
-          description: desc.trim(),
-          reporterName: isLost ? reporterName.trim() : '',
-          reporterPhone: isLost ? reporterPhone.trim() : '',
-        },
-        file,
-        turnstileToken,
-      );
+      const res = await submitLostFoundReport(reportPayload, file, turnstileToken, clientRequestId);
       setModalOpen(false);
-      showToast(isLost ? s.lost_found_submitted_lost : s.lost_found_submitted_found, 'success');
+      showToast(
+        res.duplicate
+          ? 'This report was already submitted earlier.'
+          : isLost
+            ? s.lost_found_submitted_lost
+            : s.lost_found_submitted_found,
+        'success',
+      );
       if (isLost) loadLf();
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through to show error
+        }
+      }
       setFormError(err instanceof Error ? err.message : s.lf_upload_failed);
       setTurnstileToken('');
       if (widgetIdRef.current && window.turnstile?.reset) {
@@ -583,10 +627,10 @@ export function LostFoundPage() {
             <button
               type="submit"
               className={submitting ? 'btn btn-primary btn-loading' : 'btn btn-primary'}
-              disabled={submitting || !isTurnstileConfigured()}
+              disabled={submitting || (isOnline && !isTurnstileConfigured())}
               aria-busy={submitting}
             >
-              {submitting ? s.lf_uploading_btn : s.lf_submit_btn}
+              {submitting ? s.lf_uploading_btn : isOnline ? s.lf_submit_btn : 'Save Offline'}
             </button>
           </div>
         </form>

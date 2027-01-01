@@ -740,7 +740,8 @@ export async function submitLostFoundReport(
   payload: SubmitLostFoundPayload,
   file: File | null,
   turnstileToken: string,
-): Promise<void> {
+  clientRequestId?: string,
+): Promise<{ id?: string; duplicate?: boolean }> {
   const endpoint = getLostFoundEndpoint();
   if (!endpoint) throw new Error('Lost & Found service is not configured.');
   const fd = new FormData();
@@ -752,6 +753,9 @@ export async function submitLostFoundReport(
   fd.append('reporter_name', payload.reporterName);
   fd.append('reporter_phone', payload.reporterPhone);
   fd.append('cf-turnstile-response', turnstileToken);
+  if (clientRequestId) {
+    fd.append('client_request_id', clientRequestId);
+  }
   if (file) {
     const { blob, ext } = await compressImageToBlob(file);
     fd.append('photo', blob, `photo.${ext}`);
@@ -770,6 +774,8 @@ export async function submitLostFoundReport(
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
+  const data = (await res.json().catch(() => ({}))) as { id?: string; duplicate?: boolean };
+  return { id: data.id, duplicate: Boolean(data.duplicate) };
 }
 
 // =========================================================================
@@ -1336,21 +1342,38 @@ export async function createSignedLostFoundUrl(
 // =========================================================================
 export async function adminCreateNotice(
   accessToken: string,
-  payload: { title: string; body: string; type: Notice['type']; pinned: boolean; eventId?: string | null },
-): Promise<{ id?: string } | null> {
-  const rows = await supabaseFetch<Array<{ id?: string }>>('/rest/v1/notices', {
-    method: 'POST',
-    accessToken,
-    headers: { Prefer: 'return=representation' },
-    body: {
-      title: payload.title.trim(),
-      body: payload.body.trim(),
-      type: payload.type,
-      pinned: payload.pinned,
-      event_id: payload.eventId || null,
-    },
-  });
-  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+  payload: {
+    title: string;
+    body: string;
+    type: Notice['type'];
+    pinned: boolean;
+    eventId?: string | null;
+    clientRequestId?: string;
+  },
+): Promise<{ id?: string; duplicate?: boolean } | null> {
+  const body: Record<string, unknown> = {
+    title: payload.title.trim(),
+    body: payload.body.trim(),
+    type: payload.type,
+    pinned: payload.pinned,
+    event_id: payload.eventId || null,
+  };
+  if (payload.clientRequestId) body.client_request_id = payload.clientRequestId;
+  try {
+    const rows = await supabaseFetch<Array<{ id?: string }>>('/rest/v1/notices', {
+      method: 'POST',
+      accessToken,
+      headers: { Prefer: 'return=representation' },
+      body,
+    });
+    return Array.isArray(rows) && rows[0] ? { id: rows[0].id, duplicate: false } : { duplicate: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (payload.clientRequestId && /23505|duplicate|already exists|conflict/i.test(msg)) {
+      return { duplicate: true };
+    }
+    throw err;
+  }
 }
 
 export async function adminUpdateNotice(
@@ -1774,22 +1797,34 @@ export async function adminCreatePerformance(
     day?: number | null;
     venueId?: string | null;
     notes?: string;
+    clientRequestId?: string;
   },
-): Promise<void> {
-  await supabaseFetch('/rest/v1/performances', {
-    method: 'POST',
-    accessToken,
-    body: {
-      event_id: payload.eventId,
-      university_name: payload.universityName.trim().slice(0, 160),
-      contingent_id: payload.contingentId || null,
-      position: Math.max(1, Number(payload.position || 1)),
-      day: payload.day != null && payload.day > 0 ? payload.day : null,
-      venue_id: payload.venueId || null,
-      notes: payload.notes?.trim().slice(0, 240) || null,
-      status: 'upcoming',
-    },
-  });
+): Promise<{ duplicate?: boolean }> {
+  const body: Record<string, unknown> = {
+    event_id: payload.eventId,
+    university_name: payload.universityName.trim().slice(0, 160),
+    contingent_id: payload.contingentId || null,
+    position: Math.max(1, Number(payload.position || 1)),
+    day: payload.day != null && payload.day > 0 ? payload.day : null,
+    venue_id: payload.venueId || null,
+    notes: payload.notes?.trim().slice(0, 240) || null,
+    status: 'upcoming',
+  };
+  if (payload.clientRequestId) body.client_request_id = payload.clientRequestId;
+  try {
+    await supabaseFetch('/rest/v1/performances', {
+      method: 'POST',
+      accessToken,
+      body,
+    });
+    return { duplicate: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (payload.clientRequestId && /23505|duplicate|already exists|conflict/i.test(msg)) {
+      return { duplicate: true };
+    }
+    throw err;
+  }
 }
 
 export async function adminUpdatePerformance(
@@ -1875,7 +1910,8 @@ export async function submitHelpQuery(payload: {
   university?: string;
   message: string;
   turnstileToken: string;
-}): Promise<void> {
+  clientRequestId?: string;
+}): Promise<{ id?: string; duplicate?: boolean }> {
   if (!isSupabaseConfigured()) throw new Error('Helpdesk service is not configured.');
   const res = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/submit-help-query`, {
     method: 'POST',
@@ -1888,6 +1924,8 @@ export async function submitHelpQuery(payload: {
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
+  const data = (await res.json().catch(() => ({}))) as { id?: string; duplicate?: boolean };
+  return { id: data.id, duplicate: Boolean(data.duplicate) };
 }
 
 export async function adminFetchHelpQueries(accessToken: string): Promise<HelpQueryItem[]> {
@@ -2088,7 +2126,8 @@ export async function submitBugReport(payload: {
   reporterContact?: string;
   deviceInfo?: string;
   turnstileToken: string;
-}): Promise<void> {
+  clientRequestId?: string;
+}): Promise<{ id?: string; duplicate?: boolean }> {
   if (!isSupabaseConfigured()) {
     throw new Error('Bug report service is not configured right now.');
   }
@@ -2104,6 +2143,8 @@ export async function submitBugReport(payload: {
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
+  const data = (await res.json().catch(() => ({}))) as { id?: string; duplicate?: boolean };
+  return { id: data.id, duplicate: Boolean(data.duplicate) };
 }
 
 export async function adminFetchBugReports(accessToken: string): Promise<BugReportItem[]> {

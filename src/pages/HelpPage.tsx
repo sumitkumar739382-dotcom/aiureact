@@ -15,6 +15,12 @@ import { TURNSTILE_SITE_KEY } from '../config';
 import { useApp } from '../context/AppContext';
 import { BHU_EMERGENCY_GROUPS, FAQ_ITEMS } from '../data/staticContent';
 import { isSupabaseConfigured, isTurnstileConfigured, submitHelpQuery } from '../services/api';
+import {
+  OFFLINE_SAVED_NOTICE,
+  enqueueOfflineItem,
+  generateClientRequestId,
+  isLikelyOfflineError,
+} from '../services/offlineQueue';
 import type { HelpQueryItem } from '../types';
 import { safeMailtoHref, safeTelHref } from '../utils/helpers';
 import { PageBanner } from '../components/ui';
@@ -69,7 +75,7 @@ function ContactAvatar({ name }: { name: string }) {
 }
 
 export function HelpPage() {
-  const { s, officialContent, emergencyContacts, navigate, showToast } = useApp();
+  const { s, officialContent, emergencyContacts, isOnline, navigate, showToast } = useApp();
   const contacts = officialContent?.contacts || [];
   const faqs = FAQ_ITEMS.en;
 
@@ -148,19 +154,59 @@ export function HelpPage() {
       setQError('Please write your question (at least 5 characters).');
       return;
     }
+    const cleanName = qName.trim();
+    const cleanPhone = qPhone.trim();
+    const cleanUniv = qUniversity.trim();
+    const cleanMsg = qMessage.trim();
+    const clientRequestId = generateClientRequestId();
+
+    const saveOffline = async () => {
+      await enqueueOfflineItem({
+        kind: 'help_query',
+        label: `Helpdesk query — ${cleanName}`,
+        clientRequestId,
+        payload: {
+          category: qCategory,
+          name: cleanName,
+          phone: cleanPhone,
+          university: cleanUniv,
+          message: cleanMsg,
+        },
+      });
+      setQName('');
+      setQPhone('');
+      setQUniversity('');
+      setQMessage('');
+      setTurnstileToken('');
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+
+    if (!isOnline) {
+      setQSubmitting(true);
+      try {
+        await saveOffline();
+      } catch (err) {
+        setQError(err instanceof Error ? err.message : 'Could not save query offline.');
+      } finally {
+        setQSubmitting(false);
+      }
+      return;
+    }
+
     if (!turnstileToken) {
       setQError('Please complete the security check.');
       return;
     }
     setQSubmitting(true);
     try {
-      await submitHelpQuery({
+      const res = await submitHelpQuery({
         category: qCategory,
-        name: qName.trim(),
-        phone: qPhone.trim(),
-        university: qUniversity.trim(),
-        message: qMessage.trim(),
+        name: cleanName,
+        phone: cleanPhone,
+        university: cleanUniv,
+        message: cleanMsg,
         turnstileToken,
+        clientRequestId,
       });
       setQName('');
       setQPhone('');
@@ -170,8 +216,21 @@ export function HelpPage() {
       if (widgetIdRef.current && window.turnstile?.reset) {
         window.turnstile.reset(widgetIdRef.current);
       }
-      showToast('Your question has been sent to the organisers.', 'success');
+      showToast(
+        res.duplicate
+          ? 'Your question was already received earlier.'
+          : 'Your question has been sent to the organisers.',
+        'success',
+      );
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through to show original error
+        }
+      }
       setQError(err instanceof Error ? err.message : 'Could not submit your question.');
       setTurnstileToken('');
       if (widgetIdRef.current && window.turnstile?.reset) {

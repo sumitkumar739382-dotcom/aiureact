@@ -70,6 +70,13 @@ import {
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
 import { AdminVercelAnalytics } from '../components/AdminVercelAnalytics';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { OfflineSyncPanel } from '../components/OfflineSyncPanel';
+import {
+  OFFLINE_SAVED_NOTICE,
+  enqueueOfflineItem,
+  generateClientRequestId,
+  isLikelyOfflineError,
+} from '../services/offlineQueue';
 import { PageTopBar, ResilientImg, SectionHeader, Modal } from '../components/ui';
 
 const TAB_LABELS: Record<string, string> = {
@@ -153,6 +160,7 @@ export function AdminPage() {
     youtubeLiveUrl,
     setYoutubeLiveUrl,
     refreshRemoteData,
+    isOnline,
     showToast,
     prefs,
     s,
@@ -644,64 +652,122 @@ export function AdminPage() {
     e.preventDefault();
     if (!noticeTitle.trim() || !noticeBody.trim() || savingNotice) return;
     setSavingNotice(true);
-    try {
-      if (editingNoticeId && canManageNotices) {
-        await adminUpdateNotice(accessToken, editingNoticeId, {
-          title: noticeTitle,
-          body: noticeBody,
-          type: noticeType,
-          pinned: noticePinned,
-          eventId: noticeEventId || null,
-        });
-        showToast('Notice updated.', 'success');
-      } else {
-        const createdTitle = noticeTitle.trim();
-        const createdBody = noticeBody.trim();
-        const createdType = noticeType;
-        const created = await adminCreateNotice(accessToken, {
-          title: createdTitle,
-          body: createdBody,
-          type: createdType,
-          pinned: noticePinned,
-          eventId: noticeEventId || null,
-        });
-        if (canPostNotices) {
-          try {
-            const pushResult = await sendNoticePushNotification(accessToken, {
-              noticeId: created?.id,
-              title: createdTitle,
-              body: createdBody,
-              type: createdType,
-            });
-            if (pushResult.sent > 0) {
-              showToast(
-                `Notice published. Notification sent to ${pushResult.sent} subscriber${pushResult.sent === 1 ? '' : 's'}.`,
-                'success',
-              );
-            } else if (pushResult.failed > 0) {
-              showToast(
-                `Notice published, but ${pushResult.failed} push notification(s) failed (check VAPID keys).`,
-                'info',
-              );
-            } else {
-              showToast('Notice published (0 active push subscribers).', 'success');
-            }
-          } catch (pushErr) {
-            const msg = pushErr instanceof Error ? pushErr.message : 'Push request failed.';
-            showToast(`Notice published, but push failed: ${msg}`, 'info');
-          }
-        } else {
-          showToast('Notice published.', 'success');
-        }
-      }
+    const createdTitle = noticeTitle.trim();
+    const createdBody = noticeBody.trim();
+    const createdType = noticeType;
+    const clientRequestId = generateClientRequestId();
+    const clearForm = () => {
       setEditingNoticeId(null);
       setNoticeTitle('');
       setNoticeBody('');
       setNoticeType('general');
       setNoticePinned(false);
       setNoticeEventId('');
+    };
+    const saveOffline = async () => {
+      if (editingNoticeId && canManageNotices) {
+        await enqueueOfflineItem({
+          kind: 'notice_update',
+          label: `Update notice: ${createdTitle}`,
+          payload: {
+            id: editingNoticeId,
+            title: createdTitle,
+            body: createdBody,
+            type: createdType,
+            pinned: noticePinned,
+            eventId: noticeEventId || null,
+          },
+        });
+      } else {
+        await enqueueOfflineItem({
+          kind: 'notice_create',
+          label: `New notice: ${createdTitle}`,
+          clientRequestId,
+          payload: {
+            title: createdTitle,
+            body: createdBody,
+            type: createdType,
+            pinned: noticePinned,
+            eventId: noticeEventId || null,
+          },
+        });
+      }
+      clearForm();
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+    if (!isOnline) {
+      try {
+        await saveOffline();
+      } catch (err) {
+        handleErr(err);
+      } finally {
+        setSavingNotice(false);
+      }
+      return;
+    }
+    try {
+      if (editingNoticeId && canManageNotices) {
+        await adminUpdateNotice(accessToken, editingNoticeId, {
+          title: createdTitle,
+          body: createdBody,
+          type: createdType,
+          pinned: noticePinned,
+          eventId: noticeEventId || null,
+        });
+        showToast('Notice updated.', 'success');
+      } else {
+        const created = await adminCreateNotice(accessToken, {
+          title: createdTitle,
+          body: createdBody,
+          type: createdType,
+          pinned: noticePinned,
+          eventId: noticeEventId || null,
+          clientRequestId,
+        });
+        if (canPostNotices) {
+          if (!created?.duplicate) {
+            try {
+              const pushResult = await sendNoticePushNotification(accessToken, {
+                noticeId: created?.id,
+                title: createdTitle,
+                body: createdBody,
+                type: createdType,
+              });
+              if (pushResult.sent > 0) {
+                showToast(
+                  `Notice published. Notification sent to ${pushResult.sent} subscriber${pushResult.sent === 1 ? '' : 's'}.`,
+                  'success',
+                );
+              } else if (pushResult.failed > 0) {
+                showToast(
+                  `Notice published, but ${pushResult.failed} push notification(s) failed (check VAPID keys).`,
+                  'info',
+                );
+              } else {
+                showToast('Notice published (0 active push subscribers).', 'success');
+              }
+            } catch (pushErr) {
+              const msg = pushErr instanceof Error ? pushErr.message : 'Push request failed.';
+              showToast(`Notice published, but push failed: ${msg}`, 'info');
+            }
+          } else {
+            showToast('Notice already published.', 'success');
+          }
+        } else {
+          showToast(created?.duplicate ? 'Notice already published.' : 'Notice published.', 'success');
+        }
+      }
+      clearForm();
       await refreshRemoteData();
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through
+        }
+      }
       handleErr(err);
     } finally {
       setSavingNotice(false);
@@ -723,6 +789,24 @@ export function AdminPage() {
       .filter(Boolean)
       .slice(0, 8);
     setSavingBite(true);
+    const saveOffline = async () => {
+      await enqueueOfflineItem({
+        kind: 'daily_bite_save',
+        label: `Day ${biteDay} Daily Bite: ${headline}`,
+        payload: { day: biteDay, headline, summary, highlights },
+      });
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+    if (!isOnline) {
+      try {
+        await saveOffline();
+      } catch (err) {
+        handleErr(err);
+      } finally {
+        setSavingBite(false);
+      }
+      return;
+    }
     try {
       await adminSaveDailyBite(accessToken, {
         day: biteDay,
@@ -733,6 +817,14 @@ export function AdminPage() {
       showToast(`Day ${biteDay} Daily Bite saved.`, 'success');
       await refreshRemoteData();
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through
+        }
+      }
       handleErr(err);
     } finally {
       setSavingBite(false);
@@ -743,6 +835,45 @@ export function AdminPage() {
     e.preventDefault();
     if (!evId.trim() || !evTitle.trim() || savingEvent) return;
     setSavingEvent(true);
+    const clearEventForm = () => {
+      setEditingEventId(null);
+      setEvId('');
+      setEvTitle('');
+      setEvDesc('');
+      setEvRules('');
+      setEvJudging('');
+      setEvCoordName('');
+      setEvCoordPhone('');
+    };
+    const saveOffline = async () => {
+      await enqueueOfflineItem({
+        kind: 'event_save',
+        label: `${editingEventId ? 'Update' : 'Create'} event: ${evTitle.trim()}`,
+        payload: {
+          id: evId.trim(),
+          title: evTitle.trim(),
+          category: evCat,
+          description: evDesc,
+          rules: evRules,
+          judgingCriteria: evJudging,
+          coordinatorName: evCoordName,
+          coordinatorPhone: evCoordPhone,
+          isNew: !editingEventId,
+        },
+      });
+      clearEventForm();
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+    if (!isOnline) {
+      try {
+        await saveOffline();
+      } catch (err) {
+        handleErr(err);
+      } finally {
+        setSavingEvent(false);
+      }
+      return;
+    }
     try {
       await adminSaveEvent(
         accessToken,
@@ -759,16 +890,17 @@ export function AdminPage() {
         !editingEventId,
       );
       showToast(editingEventId ? 'Event updated.' : 'Event created.', 'success');
-      setEditingEventId(null);
-      setEvId('');
-      setEvTitle('');
-      setEvDesc('');
-      setEvRules('');
-      setEvJudging('');
-      setEvCoordName('');
-      setEvCoordPhone('');
+      clearEventForm();
       await refreshRemoteData();
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through
+        }
+      }
       handleErr(err);
     } finally {
       setSavingEvent(false);
@@ -1048,6 +1180,16 @@ export function AdminPage() {
       ) : null}
 
       <AdminVercelAnalytics accessToken={accessToken} />
+
+      <OfflineSyncPanel
+        scope="admin"
+        accessToken={accessToken}
+        onAdminSynced={() => {
+          void refreshRemoteData();
+          if (activeTab) void loadTabData(activeTab);
+        }}
+        compactWhenEmpty={false}
+      />
 
       <div className="admin-tab-bar" role="tablist" aria-label="Admin sections">
         {allowedTabs.map((tab) => (
@@ -1486,11 +1628,27 @@ export function AdminPage() {
                     type="button"
                     className={v.liveStatus === st ? 'chip active' : 'chip'}
                     onClick={async () => {
+                      const saveOffline = async () => {
+                        await enqueueOfflineItem({
+                          kind: 'venue_status',
+                          label: `${v.name} → ${st}`,
+                          payload: { venueId: v.id, status: st },
+                        });
+                        showToast(OFFLINE_SAVED_NOTICE, 'warning');
+                      };
+                      if (!isOnline) {
+                        await saveOffline();
+                        return;
+                      }
                       try {
                         await adminUpdateVenueStatus(accessToken, v.id, st);
                         showToast(`${v.name} set to ${st}`, 'success');
                         await refreshRemoteData();
                       } catch (err) {
+                        if (isLikelyOfflineError(err)) {
+                          await saveOffline();
+                          return;
+                        }
                         handleErr(err);
                       }
                     }}
@@ -2300,11 +2458,40 @@ export function AdminPage() {
               e.preventDefault();
               if (savingContact) return;
               setSavingContact(true);
+              const nextId = contactId || `contact-${Date.now()}`;
+              const saveOffline = async () => {
+                await enqueueOfflineItem({
+                  kind: 'contact_save',
+                  label: `Contact: ${contactLabel.trim()}`,
+                  payload: {
+                    id: nextId,
+                    label: contactLabel,
+                    phone: contactPhone,
+                    position: contactPos,
+                    isNew: !contactId,
+                  },
+                });
+                setContactId('');
+                setContactLabel('');
+                setContactPhone('');
+                setContactPos(1);
+                showToast(OFFLINE_SAVED_NOTICE, 'warning');
+              };
+              if (!isOnline) {
+                try {
+                  await saveOffline();
+                } catch (err) {
+                  handleErr(err);
+                } finally {
+                  setSavingContact(false);
+                }
+                return;
+              }
               try {
                 await adminSaveContact(
                   accessToken,
                   {
-                    id: contactId || `contact-${Date.now()}`,
+                    id: nextId,
                     label: contactLabel,
                     phone: contactPhone,
                     position: contactPos,
@@ -2318,6 +2505,14 @@ export function AdminPage() {
                 showToast('Contact saved.', 'success');
                 await refreshRemoteData();
               } catch (err) {
+                if (isLikelyOfflineError(err)) {
+                  try {
+                    await saveOffline();
+                    return;
+                  } catch {
+                    // fall through
+                  }
+                }
                 handleErr(err);
               } finally {
                 setSavingContact(false);

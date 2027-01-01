@@ -537,7 +537,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  const row = {
+  const rawReqId = String(formData.get('client_request_id') || '').trim();
+  const clientRequestId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawReqId)
+    ? rawReqId
+    : null;
+
+  const row: Record<string, unknown> = {
     kind,
     item: item || '',
     description,
@@ -548,6 +553,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     photo_path: photoPath,
     status: 'open',
   };
+  if (clientRequestId) {
+    row.client_request_id = clientRequestId;
+  }
 
   const insertRes = await fetch(`${supabaseUrl}/rest/v1/lost_found_items`, {
     method: 'POST',
@@ -558,6 +566,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     body: JSON.stringify(row),
   });
 
+  if (insertRes.status === 409 && clientRequestId) {
+    if (photoPath) {
+      await deleteStorageObject(supabaseUrl, serviceKey, photoPath);
+    }
+    const existingRes = await fetch(
+      `${supabaseUrl}/rest/v1/lost_found_items?client_request_id=eq.${encodeURIComponent(clientRequestId)}&select=id&limit=1`,
+      { method: 'GET', headers: serviceHeaders(serviceKey) },
+    );
+    const existingRows = (await existingRes.json().catch(() => [])) as Array<{ id?: string }>;
+    const existingId = existingRows[0]?.id ? String(existingRows[0].id) : '';
+    return jsonResponse({ ok: true, id: existingId, kind, duplicate: true }, 200, cors);
+  }
+
   if (!insertRes.ok) {
     if (photoPath) {
       await deleteStorageObject(supabaseUrl, serviceKey, photoPath);
@@ -567,5 +588,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const created = await insertRes.json().catch(() => []);
   const id = Array.isArray(created) && created[0]?.id ? String(created[0].id) : '';
-  return jsonResponse({ ok: true, id, kind }, 201, cors);
+  return jsonResponse({ ok: true, id, kind, duplicate: false }, 201, cors);
 });

@@ -23,6 +23,12 @@ import {
 } from '../services/api';
 import type { PerformanceItem, PerformanceStatus } from '../types';
 import { RoleGuard } from '../utils/helpers';
+import {
+  OFFLINE_SAVED_NOTICE,
+  enqueueOfflineItem,
+  generateClientRequestId,
+  isLikelyOfflineError,
+} from '../services/offlineQueue';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SectionHeader } from './ui';
 
@@ -50,7 +56,7 @@ function readCachedLiveTeams(eventId: string): PerformanceItem[] {
 }
 
 export function AdminLiveStatusTab() {
-  const { accessToken, staff, events, venues, contingents, prefs, s, showToast, route } = useApp();
+  const { accessToken, staff, events, venues, contingents, isOnline, prefs, s, showToast, route } = useApp();
 
   const [selectedEventId, setSelectedEventId] = useState<string>(() => {
     const params = new URLSearchParams(route.search || '');
@@ -162,6 +168,53 @@ export function AdminLiveStatusTab() {
     e.preventDefault();
     if (!selectedEventId || !universityName.trim() || savingTeam) return;
     setSavingTeam(true);
+    const clientRequestId = generateClientRequestId();
+    const saveOffline = async () => {
+      if (editingId) {
+        await enqueueOfflineItem({
+          kind: 'performance_update',
+          label: `Update team: ${universityName.trim()}`,
+          payload: {
+            id: editingId,
+            universityName: universityName.trim(),
+            contingentId: contingentId || null,
+            day: selectedEvent?.day || null,
+            venueId: selectedEvent?.venueId || null,
+            notes,
+          },
+        });
+      } else {
+        const nextPos = teams.reduce((max, t) => Math.max(max, t.position), 0) + 1;
+        await enqueueOfflineItem({
+          kind: 'performance_create',
+          label: `Add team: ${universityName.trim()}`,
+          clientRequestId,
+          payload: {
+            eventId: selectedEventId,
+            universityName: universityName.trim(),
+            contingentId: contingentId || null,
+            position: nextPos,
+            day: selectedEvent?.day || null,
+            venueId: selectedEvent?.venueId || null,
+            notes,
+          },
+        });
+      }
+      resetForm();
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+
+    if (!isOnline) {
+      try {
+        await saveOffline();
+      } catch (err) {
+        handleErr(err);
+      } finally {
+        setSavingTeam(false);
+      }
+      return;
+    }
+
     try {
       if (editingId) {
         await adminUpdatePerformance(accessToken, editingId, {
@@ -181,12 +234,21 @@ export function AdminLiveStatusTab() {
           day: selectedEvent?.day || null,
           venueId: selectedEvent?.venueId || null,
           notes,
+          clientRequestId,
         });
       }
       resetForm();
       showToast(s.live_team_saved, 'success');
       await loadTeams(selectedEventId);
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through
+        }
+      }
       handleErr(err);
     } finally {
       setSavingTeam(false);
@@ -196,11 +258,37 @@ export function AdminLiveStatusTab() {
   const handleSetStatus = async (id: string, status: PerformanceStatus) => {
     if (busyId) return;
     setBusyId(id);
+    const saveOffline = async () => {
+      await enqueueOfflineItem({
+        kind: 'performance_status',
+        label: `Set status: ${status}`,
+        payload: { performanceId: id, status },
+      });
+      showToast(OFFLINE_SAVED_NOTICE, 'warning');
+    };
+    if (!isOnline) {
+      try {
+        await saveOffline();
+      } catch (err) {
+        handleErr(err);
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
     try {
       await adminSetTeamStatus(accessToken, id, status);
       showToast(s.live_status_updated, 'success');
       await loadTeams(selectedEventId);
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        try {
+          await saveOffline();
+          return;
+        } catch {
+          // fall through
+        }
+      }
       handleErr(err);
     } finally {
       setBusyId(null);
