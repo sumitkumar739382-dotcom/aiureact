@@ -1,69 +1,117 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
 import { getVenuePhotoUrl } from './data/staticContent';
+import { isChunkLoadError, tryRecoverFromStaleChunk } from './utils/chunkRecovery';
 
-const HomePage = lazy(() =>
-  import('./pages/HomePage').then((m) => ({ default: m.HomePage })),
-);
-const EventsPage = lazy(() =>
-  import('./pages/EventsPage').then((m) => ({ default: m.EventsPage })),
-);
-const EventDetailPage = lazy(() =>
-  import('./pages/EventsPage').then((m) => ({ default: m.EventDetailPage })),
-);
-const VenuesPage = lazy(() =>
-  import('./pages/VenuesPage').then((m) => ({ default: m.VenuesPage })),
-);
-const VenueDetailPage = lazy(() =>
-  import('./pages/VenuesPage').then((m) => ({ default: m.VenueDetailPage })),
-);
-const NoticesPage = lazy(() =>
-  import('./pages/NoticesPage').then((m) => ({ default: m.NoticesPage })),
-);
-const NoticeDetailPage = lazy(() =>
-  import('./pages/NoticesPage').then((m) => ({ default: m.NoticeDetailPage })),
-);
-const GalleryPage = lazy(() =>
-  import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })),
-);
-const LostFoundPage = lazy(() =>
-  import('./pages/LostFoundPage').then((m) => ({ default: m.LostFoundPage })),
-);
-const AccommodationPage = lazy(() =>
-  import('./pages/AccommodationPage').then((m) => ({ default: m.AccommodationPage })),
-);
-const HelpPage = lazy(() =>
-  import('./pages/HelpPage').then((m) => ({ default: m.HelpPage })),
-);
-const AboutPage = lazy(() =>
-  import('./pages/InfoPages').then((m) => ({ default: m.AboutPage })),
-);
-const CommitteePage = lazy(() =>
-  import('./pages/InfoPages').then((m) => ({ default: m.CommitteePage })),
-);
-const MessagesPage = lazy(() =>
-  import('./pages/InfoPages').then((m) => ({ default: m.MessagesPage })),
-);
-const PrivacyPage = lazy(() =>
-  import('./pages/InfoPages').then((m) => ({ default: m.PrivacyPage })),
-);
-const RulesInfoPage = lazy(() =>
-  import('./pages/InfoPages').then((m) => ({ default: m.RulesInfoPage })),
-);
-const SchedulePage = lazy(() =>
-  import('./pages/SchedulePage').then((m) => ({ default: m.SchedulePage })),
-);
-const SettingsPage = lazy(() =>
-  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
-);
-const UniversitiesPage = lazy(() =>
-  import('./pages/UniversitiesPage').then((m) => ({ default: m.UniversitiesPage })),
-);
+function loadWithRetry<T extends ComponentType<any>>(
+  loader: () => Promise<{ default: T }>,
+): () => Promise<{ default: T }> {
+  return async () => {
+    try {
+      return await loader();
+    } catch (err) {
+      if (isChunkLoadError(err) && tryRecoverFromStaleChunk()) {
+        return new Promise<{ default: T }>(() => {});
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 350));
+      try {
+        return await loader();
+      } catch (retryErr) {
+        if (isChunkLoadError(retryErr)) {
+          tryRecoverFromStaleChunk();
+        }
+        throw retryErr;
+      }
+    }
+  };
+}
+
+const importHomePage = () => import('./pages/HomePage');
+const importEventsPage = () => import('./pages/EventsPage');
+const importVenuesPage = () => import('./pages/VenuesPage');
+const importNoticesPage = () => import('./pages/NoticesPage');
+const importGalleryPage = () => import('./pages/GalleryPage');
+const importLostFoundPage = () => import('./pages/LostFoundPage');
+const importAccommodationPage = () => import('./pages/AccommodationPage');
+const importHelpPage = () => import('./pages/HelpPage');
+const importInfoPages = () => import('./pages/InfoPages');
+const importSchedulePage = () => import('./pages/SchedulePage');
+const importSettingsPage = () => import('./pages/SettingsPage');
+const importUniversitiesPage = () => import('./pages/UniversitiesPage');
+
+const HomePage = lazy(loadWithRetry(() => importHomePage().then((m) => ({ default: m.HomePage }))));
+const EventsPage = lazy(loadWithRetry(() => importEventsPage().then((m) => ({ default: m.EventsPage }))));
+const EventDetailPage = lazy(loadWithRetry(() => importEventsPage().then((m) => ({ default: m.EventDetailPage }))));
+const VenuesPage = lazy(loadWithRetry(() => importVenuesPage().then((m) => ({ default: m.VenuesPage }))));
+const VenueDetailPage = lazy(loadWithRetry(() => importVenuesPage().then((m) => ({ default: m.VenueDetailPage }))));
+const NoticesPage = lazy(loadWithRetry(() => importNoticesPage().then((m) => ({ default: m.NoticesPage }))));
+const NoticeDetailPage = lazy(loadWithRetry(() => importNoticesPage().then((m) => ({ default: m.NoticeDetailPage }))));
+const GalleryPage = lazy(loadWithRetry(() => importGalleryPage().then((m) => ({ default: m.GalleryPage }))));
+const LostFoundPage = lazy(loadWithRetry(() => importLostFoundPage().then((m) => ({ default: m.LostFoundPage }))));
+const AccommodationPage = lazy(loadWithRetry(() => importAccommodationPage().then((m) => ({ default: m.AccommodationPage }))));
+const HelpPage = lazy(loadWithRetry(() => importHelpPage().then((m) => ({ default: m.HelpPage }))));
+const AboutPage = lazy(loadWithRetry(() => importInfoPages().then((m) => ({ default: m.AboutPage }))));
+const CommitteePage = lazy(loadWithRetry(() => importInfoPages().then((m) => ({ default: m.CommitteePage }))));
+const MessagesPage = lazy(loadWithRetry(() => importInfoPages().then((m) => ({ default: m.MessagesPage }))));
+const PrivacyPage = lazy(loadWithRetry(() => importInfoPages().then((m) => ({ default: m.PrivacyPage }))));
+const RulesInfoPage = lazy(loadWithRetry(() => importInfoPages().then((m) => ({ default: m.RulesInfoPage }))));
+const SchedulePage = lazy(loadWithRetry(() => importSchedulePage().then((m) => ({ default: m.SchedulePage }))));
+const SettingsPage = lazy(loadWithRetry(() => importSettingsPage().then((m) => ({ default: m.SettingsPage }))));
+const UniversitiesPage = lazy(loadWithRetry(() => importUniversitiesPage().then((m) => ({ default: m.UniversitiesPage }))));
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
+
+let didPrefetchPublicChunks = false;
+
+const PUBLIC_PREFETCH_LOADERS: Array<() => Promise<unknown>> = [
+  importEventsPage,
+  importVenuesPage,
+  importNoticesPage,
+  importHelpPage,
+  importAccommodationPage,
+  importGalleryPage,
+  importLostFoundPage,
+  importSchedulePage,
+  importInfoPages,
+  importUniversitiesPage,
+  importSettingsPage,
+];
+
+function RouteLoadingFallback() {
+  const [phase, setPhase] = useState<'quiet' | 'loading' | 'slow'>('quiet');
+
+  useEffect(() => {
+    const showTimer = window.setTimeout(() => setPhase('loading'), 120);
+    const slowTimer = window.setTimeout(() => setPhase('slow'), 4500);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(slowTimer);
+    };
+  }, []);
+
+  if (phase === 'quiet') return null;
+
+  return (
+    <div className="fest-card fest-card-pad stack-xs" role="status" aria-live="polite">
+      <span className="text-sm muted-text">Loading…</span>
+      {phase === 'slow' ? (
+        <div className="row-wrap">
+          <span className="text-xs muted-text">Taking longer than usual.</span>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => window.location.reload()}
+          >
+            Reload page
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 const SITE_ORIGIN = 'https://youthfestbhu.vercel.app';
 
@@ -254,15 +302,42 @@ function RouteView() {
     );
   };
 
+  // Silently prefetch all public tab chunks (never AdminPage) after initial paint
+  // so navigating to Events, Venues, Stay, Notices, Help, etc. feels instant.
+  // Uses raw imports so a failed background prefetch never triggers a reload.
+  useEffect(() => {
+    if (didPrefetchPublicChunks) return;
+    if (seg0 === 'admin' || seg0 === 'staff-login') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    let cancelled = false;
+    const prefetchAll = () => {
+      if (cancelled || didPrefetchPublicChunks) return;
+      didPrefetchPublicChunks = true;
+      for (const load of PUBLIC_PREFETCH_LOADERS) {
+        void load().catch(() => {});
+      }
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(prefetchAll, { timeout: 1500 });
+      return () => {
+        cancelled = true;
+        w.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timer = window.setTimeout(prefetchAll, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [seg0]);
+
   return (
     <ErrorBoundary key={route.path}>
-      <Suspense
-        fallback={
-          <div className="fest-card fest-card-pad text-sm muted-text" role="status" aria-live="polite">
-            Loading…
-          </div>
-        }
-      >
+      <Suspense fallback={<RouteLoadingFallback />}>
         {renderRoute()}
       </Suspense>
     </ErrorBoundary>
