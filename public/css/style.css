@@ -1005,6 +1005,11 @@ img {
 @media (min-width: 1024px) {
   .main-column {
     padding-left: 112px;
+    transition: padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-rail.nav-rail-collapsed + .main-column {
+    padding-left: 84px;
   }
 
   .nav-rail {
@@ -1193,6 +1198,10 @@ img {
 @media (min-width: 1200px) {
   .main-column {
     padding-left: 222px;
+  }
+
+  .nav-rail.nav-rail-collapsed + .main-column {
+    padding-left: 84px;
   }
 
   .nav-rail:not(.nav-rail-collapsed) {
@@ -8390,7 +8399,8 @@ img {
   .nav-rail-item::before,
   .nav-rail-brand-link::before,
   .nav-rail-icon svg,
-  .nav-rail-label {
+  .nav-rail-label,
+  .main-column {
     animation: none !important;
     transition: none !important;
   }
