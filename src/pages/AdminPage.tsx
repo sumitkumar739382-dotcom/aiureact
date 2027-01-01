@@ -68,7 +68,6 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
-import { AdminVercelAnalytics } from '../components/AdminVercelAnalytics';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { OfflineSyncPanel } from '../components/OfflineSyncPanel';
 import {
@@ -1178,8 +1177,6 @@ export function AdminPage() {
           </button>
         </section>
       ) : null}
-
-      <AdminVercelAnalytics accessToken={accessToken} />
 
       <OfflineSyncPanel
         scope="admin"
