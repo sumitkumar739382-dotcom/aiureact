@@ -1019,7 +1019,7 @@ img {
     padding: 12px 6px;
     align-items: stretch;
     gap: 2px;
-    border-radius: 26px;
+    border-radius: 14px;
     background: var(--surface);
     border: 1px solid var(--border-strong);
     box-shadow: 0 14px 34px rgba(31, 26, 23, 0.12), 0 3px 10px rgba(31, 26, 23, 0.06);
@@ -1063,7 +1063,7 @@ img {
   .nav-rail-item {
     min-height: 40px;
     padding: 5px 4px;
-    border-radius: 14px;
+    border-radius: 10px;
   }
 
   /* Scrolled state: sleek floating vertical pill dock (icons only, tooltips enabled) */
@@ -1077,7 +1077,7 @@ img {
     padding: 10px 6px;
     align-items: center;
     gap: 2px;
-    border-radius: 28px;
+    border-radius: 14px;
     background: var(--surface);
     border: 1px solid var(--border-strong);
     box-shadow: 0 14px 34px rgba(31, 26, 23, 0.14), 0 3px 10px rgba(31, 26, 23, 0.08);
@@ -1200,7 +1200,7 @@ img {
     width: 192px;
     padding: 14px 10px;
     gap: 3px;
-    border-radius: 26px;
+    border-radius: 14px;
   }
 
   .nav-rail:not(.nav-rail-collapsed) .nav-rail-brand-link {
@@ -1218,7 +1218,7 @@ img {
     gap: 10px;
     min-height: 40px;
     padding: 8px 12px;
-    border-radius: 14px;
+    border-radius: 10px;
     text-align: left;
     font-size: 0.875rem;
   }
