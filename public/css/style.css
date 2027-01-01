@@ -742,6 +742,17 @@ img {
   box-shadow: var(--shadow-dock);
 }
 
+.bottom-dock::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 24px;
+  background: var(--surface);
+  pointer-events: none;
+}
+
 .bottom-dock-item {
   position: relative;
   display: flex;
