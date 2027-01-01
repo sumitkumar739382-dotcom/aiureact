@@ -877,8 +877,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferences: true,
       updatedAt: new Date().toISOString(),
     });
-    showToast('Offline caching and local preferences enabled.', 'success');
-  }, [applyConsent, showToast]);
+  }, [applyConsent]);
 
   const acceptEssentialConsent = useCallback(async () => {
     await applyConsent({
@@ -889,8 +888,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferences: false,
       updatedAt: new Date().toISOString(),
     });
-    showToast('Only essential storage is active. Optional caches cleared.', 'info');
-  }, [applyConsent, showToast]);
+  }, [applyConsent]);
 
   const saveCustomConsent = useCallback(
     async (opts: { offlineCache: boolean; preferences: boolean }) => {
@@ -908,9 +906,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         preferences: opts.preferences,
         updatedAt: new Date().toISOString(),
       });
-      showToast('Storage preferences saved.', 'success');
     },
-    [applyConsent, showToast],
+    [applyConsent],
   );
 
   const clearOptionalCaches = useCallback(async () => {
