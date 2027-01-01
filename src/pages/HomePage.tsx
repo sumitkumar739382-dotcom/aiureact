@@ -454,7 +454,8 @@ export function HomePage() {
               </a>
             </div>
           </div>
-          <div className="editorial-list">
+          <div className="contacts-glass-card">
+            <div className="editorial-list">
             {contacts.map((c) => (
               <div key={`${c.name}-${c.role}`} className="editorial-row stack-xs">
                 <div className="stack-xs">
@@ -498,6 +499,7 @@ export function HomePage() {
                 ) : null}
               </div>
             ))}
+            </div>
           </div>
         </section>
       ) : null}
