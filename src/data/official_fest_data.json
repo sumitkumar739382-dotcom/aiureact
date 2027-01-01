@@ -43,7 +43,7 @@
     {
       "id": "senate_hall_swatantrata_bhawan",
       "name": "Senate Hall, Swatantrata Bhawan",
-      "qrOnBrochure": false,
+      "qrOnBrochure": true,
       "hasCoordinates": true,
       "lat": 25.2607344,
       "lng": 82.994527,
@@ -483,7 +483,7 @@
         }
       ],
       "description": "Schedule: Day 2 (7 Jan 2027), 09:30 AM - first 9 plays. Day 3 (8 Jan 2027), 09:30 AM - 10th play to the last play. Venue: Swatantrata Bhawan.",
-      "rules": "• Timing starts at the signal or when the team starts the introduction, whichever is earlier\n• Strict max 20 minutes for stage set-up and removal; clear the stage after performance\n• Accompanists speak from the background or play background music; they do not appear on stage\n• Teams bring own sets, props, makeup; general lighting and ordinary furniture on prior request\n• Hindi, English or any regional language; for a regional language submit a synopsis with Hindi/English translation to the competition in-charge on registration day",
+      "rules": "• Timing starts at the signal or when the team starts the introduction, whichever is earlier\n• Strict max 20 minutes for stage set-up and removal; clear the stage after performance\n• Accompanists speak from the background or play background music; they do not appear on stage\n• Teams bring own sets, props, makeup; general lighting and ordinary furniture on prior request\n• Hindi, English or any regional language; for a regional language submit a synopsis with Hindi/English translation to the competition in-charge on registration day\n• Only registered participants, accompanists, Team Manager or Director may set up and clear the stage; no outside assistance allowed",
       "judgingCriteria": "• Theme\n• Acting\n• Stagecraft\n• Design\n• Overall impression",
       "coordinatorName": "Prof. Seema Tiwari",
       "coordinatorPhone": ""
@@ -505,7 +505,7 @@
       "durationMin": 0,
       "venueId": "swatantrata_bhawan",
       "description": "",
-      "rules": "• Makeup, drapery and background music allowed; no personal remarks, aspersions or character assassination\n• Three copies of the theme synopsis with language (Hindi or English) on registration day\n• Strictly avoid vulgarity or bitter insinuations; only innocent satire or humour\n• Max 10 minutes for stage set-up and removal",
+      "rules": "• Makeup, drapery and background music allowed; no personal remarks, aspersions or character assassination\n• Three copies of the theme synopsis with language (Hindi or English) on registration day\n• Strictly avoid vulgarity or bitter insinuations; only innocent satire or humour\n• Max 10 minutes for stage set-up and removal\n• Only registered participants, accompanists, Team Manager or Director may set up and clear the stage; no outside assistance allowed",
       "judgingCriteria": "• Theme\n• Acting\n• Stagecraft\n• Design\n• Overall impression",
       "coordinatorName": "Prof. Seema Tiwari",
       "coordinatorPhone": ""
@@ -615,7 +615,7 @@
       "durationMin": 0,
       "venueId": "faculty_of_visual_arts",
       "description": "",
-      "rules": "• Theme announced at the start of the competition\n• Total time 2 hours 30 minutes\n• Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event\n• Half imperial drawing paper (22\" x 15\") provided by the host institute\n• Any one medium: acrylic, water, poster, pastel colours etc.\n• Bring your own drawing board or easel (advised)",
+      "rules": "• Theme announced at the start of the competition\n• Total time 2 hours 30 minutes\n• Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event\n• Half imperial drawing paper (22\" x 15\") provided by the host institute\n• Any one medium: acrylic, water, poster, pastel, oil colours etc.\n• Bring your own drawing board or easel (advised)",
       "judgingCriteria": "• Relevance to Theme\n• Creativity & Originality\n• Visual Impact & Presentation\n• Clarity of Message\n• Overall Composition & Neatness",
       "coordinatorName": "Prof. Jasminder Kaur",
       "coordinatorPhone": ""
@@ -659,7 +659,7 @@
       "durationMin": 0,
       "venueId": "faculty_of_visual_arts",
       "description": "",
-      "rules": "• Theme announced at the start of the competition\n• Total time 2 hours 30 minutes\n• Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event\n• Half imperial drawing paper (22\" x 15\") provided by the host institute\n• Any one medium: acrylic, water, poster, pastel colours etc.\n• Bring your own drawing board or easel (advised)",
+      "rules": "• Theme announced at the start of the competition\n• Total time 2 hours 30 minutes\n• Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event\n• Half imperial drawing paper (22\" x 15\") provided by the host institute\n• Any one medium: acrylic, water, poster, pastel, oil colours etc.\n• Bring your own drawing board or easel (advised)",
       "judgingCriteria": "• Relevance to Theme\n• Creativity & Originality\n• Artistic Composition & Design\n• Technique & Use of Medium\n• Overall Visual Impact",
       "coordinatorName": "Prof. Jasminder Kaur",
       "coordinatorPhone": ""

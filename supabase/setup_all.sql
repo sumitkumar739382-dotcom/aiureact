@@ -940,7 +940,7 @@ insert into public.events (id, title, hindi_name, category, description, rules, 
 • Total time 2 hours 30 minutes
 • Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event
 • Half imperial drawing paper (22" x 15") provided by the host institute
-• Any one medium: acrylic, water, poster, pastel colours etc.
+• Any one medium: acrylic, water, poster, pastel, oil colours etc.
 • Bring your own drawing board or easel (advised)', '• Relevance to Theme
 • Creativity & Originality
 • Visual Impact & Presentation
@@ -961,7 +961,7 @@ insert into public.events (id, title, hindi_name, category, description, rules, 
 • Total time 2 hours 30 minutes
 • Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event
 • Half imperial drawing paper (22" x 15") provided by the host institute
-• Any one medium: acrylic, water, poster, pastel colours etc.
+• Any one medium: acrylic, water, poster, pastel, oil colours etc.
 • Bring your own drawing board or easel (advised)', '• Relevance to Theme
 • Creativity & Originality
 • Artistic Composition & Design

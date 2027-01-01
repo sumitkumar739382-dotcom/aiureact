@@ -35,7 +35,7 @@ import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
 import { DailyBitesSection } from '../components/DailyBitesSection';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
 
-const BROCHURE_PATH = '/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf';
+const BROCHURE_PATH = '/assets/aistudio/Kashi_compressed_6a31b784.pdf';
 
 export function HomePage() {
   const {

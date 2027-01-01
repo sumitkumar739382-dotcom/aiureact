@@ -366,7 +366,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     </a>
                     <span aria-hidden="true">·</span>
                     <a
-                      href="/brochure/Kashi_Yuva_Mahotsav_2027_Brochure.pdf"
+                      href="/assets/aistudio/Kashi_compressed_6a31b784.pdf"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="footer-inline-link"

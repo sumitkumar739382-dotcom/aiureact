@@ -1001,7 +1001,7 @@ img {
     padding: 10px 6px;
     align-items: center;
     gap: 4px;
-    border-radius: 999px;
+    border-radius: 5px;
     background: var(--surface);
     border: 1px solid var(--border-strong);
     box-shadow: 0 10px 26px rgba(31, 26, 23, 0.12), 0 2px 6px rgba(31, 26, 23, 0.06);
@@ -1024,6 +1024,7 @@ img {
   .nav-rail.nav-rail-collapsed .nav-rail-brand {
     width: 40px;
     height: 40px;
+    aspect-ratio: 1 / 1;
     padding: 2px;
     border-radius: 50%;
   }
@@ -1129,14 +1130,21 @@ img {
     gap: 2px;
   }
 
-  .nav-rail-brand-link,
+  .nav-rail-brand-link {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    margin-bottom: 2px;
+  }
+
   .nav-rail-brand,
   .nav-rail.nav-rail-collapsed .nav-rail-brand {
     width: 36px;
     height: 36px;
     min-width: 36px;
     min-height: 36px;
-    margin-bottom: 2px;
+    margin-bottom: 0;
   }
 
   .nav-rail-item,
@@ -6453,8 +6461,6 @@ img {
 }
 
 .nav-rail-logo-img {
-  width: 52px;
-  height: 52px;
   box-sizing: border-box;
   padding: 3px;
   object-fit: contain;
@@ -7598,7 +7604,6 @@ img {
   mix-blend-mode: normal;
   background: #FFFFFF;
   border: 1.5px solid var(--accent-brass);
-  border-radius: var(--radius-md);
   padding: 3px;
 }
 

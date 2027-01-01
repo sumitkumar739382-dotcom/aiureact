@@ -1,5 +1,5 @@
 {
- "_source": "Kashi.pdf brochure: AIU 40th Inter-University North Central Zone Youth Festival 2026-27 (UNIFEST), hosted by BHU",
+ "_source": "Kashi_compressed_6a31b784.pdf brochure: AIU 40th Inter-University North Central Zone Youth Festival 2026-27 (UNIFEST), hosted by BHU",
  "festival": {
   "fullName": "AIU's 40th Inter-University North Central Zone Youth Festival 2026-27 (UNIFEST)",
   "brandName": "Kashi Yuva Mahotsav 2027",
@@ -58,7 +58,7 @@
   },
   {
    "name": "Senate Hall, Swatantrata Bhawan",
-   "qrOnBrochure": false
+   "qrOnBrochure": true
   }
  ],
  "gates": [
@@ -593,7 +593,8 @@
     "Strict max 20 minutes for stage set-up and removal; clear the stage after performance",
     "Accompanists speak from the background or play background music; they do not appear on stage",
     "Teams bring own sets, props, makeup; general lighting and ordinary furniture on prior request",
-    "Hindi, English or any regional language; for a regional language submit a synopsis with Hindi/English translation to the competition in-charge on registration day"
+    "Hindi, English or any regional language; for a regional language submit a synopsis with Hindi/English translation to the competition in-charge on registration day",
+    "Only registered participants, accompanists, Team Manager or Director may set up and clear the stage; no outside assistance allowed"
    ],
    "judging": [
     "Theme",
@@ -619,7 +620,8 @@
     "Makeup, drapery and background music allowed; no personal remarks, aspersions or character assassination",
     "Three copies of the theme synopsis with language (Hindi or English) on registration day",
     "Strictly avoid vulgarity or bitter insinuations; only innocent satire or humour",
-    "Max 10 minutes for stage set-up and removal"
+    "Max 10 minutes for stage set-up and removal",
+    "Only registered participants, accompanists, Team Manager or Director may set up and clear the stage; no outside assistance allowed"
    ],
    "judging": [
     "Theme",
@@ -745,7 +747,7 @@
     "Total time 2 hours 30 minutes",
     "Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event",
     "Half imperial drawing paper (22\" x 15\") provided by the host institute",
-    "Any one medium: acrylic, water, poster, pastel colours etc.",
+    "Any one medium: acrylic, water, poster, pastel, oil colours etc.",
     "Bring your own drawing board or easel (advised)"
    ],
    "judging": [
@@ -802,7 +804,7 @@
     "Total time 2 hours 30 minutes",
     "Participants bring own supplies; mobile phones and digital devices strictly prohibited during the event",
     "Half imperial drawing paper (22\" x 15\") provided by the host institute",
-    "Any one medium: acrylic, water, poster, pastel colours etc.",
+    "Any one medium: acrylic, water, poster, pastel, oil colours etc.",
     "Bring your own drawing board or easel (advised)"
    ],
    "judging": [
