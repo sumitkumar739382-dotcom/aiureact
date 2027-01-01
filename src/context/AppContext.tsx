@@ -502,6 +502,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('appinstalled', onAppInstalled);
 
     let onControllerChange: (() => void) | null = null;
+    let swUpdateTimer: number | null = null;
+    let onSwVisibility: (() => void) | null = null;
+    let disposed = false;
     if ('serviceWorker' in navigator) {
       if (import.meta.env.DEV) {
         navigator.serviceWorker
@@ -573,8 +576,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 }
               });
             });
-            // Trigger a quiet background check for a newer SW on load
-            void reg.update().catch(() => {});
+            // Trigger a quiet background check for a newer SW on load, every 2 min, and on tab focus
+            const checkForSwUpdate = () => {
+              if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+                void reg.update().catch(() => {});
+              }
+            };
+            checkForSwUpdate();
+            if (!disposed) {
+              swUpdateTimer = window.setInterval(checkForSwUpdate, 120_000);
+              onSwVisibility = checkForSwUpdate;
+              document.addEventListener('visibilitychange', onSwVisibility);
+            }
           })
           .catch(() => {
             // ignore SW registration failures in unsupported contexts
@@ -583,8 +596,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      disposed = true;
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
+      if (swUpdateTimer !== null) {
+        window.clearInterval(swUpdateTimer);
+      }
+      if (onSwVisibility) {
+        document.removeEventListener('visibilitychange', onSwVisibility);
+      }
       if (onControllerChange && 'serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
       }
