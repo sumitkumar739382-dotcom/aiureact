@@ -39,7 +39,7 @@ export interface UniversityMeta {
 export const UNIVERSITY_META: Record<string, UniversityMeta> = {
   'Aligarh Muslim University': {
     website: 'https://www.amu.ac.in',
-    logo: '/images/universities/amu.png',
+    logo: '/images/universities/amu-v2.png',
   },
   'Amity University Uttar Pradesh': {
     website: 'https://www.amity.edu',
@@ -111,7 +111,7 @@ export const UNIVERSITY_META: Record<string, UniversityMeta> = {
   },
   'Jamia Millia Islamia': {
     website: 'https://www.jmi.ac.in',
-    logo: '/images/universities/jmi.png',
+    logo: '/images/universities/jmi-v2.png',
   },
   'K.R. Mangalam University': {
     website: 'https://www.krmangalam.edu.in',
