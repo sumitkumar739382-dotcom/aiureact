@@ -40,6 +40,7 @@ import {
   approveGalleryImage,
   changeOwnStaffPassword,
   deleteGalleryImage,
+  fetchStaffMfaStatus,
   isSupabaseConfigured,
   listAdminDrive,
   readStoredSession,
@@ -52,6 +53,7 @@ import {
   type AuditLogRow,
   type AuditPerformanceLabel,
   type DriveImageItem,
+  type MfaStatus,
   type StaffAccountRow,
   type StaffLostFoundItem,
 } from '../services/api';
@@ -64,10 +66,12 @@ import {
   formatDisplayDate,
   formatIsoDate,
   isStrongStaffPassword,
+  safeAppsScriptUrl,
   safeTelHref,
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { AdminLiveStatusTab } from '../components/AdminLiveStatusTab';
+import { AdminMfaChallenge, AdminMfaSetupCard } from '../components/AdminMfaPanel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { OfflineSyncPanel } from '../components/OfflineSyncPanel';
 import {
@@ -180,6 +184,29 @@ export function AdminPage() {
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [pwSaving, setPwSaving] = useState(false);
   const [pwError, setPwError] = useState('');
+
+  // Super Admin TOTP MFA state
+  const [mfaStatus, setMfaStatus] = useState<MfaStatus | null>(null);
+  const [mfaPanelOpen, setMfaPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!staff || !accessToken || staff.role !== 'super_admin') {
+      setMfaStatus(null);
+      setMfaPanelOpen(false);
+      return;
+    }
+    let cancelled = false;
+    fetchStaffMfaStatus(accessToken)
+      .then((res) => {
+        if (!cancelled) setMfaStatus(res);
+      })
+      .catch(() => {
+        if (!cancelled) setMfaStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [staff, accessToken]);
 
   const allowedTabs = staff ? RoleGuard.allowedAdminTabs(staff.role, staff.disabled) : [];
   const [activeTab, setActiveTab] = useState<string>(() => {
@@ -638,6 +665,26 @@ export function AdminPage() {
     );
   }
 
+  // Enforce TOTP MFA challenge for super_admin accounts that have a verified factor enrolled
+  const verifiedMfaFactor =
+    staff.role === 'super_admin'
+      ? (mfaStatus?.factors || []).find((f) => f.status === 'verified') || null
+      : null;
+  if (verifiedMfaFactor && mfaStatus?.aal !== 'aal2' && accessToken) {
+    return (
+      <AdminMfaChallenge
+        accessToken={accessToken}
+        factorId={verifiedMfaFactor.id}
+        onVerified={(upgraded) => {
+          setStaffSession(upgraded, staff);
+          setMfaStatus((prev) => (prev ? { ...prev, aal: 'aal2' } : { aal: 'aal2', factors: [verifiedMfaFactor] }));
+          showToast('Two-factor verification successful.', 'success');
+        }}
+        onSignOut={() => logoutStaff()}
+      />
+    );
+  }
+
   const canPostNotices = RoleGuard.canPostNotices(staff.role, staff.disabled);
   const canManageNotices = RoleGuard.canManageNotices(staff.role, staff.disabled);
   const canManageDailyBites = RoleGuard.canManageDailyBites(staff.role, staff.disabled);
@@ -1076,6 +1123,16 @@ export function AdminPage() {
               Change Password
             </button>
           ) : null}
+          {staff.role === 'super_admin' ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setMfaPanelOpen((v) => !v)}
+            >
+              <Shield size={14} aria-hidden="true" />
+              {verifiedMfaFactor ? '2FA On' : 'Set Up 2FA'}
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn btn-outline btn-sm"
@@ -1093,6 +1150,30 @@ export function AdminPage() {
           </button>
         </div>
       </div>
+
+      {staff.role === 'super_admin' && mfaStatus && !verifiedMfaFactor && !mfaPanelOpen ? (
+        <div className="fest-card fest-card-pad row-between-wrap">
+          <span className="text-sm">
+            Security recommendation: enable <strong>Two-Factor Authentication (TOTP MFA)</strong> for this Super Admin account.
+          </span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setMfaPanelOpen(true)}>
+            Set Up 2FA
+          </button>
+        </div>
+      ) : null}
+
+      {mfaPanelOpen && staff.role === 'super_admin' && accessToken ? (
+        <AdminMfaSetupCard
+          accessToken={accessToken}
+          status={mfaStatus}
+          onStatusChange={setMfaStatus}
+          onSessionUpgraded={(upgraded) => {
+            setStaffSession(upgraded, staff);
+            showToast('Two-factor authentication is now enabled.', 'success');
+          }}
+          onClose={() => setMfaPanelOpen(false)}
+        />
+      ) : null}
 
       {pwModalOpen && canChangeOwnPw ? (
         <form className="fest-card fest-card-pad stack-sm" onSubmit={handleChangeOwnPassword}>
@@ -2148,8 +2229,12 @@ export function AdminPage() {
                             confirmLabel: 'Delete',
                             action: async () => {
                               try {
-                                await adminDeleteLostFound(accessToken, it.id, it.photoPath);
-                                showToast('Report deleted.', 'success');
+                                const res = await adminDeleteLostFound(accessToken, it.id, it.photoPath, driveUrl);
+                                if (res?.driveWarning) {
+                                  showToast(res.driveWarning, 'error');
+                                } else {
+                                  showToast('Report deleted.', 'success');
+                                }
                                 await loadTabData('lost_found');
                               } catch (err) {
                                 handleErr(err);
@@ -2420,9 +2505,17 @@ export function AdminPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               if (savingDriveUrl) return;
+              const trimmedDrive = driveUrlInput.trim();
+              if (trimmedDrive && !safeAppsScriptUrl(trimmedDrive)) {
+                showToast(
+                  'Drive URL must start with https://script.google.com/macros/s/',
+                  'error',
+                );
+                return;
+              }
               setSavingDriveUrl(true);
               try {
-                await adminSaveDriveUrl(accessToken, driveUrlInput);
+                await adminSaveDriveUrl(accessToken, trimmedDrive);
                 showToast('Drive gallery URL saved.', 'success');
                 await refreshRemoteData();
               } catch (err) {

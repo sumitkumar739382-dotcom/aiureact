@@ -929,6 +929,139 @@ export async function fetchCurrentStaffProfile(
   };
 }
 
+export interface MfaTotpFactor {
+  id: string;
+  friendlyName: string;
+  status: 'verified' | 'unverified';
+  createdAt?: string;
+}
+
+export interface MfaStatus {
+  aal: 'aal1' | 'aal2';
+  factors: MfaTotpFactor[];
+}
+
+export interface MfaEnrollmentResult {
+  factorId: string;
+  qrCode: string;
+  secret: string;
+  uri: string;
+}
+
+export function getSessionAal(accessToken: string): 'aal1' | 'aal2' {
+  try {
+    const parts = String(accessToken || '').split('.');
+    if (parts.length < 2) return 'aal1';
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { aal?: unknown };
+    return payload?.aal === 'aal2' ? 'aal2' : 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
+export async function fetchStaffMfaStatus(accessToken: string): Promise<MfaStatus> {
+  const user = await supabaseFetch<{
+    factors?: Array<{
+      id?: string;
+      factor_type?: string;
+      friendly_name?: string;
+      status?: string;
+      created_at?: string;
+    }>;
+  }>('/auth/v1/user', { accessToken, cache: 'no-store' });
+  const activeToken = (await getValidAccessToken().catch(() => '')) || accessToken;
+  const factors: MfaTotpFactor[] = (Array.isArray(user?.factors) ? user.factors : [])
+    .filter((f) => f && f.factor_type === 'totp' && f.id)
+    .map((f) => ({
+      id: String(f.id),
+      friendlyName: String(f.friendly_name || 'Authenticator'),
+      status: f.status === 'verified' ? 'verified' : 'unverified',
+      createdAt: f.created_at ? String(f.created_at) : undefined,
+    }));
+  return {
+    aal: getSessionAal(activeToken),
+    factors,
+  };
+}
+
+export async function enrollStaffTotp(
+  accessToken: string,
+  friendlyName = 'KYM Admin Authenticator',
+): Promise<MfaEnrollmentResult> {
+  const res = await supabaseFetch<{
+    id?: string;
+    totp?: { qr_code?: string; secret?: string; uri?: string };
+  }>('/auth/v1/factors', {
+    method: 'POST',
+    accessToken,
+    body: {
+      factor_type: 'totp',
+      friendly_name: friendlyName.trim().slice(0, 64) || 'KYM Admin Authenticator',
+    },
+  });
+  const factorId = String(res?.id || '').trim();
+  const rawQr = String(res?.totp?.qr_code || '').trim();
+  const qrCode = /^data:image\/(?:svg\+xml|png|jpeg|webp)[;,]/i.test(rawQr) ? rawQr : '';
+  const secret = String(res?.totp?.secret || '').trim();
+  const uri = String(res?.totp?.uri || '').trim();
+  if (!factorId || !secret) {
+    throw new ApiError('Could not start two-factor authentication setup.', { status: 502 });
+  }
+  return { factorId, qrCode, secret, uri };
+}
+
+export async function verifyStaffTotp(
+  accessToken: string,
+  factorId: string,
+  code: string,
+): Promise<StoredSession> {
+  const cleanCode = String(code || '').replace(/\D/g, '');
+  if (!/^\d{6}$/.test(cleanCode)) {
+    throw new ApiError('Enter the 6-digit code from your authenticator app.', { status: 400 });
+  }
+  const challenge = await supabaseFetch<{ id?: string }>(
+    `/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`,
+    { method: 'POST', accessToken, body: {} },
+  );
+  const challengeId = String(challenge?.id || '').trim();
+  if (!challengeId) {
+    throw new ApiError('Could not create verification challenge.', { status: 502 });
+  }
+  const data = await supabaseFetch<{
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id?: string; email?: string };
+  }>(`/auth/v1/factors/${encodeURIComponent(factorId)}/verify`, {
+    method: 'POST',
+    accessToken,
+    body: { challenge_id: challengeId, code: cleanCode },
+  });
+  if (!data?.access_token) {
+    throw new ApiError('Verification failed. Please check the 6-digit code.', { status: 401 });
+  }
+  const cur = readStoredSession();
+  const upgraded: StoredSession = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || cur?.refreshToken,
+    userId: data.user?.id || cur?.userId || '',
+    email: data.user?.email || cur?.email || '',
+    expiresAt: data.expires_in ? Date.now() + data.expires_in * 1000 : cur?.expiresAt,
+    lastActivityAt: Date.now(),
+  };
+  saveStoredSession(upgraded);
+  return upgraded;
+}
+
+export async function unenrollStaffTotp(accessToken: string, factorId: string): Promise<void> {
+  await supabaseFetch(`/auth/v1/factors/${encodeURIComponent(factorId)}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
 export async function changeOwnStaffPassword(
   accessToken: string,
   newPassword: string,
@@ -1576,14 +1709,35 @@ export async function adminDeleteLostFound(
   accessToken: string,
   id: string,
   photoPath?: string,
-): Promise<void> {
+  driveUrl?: string,
+): Promise<{ driveWarning?: string }> {
   await supabaseFetch(`/rest/v1/lost_found_items?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
     accessToken,
   });
-  if (photoPath) {
+  if (!photoPath) return {};
+  if (!photoPath.startsWith('http')) {
     await deleteStorageObject(accessToken, 'lost-found', photoPath);
+    return {};
   }
+  const driveFileId = extractDriveFileId(photoPath);
+  const safeDrive = safeAppsScriptUrl(driveUrl || '');
+  if (driveFileId && safeDrive) {
+    try {
+      await deleteDriveItem(safeDrive, driveFileId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown Google Drive error.';
+      return {
+        driveWarning: `Report deleted from Supabase, but could not trash the Google Drive photo: ${msg}`,
+      };
+    }
+  } else if (driveFileId) {
+    return {
+      driveWarning:
+        'Report deleted from Supabase, but Google Drive URL is not configured so the Drive photo was not trashed.',
+    };
+  }
+  return {};
 }
 
 export async function adminFetchGalleryRows(

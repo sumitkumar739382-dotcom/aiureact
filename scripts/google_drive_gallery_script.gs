@@ -147,10 +147,10 @@ function buildPublicItem_(file, meta) {
   return item;
 }
 
-function buildAdminItem_(file, meta) {
+function buildAdminItem_(file, meta, includeContactPii) {
   var id = file.getId();
   var category = String(meta.category || 'gallery').toLowerCase();
-  return {
+  var item = {
     fileId: id,
     name: file.getName(),
     imageUrl: 'https://lh3.googleusercontent.com/d/' + id,
@@ -161,10 +161,15 @@ function buildAdminItem_(file, meta) {
     approved: meta.approved === true,
     status: meta.status || 'Lost',
     description: meta.description || '',
-    contactName: meta.contactName || '',
-    contactPhone: meta.contactPhone || '',
     createdAt: file.getDateCreated().toISOString(),
   };
+  if (includeContactPii) {
+    item.contactName = meta.contactName || '';
+    item.contactPhone = meta.contactPhone || '';
+  } else if (category === 'lost_and_found') {
+    item.contactPhone = maskPhone_(meta.contactPhone);
+  }
+  return item;
 }
 
 function verifyStaffToken_(token) {
@@ -400,6 +405,23 @@ function doPost(e) {
       });
     }
 
+    if (action === 'delete_lost_found') {
+      var delCfg = getConfig_();
+      if (!delCfg.lnfSharedSecret || !constantTimeEqual_(payload.lnfSecret, delCfg.lnfSharedSecret)) {
+        return jsonOut_({ ok: false, error: 'Unauthorized' });
+      }
+      var orphanFile = getFolderFileById_(folder, payload.fileId);
+      if (!orphanFile) {
+        return jsonOut_({ ok: false, error: 'File not found' });
+      }
+      var orphanMeta = parseMeta_(orphanFile);
+      if (String(orphanMeta.category || '').toLowerCase() !== 'lost_and_found') {
+        return jsonOut_({ ok: false, error: 'Forbidden' });
+      }
+      orphanFile.setTrashed(true);
+      return jsonOut_({ ok: true, fileId: orphanFile.getId(), deleted: true });
+    }
+
     // All remaining actions require valid Supabase staff token
     var staffAuth = verifyStaffToken_(payload.token);
     if (!staffAuth.ok) {
@@ -462,7 +484,7 @@ function doPost(e) {
         var fMeta = parseMeta_(f);
         var fCat = String(fMeta.category || 'gallery').toLowerCase();
         if (reqCat && fCat !== reqCat) continue;
-        list.push(buildAdminItem_(f, fMeta));
+        list.push(buildAdminItem_(f, fMeta, isSuperAdmin));
       }
       list.sort(function (a, b) {
         return b.createdAt.localeCompare(a.createdAt);

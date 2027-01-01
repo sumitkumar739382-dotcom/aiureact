@@ -49,9 +49,9 @@ export function safeAppsScriptUrl(url: string | null | undefined): string {
   try {
     const parsed = new URL(clean);
     if (parsed.protocol !== 'https:') return '';
-    if (parsed.hostname !== 'script.google.com' && parsed.hostname !== 'script.googleusercontent.com') {
-      return '';
-    }
+    if (parsed.username || parsed.password) return '';
+    if (parsed.hostname !== 'script.google.com') return '';
+    if (!parsed.pathname.startsWith('/macros/s/')) return '';
     return parsed.href;
   } catch {
     return '';

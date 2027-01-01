@@ -75,11 +75,55 @@ function safeAppsScriptUrl(raw: string): string {
   try {
     const u = new URL(String(raw || '').trim());
     if (u.protocol !== 'https:') return '';
-    if (u.hostname !== 'script.google.com' && u.hostname !== 'script.googleusercontent.com') return '';
+    if (u.username || u.password) return '';
+    if (u.hostname !== 'script.google.com') return '';
+    if (!u.pathname.startsWith('/macros/s/')) return '';
     return u.href;
   } catch {
     return '';
   }
+}
+
+function extractDriveFileId(url: string | null | undefined): string {
+  const clean = String(url || '').trim();
+  if (!clean || !/^https:\/\/(drive\.google\.com|[\w.-]+\.googleusercontent\.com)\//i.test(clean)) {
+    return '';
+  }
+  const idMatch =
+    clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    clean.match(/\/d\/([a-zA-Z0-9_-]+)/) ||
+    clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return idMatch?.[1] || '';
+}
+
+async function deleteDriveLostFoundFile(driveUrl: string, photoUrl: string): Promise<void> {
+  const safeUrl = safeAppsScriptUrl(driveUrl);
+  const fileId = extractDriveFileId(photoUrl);
+  const lnfSharedSecret = (Deno.env.get('LNF_SHARED_SECRET') || '').trim();
+  if (!safeUrl || !fileId || !lnfSharedSecret) return;
+  await fetch(safeUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'delete_lost_found',
+      lnfSecret: lnfSharedSecret,
+      fileId,
+    }),
+  }).catch(() => {});
+}
+
+async function deleteOrphanedPhoto(
+  supabaseUrl: string,
+  serviceKey: string,
+  driveUrl: string,
+  photoPath: string,
+): Promise<void> {
+  if (!photoPath) return;
+  if (isSafeStoragePath(photoPath)) {
+    await deleteStorageObject(supabaseUrl, serviceKey, photoPath);
+    return;
+  }
+  await deleteDriveLostFoundFile(driveUrl, photoPath);
 }
 
 async function getDriveUploadUrl(supabaseUrl: string, serviceKey: string): Promise<string> {
@@ -473,6 +517,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   let photoPath: string | null = null;
+  let uploadedDriveUrl = '';
   if (photoFile) {
     if (photoFile.size > MAX_UPLOAD_BYTES) {
       return jsonResponse({ ok: false, error: 'Image must be 2 MB or smaller.' }, 400, cors);
@@ -490,6 +535,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const driveUrl = await getDriveUploadUrl(supabaseUrl, serviceKey);
     if (driveUrl) {
+      uploadedDriveUrl = driveUrl;
       const lnfSharedSecret = (Deno.env.get('LNF_SHARED_SECRET') || '').trim();
       if (!lnfSharedSecret) {
         return jsonResponse({ ok: false, error: 'Could not store photo in Google Drive. Please try again.' }, 502, cors);
@@ -568,7 +614,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (insertRes.status === 409 && clientRequestId) {
     if (photoPath) {
-      await deleteStorageObject(supabaseUrl, serviceKey, photoPath);
+      await deleteOrphanedPhoto(supabaseUrl, serviceKey, uploadedDriveUrl, photoPath);
     }
     const existingRes = await fetch(
       `${supabaseUrl}/rest/v1/lost_found_items?client_request_id=eq.${encodeURIComponent(clientRequestId)}&select=id&limit=1`,
@@ -581,7 +627,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (!insertRes.ok) {
     if (photoPath) {
-      await deleteStorageObject(supabaseUrl, serviceKey, photoPath);
+      await deleteOrphanedPhoto(supabaseUrl, serviceKey, uploadedDriveUrl, photoPath);
     }
     return jsonResponse({ ok: false, error: 'Could not save report. Please try again.' }, 502, cors);
   }

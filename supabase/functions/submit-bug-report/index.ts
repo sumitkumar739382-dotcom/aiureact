@@ -100,23 +100,27 @@ async function checkRateLimit(supabaseUrl: string, serviceKey: string, ipHash: s
     }),
   });
   if (rpcRes.ok) {
-    const allowed = await rpcRes.json().catch(() => null);
-    if (typeof allowed === 'boolean') return allowed;
+    const allowed = await rpcRes.json().catch(() => false);
+    return allowed === true;
+  }
+  // Fail closed on any RPC error; only fall back if the RPC is not yet deployed (404).
+  if (rpcRes.status !== 404) {
+    return false;
   }
   const sinceIso = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString();
   const countRes = await fetch(
     `${supabaseUrl}/rest/v1/lost_found_rate_limits?select=id&ip_hash=eq.${encodeURIComponent(ipHash)}&created_at=gte.${encodeURIComponent(sinceIso)}`,
     { method: 'GET', headers: serviceHeaders(serviceKey) },
   );
-  if (!countRes.ok) return true;
-  const rows = await countRes.json().catch(() => []);
-  if (Array.isArray(rows) && rows.length >= RATE_LIMIT_MAX_REQUESTS) return false;
-  await fetch(`${supabaseUrl}/rest/v1/lost_found_rate_limits`, {
+  if (!countRes.ok) return false;
+  const rows = await countRes.json().catch(() => null);
+  if (!Array.isArray(rows) || rows.length >= RATE_LIMIT_MAX_REQUESTS) return false;
+  const recordRes = await fetch(`${supabaseUrl}/rest/v1/lost_found_rate_limits`, {
     method: 'POST',
     headers: serviceHeaders(serviceKey, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
     body: JSON.stringify({ ip_hash: ipHash }),
-  }).catch(() => {});
-  return true;
+  });
+  return recordRes.ok;
 }
 
 Deno.serve(async (req: Request) => {
