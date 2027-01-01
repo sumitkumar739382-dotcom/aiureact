@@ -112,6 +112,61 @@ describe('Web Push notifications for new notices', () => {
     assert.match(sw, /function safeNotificationPath/);
     assert.match(sw, /showNotification\(/);
   });
+
+  it('enforces Web Push hostname allowlist in migration 0030, setup_all.sql, and both push Edge Functions', () => {
+    const sql = fs.readFileSync('supabase/migrations/0030_push_endpoint_allowlist.sql', 'utf8');
+    const setupAll = fs.readFileSync('supabase/setup_all.sql', 'utf8');
+    assert.match(sql, /create or replace function public\.is_allowed_push_endpoint/i);
+    assert.match(sql, /push_subscriptions_endpoint_allowlist_check/i);
+    assert.match(sql, /if not public\.is_allowed_push_endpoint\(v_endpoint\)/i);
+    assert.match(sql, /create or replace function public\.sync_push_saved_events/i);
+    assert.match(sql, /delete from public\.push_subscriptions\s+where not public\.is_allowed_push_endpoint\(endpoint\)/i);
+    assert.match(setupAll, /Migration 0030: Enforce Web Push endpoint hostname allowlist/);
+    assert.match(setupAll, /create or replace function public\.is_allowed_push_endpoint/i);
+
+    for (const file of [
+      'supabase/functions/send-notice-push/index.ts',
+      'supabase/functions/send-event-reminders/index.ts',
+    ]) {
+      const src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+      assert.doesNotMatch(src, /function isSafeHttpsEndpoint/);
+      assert.match(src, /if \(!isSafePushEndpoint\(sub\.endpoint\)\)/);
+
+      const start = src.indexOf('const ALLOWED_PUSH_EXACT_HOSTS =');
+      const end = src.indexOf('\n}\n', src.indexOf('function isSafePushEndpoint('));
+      assert.ok(start >= 0 && end > start, `Allowlist helper missing in ${file}`);
+      const snippet = src
+        .slice(start, end + 2)
+        .replace('(rawEndpoint: string): boolean', '(rawEndpoint)')
+        .replace('let parsed: URL;', 'let parsed;');
+      const isSafePushEndpoint = new Function(`${snippet}\nreturn isSafePushEndpoint;`)();
+
+      // Valid browser push service endpoints
+      assert.equal(isSafePushEndpoint('https://fcm.googleapis.com/fcm/send/abc123'), true);
+      assert.equal(isSafePushEndpoint('https://android.googleapis.com/gcm/send/xyz'), true);
+      assert.equal(isSafePushEndpoint('https://fcmtoken.googleapis.com/token/xyz'), true);
+      assert.equal(isSafePushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/abc'), true);
+      assert.equal(isSafePushEndpoint('https://web.push.apple.com/QAbc123'), true);
+      assert.equal(isSafePushEndpoint('https://wns2-bl2p.notify.windows.com/w/?token=abc'), true);
+      assert.equal(isSafePushEndpoint('https://FCM.GOOGLEAPIS.COM:443/fcm/send/abc'), true);
+      assert.equal(isSafePushEndpoint('https://region.push.apple.com/sub/abc'), true);
+
+      // Blocked SSRF / bypass attempts
+      assert.equal(isSafePushEndpoint('http://fcm.googleapis.com/fcm/send/abc'), false);
+      assert.equal(isSafePushEndpoint('https://example.com/hook'), false);
+      assert.equal(isSafePushEndpoint('https://127.0.0.1/admin'), false);
+      assert.equal(isSafePushEndpoint('https://169.254.169.254/latest/meta-data/'), false);
+      assert.equal(isSafePushEndpoint('https://[::1]/'), false);
+      assert.equal(isSafePushEndpoint('https://fcm.googleapis.com.evil.com/fcm/send/abc'), false);
+      assert.equal(isSafePushEndpoint('https://evil-fcm.googleapis.com/fcm/send/abc'), false);
+      assert.equal(isSafePushEndpoint('https://fcm.googleapis.com@evil.com/fcm/send/abc'), false);
+      assert.equal(isSafePushEndpoint('https://fcm.googleapis.com:8443/fcm/send/abc'), false);
+      assert.equal(isSafePushEndpoint('https://evil.notify.windows.com.attacker.com/x'), false);
+      assert.equal(isSafePushEndpoint('https://fcm.googleapis.com./fcm/send/abc'), false);
+      assert.equal(isSafePushEndpoint('https://fcm.googleapis.com\\evil.com/abc'), false);
+      assert.equal(isSafePushEndpoint(''), false);
+    }
+  });
 });
 
 describe('Events page Venue filter', () => {

@@ -86,13 +86,37 @@ function safeNoticeUrl(rawUrl: unknown, noticeId: string): string {
   return noticeId ? `/notices/${encodeURIComponent(noticeId)}` : '/notices';
 }
 
-function isSafeHttpsEndpoint(endpoint: string): boolean {
+const ALLOWED_PUSH_EXACT_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'fcmtoken.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'web.push.apple.com',
+]);
+
+const ALLOWED_PUSH_SUFFIX_PATTERNS = [
+  /^([a-z0-9-]+\.)+notify\.windows\.com$/,
+  /^([a-z0-9-]+\.)+push\.apple\.com$/,
+  /^([a-z0-9-]+\.)+push\.services\.mozilla\.com$/,
+];
+
+function isSafePushEndpoint(rawEndpoint: string): boolean {
+  const endpoint = String(rawEndpoint || '').trim();
+  if (!endpoint || endpoint.length > 2048) return false;
+  if (/[\\\x00-\x1f\x7f\s]/.test(endpoint)) return false;
+  let parsed: URL;
   try {
-    const parsed = new URL(endpoint);
-    return parsed.protocol === 'https:';
+    parsed = new URL(endpoint);
   } catch {
     return false;
   }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password) return false;
+  if (parsed.port && parsed.port !== '443') return false;
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host.endsWith('.') || host.includes('..')) return false;
+  if (ALLOWED_PUSH_EXACT_HOSTS.has(host)) return true;
+  return ALLOWED_PUSH_SUFFIX_PATTERNS.some((pattern) => pattern.test(host));
 }
 
 async function authorizeStaff(
@@ -279,7 +303,7 @@ Deno.serve(async (req: Request) => {
     const batch = subscriptions.slice(i, i + SEND_BATCH_SIZE);
     await Promise.all(
       batch.map(async (sub) => {
-        if (!isSafeHttpsEndpoint(sub.endpoint)) {
+        if (!isSafePushEndpoint(sub.endpoint)) {
           removed += 1;
           await deleteSubscriptionById(supabaseUrl, serviceKey, sub.id).catch(() => {});
           return;
