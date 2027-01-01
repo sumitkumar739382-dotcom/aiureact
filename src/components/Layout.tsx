@@ -4,7 +4,6 @@ import {
   Building2,
   Calendar,
   Compass,
-  Eye,
   HelpCircle,
   Home,
   Images,
@@ -447,15 +446,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   © 2027 Office of the Dean of Students, Banaras Hindu University, Varanasi · Kashi Yuva Mahotsav 2027
                 </p>
                 <div className="footer-legal-links">
-                  {visitCount !== null ? (
-                    <span
-                      className="footer-visitor-count"
-                      aria-label={`Total visitors: ${visitCount.toLocaleString('en-IN')}`}
-                    >
-                      <Eye size={13} aria-hidden="true" />
-                      <span>{`${visitCount.toLocaleString('en-IN')} visits`}</span>
-                    </span>
-                  ) : null}
                   <a
                     href="/privacy"
                     className="footer-legal-link"
@@ -487,6 +477,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </button>
                 </div>
               </div>
+
+              {visitCount !== null ? (
+                <p
+                  className="footer-visitor-count"
+                  aria-label={`Total visitors: ${visitCount.toLocaleString('en-IN')}`}
+                >
+                  {`Total visits: ${visitCount.toLocaleString('en-IN')}`}
+                </p>
+              ) : null}
             </div>
           </footer>
         </div>
