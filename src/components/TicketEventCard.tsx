@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, MapPin } from 'lucide-react';
+import { ChevronRight, Clock, MapPin } from 'lucide-react';
 import { getVenuePhotoUrl } from '../data/staticContent';
 import { formatCategory } from '../i18n/strings';
 import type { FestivalEvent } from '../types';
@@ -30,8 +30,6 @@ export function TicketEventCard({
   isLiveNow = false,
   slotLabel = '',
   durationText = '',
-  showViewDetails = false,
-  viewDetailsLabel = 'View details →',
 }: TicketEventCardProps) {
   const venuePhoto = getVenuePhotoUrl(event.venueId) || FALLBACK_VENUE_PHOTO;
   const [imgFailed, setImgFailed] = useState(false);
@@ -47,20 +45,33 @@ export function TicketEventCard({
   const festivalDateNum = hasFestivalDay ? event.day + 5 : null;
   const timeLabel = String(event.startTime || '').trim() || 'TBA';
 
+  const handleCardClick = () => {
+    onNavigate(href);
+  };
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onNavigate(href);
+    }
+  };
+
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     onNavigate(href);
   };
 
   return (
-    <article className={`ticket-card cat-tone-${catSlug}`}>
-      <a
-        href={href}
-        className="ticket-stub"
-        tabIndex={-1}
-        aria-hidden="true"
-        onClick={handleLinkClick}
-      >
+    <article
+      className={`ticket-card cat-tone-${catSlug}`}
+      role="link"
+      tabIndex={0}
+      aria-label={`${event.title}, ${catLabel}, ${timeLabel}, ${venueName}`}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
+    >
+      <div className="ticket-stub" aria-hidden="true">
         <div className="ticket-photo-wrap">
           <img
             src={imgSrc}
@@ -77,27 +88,40 @@ export function TicketEventCard({
             }}
           />
         </div>
-      </a>
+      </div>
 
       <div className="ticket-perf" aria-hidden="true" />
 
       <div className="ticket-body">
         <div className="ticket-body-top">
-          <span className="ticket-cat-kicker">
-            <CategoryIcon category={event.category} size={13} />
-            <span>{catLabel}</span>
-          </span>
-          {isLiveNow ? (
-            <span className="event-live-badge">
-              <span className="event-live-dot" aria-hidden="true" />
-              Live now
+          <div className="ticket-badges-row">
+            <span className="ticket-cat-kicker">
+              <CategoryIcon category={event.category} size={13} />
+              <span>{catLabel}</span>
             </span>
+            {isLiveNow ? (
+              <span className="event-live-badge">
+                <span className="event-live-dot" aria-hidden="true" />
+                Live now
+              </span>
+            ) : null}
+          </div>
+          {actionButton ? (
+            <div
+              className="ticket-action"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              {actionButton}
+            </div>
           ) : null}
-          {actionButton ? <div className="ticket-action">{actionButton}</div> : null}
         </div>
 
-        <a href={href} className="ticket-link" onClick={handleLinkClick}>
-          <h4 className="ticket-title">{event.title}</h4>
+        <a href={href} className="ticket-link" tabIndex={-1} onClick={handleLinkClick}>
+          <div className="ticket-title-row">
+            <h4 className="ticket-title">{event.title}</h4>
+            <ChevronRight size={18} className="ticket-chevron" aria-hidden="true" />
+          </div>
           {slotLabel ? <div className="ticket-slot-label">{slotLabel}</div> : null}
           <div className="ticket-meta">
             <span className="ticket-meta-item">
@@ -109,18 +133,14 @@ export function TicketEventCard({
               <span>{venueName}</span>
             </span>
           </div>
-          {showViewDetails ? <span className="ticket-cta">{viewDetailsLabel}</span> : null}
         </a>
       </div>
 
       <div className="ticket-perf ticket-perf-date" aria-hidden="true" />
 
-      <a
-        href={href}
+      <div
         className="ticket-date"
-        tabIndex={-1}
         aria-label={hasFestivalDay ? `${festivalDateNum} January 2027` : 'Date to be announced'}
-        onClick={handleLinkClick}
       >
         {hasFestivalDay ? (
           <>
@@ -131,7 +151,7 @@ export function TicketEventCard({
         ) : (
           <span className="ticket-date-tba">TBA</span>
         )}
-      </a>
+      </div>
     </article>
   );
 }

@@ -482,7 +482,7 @@ export function EventsPage() {
         title={s.nav_events}
         subtitle={s.events_banner_sub}
         kicker={`${events.length} ${s.events_count_suffix} · ${s.date_pill}`}
-        image="/images/venues/venue_onkar_nath.jpg"
+        image="/images/img_cultural_music_dance.webp"
         tone="violet"
         categoryTone={activeBannerCategory}
         actions={
@@ -727,7 +727,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
         <PageBanner
           title={s.nav_events}
           subtitle={s.events_banner_sub}
-          image="/images/venues/venue_onkar_nath.jpg"
+          image="/images/img_cultural_music_dance.webp"
           tone="violet"
           showBack
           backFallback="/events"
@@ -759,7 +759,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
         title={ev.title}
         subtitle={schedulePill}
         kicker={[catLabel, durationPill].filter(Boolean).join(' · ')}
-        image="/images/venues/venue_onkar_nath.jpg"
+        image="/images/img_cultural_music_dance.webp"
         tone="violet"
         categoryTone={categorySlug(ev.category)}
         showBack

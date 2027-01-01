@@ -32,7 +32,7 @@ export function SettingsPage() {
           title={s.settings_title}
           subtitle={s.settings_banner_sub}
           kicker={s.date_pill}
-          image="/images/venues/venue_k_n_udupa.webp"
+          image="/images/img_cultural_music_dance.webp"
           tone="ganga"
         />
       </div>

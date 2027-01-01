@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Building2,
   ChevronRight,
+  Copy,
   Gavel,
   Info,
   Mail,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { TURNSTILE_SITE_KEY } from '../config';
 import { useApp } from '../context/AppContext';
-import { BHU_EMERGENCY_GROUPS, FAQ_ITEMS } from '../data/staticContent';
+import { FAQ_ITEMS } from '../data/staticContent';
 import { isSupabaseConfigured, isTurnstileConfigured, submitHelpQuery } from '../services/api';
 import {
   OFFLINE_SAVED_NOTICE,
@@ -23,6 +24,7 @@ import {
 } from '../services/offlineQueue';
 import type { HelpQueryItem } from '../types';
 import { safeMailtoHref, safeTelHref } from '../utils/helpers';
+import { EmergencyNumbersSection } from '../components/EmergencyNumbersSection';
 import { PageBanner } from '../components/ui';
 
 function getInitials(name: string): string {
@@ -78,6 +80,15 @@ export function HelpPage() {
   const { s, officialContent, emergencyContacts, isOnline, navigate, showToast } = useApp();
   const contacts = officialContent?.contacts || [];
   const faqs = FAQ_ITEMS.en;
+
+  const handleCopyPhone = async (num: string) => {
+    try {
+      await navigator.clipboard.writeText(num);
+      showToast(`Copied ${num}`, 'success');
+    } catch {
+      showToast(`Number: ${num}`, 'info');
+    }
+  };
 
   const [qCategory, setQCategory] = useState<HelpQueryItem['category']>('other');
   const [qName, setQName] = useState('');
@@ -255,7 +266,7 @@ export function HelpPage() {
         title={s.nav_help}
         subtitle={s.help_banner_sub}
         kicker={s.date_pill}
-        image="/images/venues/venue_k_n_udupa.webp"
+        image="/images/img_bhu_hero_banner.webp"
         tone="maroon"
       />
 
@@ -279,9 +290,9 @@ export function HelpPage() {
         })}
       </nav>
 
-      <section className="stack-sm">
+      <section className="stack-sm" aria-labelledby="help-festival-contacts-heading">
         <div className="section-header">
-          <h2 className="section-title">{s.emergency_contacts_title}</h2>
+          <h2 id="help-festival-contacts-heading" className="section-title">Festival Contacts</h2>
         </div>
         <div className="contact-cards-grid">
           {contacts.length > 0
@@ -301,23 +312,35 @@ export function HelpPage() {
                     {callHref || mailHref ? (
                       <div className="contact-card-actions">
                         {callHref ? (
-                          <a
-                            href={callHref}
-                            className="contact-round-btn contact-round-call"
-                            aria-label={`${s.call_now}: ${c.name}`}
-                            title={s.call_now}
-                          >
-                            <Phone size={18} aria-hidden="true" />
-                          </a>
+                          <>
+                            <a
+                              href={callHref}
+                              className="contact-action-btn contact-action-call"
+                              aria-label={`Call ${c.name} at ${c.phone}`}
+                            >
+                              <Phone size={15} aria-hidden="true" />
+                              <span>Call</span>
+                            </a>
+                            <button
+                              type="button"
+                              className="contact-action-btn"
+                              aria-label={`Copy phone number for ${c.name}`}
+                              onClick={() => void handleCopyPhone(c.phone || '')}
+                            >
+                              <Copy size={15} aria-hidden="true" />
+                              <span>Copy</span>
+                            </button>
+                          </>
                         ) : null}
                         {mailHref ? (
                           <a
                             href={mailHref}
-                            className="contact-round-btn contact-round-mail"
+                            className="contact-action-btn"
                             aria-label={`${s.email_now}: ${c.name}`}
                             title={s.email_now}
                           >
-                            <Mail size={18} aria-hidden="true" />
+                            <Mail size={15} aria-hidden="true" />
+                            <span>Mail</span>
                           </a>
                         ) : null}
                       </div>
@@ -337,12 +360,21 @@ export function HelpPage() {
                   <div className="contact-card-actions">
                     <a
                       href={safeTelHref(ec.phone)}
-                      className="contact-round-btn contact-round-call"
-                      aria-label={`${s.call_now}: ${ec.label}`}
-                      title={s.call_now}
+                      className="contact-action-btn contact-action-call"
+                      aria-label={`Call ${ec.label} at ${ec.phone}`}
                     >
-                      <Phone size={18} aria-hidden="true" />
+                      <Phone size={15} aria-hidden="true" />
+                      <span>Call</span>
                     </a>
+                    <button
+                      type="button"
+                      className="contact-action-btn"
+                      aria-label={`Copy phone number for ${ec.label}`}
+                      onClick={() => void handleCopyPhone(ec.phone)}
+                    >
+                      <Copy size={15} aria-hidden="true" />
+                      <span>Copy</span>
+                    </button>
                   </div>
                 </article>
               ))}
@@ -440,32 +472,10 @@ export function HelpPage() {
         </section>
       ) : null}
 
-      <section className="stack-sm">
-        <div className="section-header">
-          <h2 className="section-title">{s.emergency_bhu_title}</h2>
-        </div>
-        <div className="contact-cards-grid">
-          {BHU_EMERGENCY_GROUPS.map((g) => (
-            <article key={g.title} className="contact-card contact-card-group">
-              <div className="contact-card-info">
-                <h3 className="contact-card-name">{g.title}</h3>
-                <div className="row-wrap mt-sm">
-                  {g.phones.map((num) => (
-                    <a
-                      key={num}
-                      href={safeTelHref(num)}
-                      className="btn btn-outline btn-sm emergency-num-link"
-                    >
-                      <Phone size={14} aria-hidden="true" />
-                      {num}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <EmergencyNumbersSection
+        headingId="help-emergency-heading"
+        onCopyPhone={handleCopyPhone}
+      />
 
       <section className="stack-sm">
         <div className="section-header">

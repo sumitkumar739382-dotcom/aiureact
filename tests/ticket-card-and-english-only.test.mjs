@@ -52,7 +52,7 @@ describe('TicketEventCard shared component', () => {
     assert.match(section, /border-left:\s*2px dotted var\(--ticket-dot-color\);/);
     assert.match(section, /font-style:\s*italic;/);
     assert.match(section, /\[data-theme="dark"\] \.ticket-list-surface/);
-    assert.match(section, /--ticket-card-bg:\s*#26211a;/);
+    assert.match(section, /--ticket-card-bg:\s*#191C22;/);
     assert.doesNotMatch(section, /filter:\s*blur|backdrop-filter:|@keyframes|animation:/);
   });
 });

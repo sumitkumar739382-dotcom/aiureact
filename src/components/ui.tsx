@@ -43,7 +43,7 @@ export function PageBanner({
   title,
   subtitle = '',
   kicker = '',
-  image = '/images/venues/venue_swatantrata_bhawan.jpg',
+  image = '/images/img_bhu_hero_banner.webp',
   tone = 'violet',
   categoryTone,
   showBack = false,
@@ -65,7 +65,7 @@ export function PageBanner({
     categoryTone && CATEGORY_BANNER_SLUGS.includes(categoryTone as (typeof CATEGORY_BANNER_SLUGS)[number])
       ? categoryTone
       : '';
-  const safeImage = safeMediaUrl(image) || '/images/venues/venue_swatantrata_bhawan.jpg';
+  const safeImage = safeMediaUrl(image) || '/images/img_bhu_hero_banner.webp';
   return (
     <header
       className={`page-banner page-banner-${tone}${slug ? ` page-banner-cat-${slug}` : ''}`}

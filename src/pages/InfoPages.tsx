@@ -24,7 +24,7 @@ export function MessagesPage() {
         title={s.messages_title}
         subtitle={s.messages_banner_sub}
         kicker={s.date_pill}
-        image="/images/venues/venue_swatantrata_bhawan.jpg"
+        image="/images/img_bhu_hero_banner.webp"
         tone="indigo"
       />
       <SectionHeader title={s.dignitary_messages_heading} count={String(OFFICIAL_MESSAGES.length)} />
@@ -113,7 +113,7 @@ export function CommitteePage() {
         title={s.committee_title}
         subtitle={s.committee_banner_sub}
         kicker={s.date_pill}
-        image="/images/venues/venue_k_n_udupa.webp"
+        image="/images/img_bhu_hero_banner.webp"
         tone="violet"
       />
 
@@ -330,7 +330,7 @@ export function RulesInfoPage() {
         title={s.rules_info_title}
         subtitle={s.rules_info_banner_sub}
         kicker={s.date_pill}
-        image="/images/venues/venue_onkar_nath.jpg"
+        image="/images/img_theatre_literary_arts.webp"
         tone="saffron"
       />
 
@@ -454,7 +454,7 @@ export function AboutPage() {
         title={s.about_festival_title}
         subtitle={s.about_banner_sub}
         kicker={s.date_pill}
-        image="/images/venues/venue_visual_arts.jpg"
+        image="/images/img_bhu_hero_banner.webp"
         tone="rani"
       />
 
@@ -626,7 +626,7 @@ export function PrivacyPage() {
       <PageBanner
         title={s.privacy_policy_title}
         subtitle={s.date_pill}
-        image="/images/venues/venue_swatantrata_bhawan.jpg"
+        image="/images/img_bhu_hero_banner.webp"
         tone="indigo"
         showBack
         backFallback="/"

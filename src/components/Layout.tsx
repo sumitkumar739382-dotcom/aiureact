@@ -4,6 +4,7 @@ import {
   Bug,
   Building2,
   Calendar,
+  ChevronDown,
   Compass,
   HelpCircle,
   Home,
@@ -55,8 +56,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [visitCount, setVisitCount] = useState<number | null>(null);
   const [bugModalOpen, setBugModalOpen] = useState(false);
+  const [footerOpen, setFooterOpen] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true,
+  );
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setFooterOpen(e.matches);
+    setFooterOpen(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -369,45 +384,54 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </div>
 
                 <nav className="footer-links-col" aria-label="Festival Hub">
-                  <h3 className="footer-col-heading">Festival Hub</h3>
-                  <ul className="footer-hub-list">
-                    <li>
-                      <a
-                        href="/committee"
-                        className="footer-hub-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate('/committee');
-                        }}
-                      >
-                        Organizing Committee
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="/gallery"
-                        className="footer-hub-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate('/gallery');
-                        }}
-                      >
-                        {s.nav_gallery}
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="/help"
-                        className="footer-hub-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate('/help');
-                        }}
-                      >
-                        {s.nav_help} &amp; Emergency
-                      </a>
-                    </li>
-                  </ul>
+                  <details
+                    className="footer-group-details"
+                    open={footerOpen}
+                    onToggle={(e) => setFooterOpen((e.currentTarget as HTMLDetailsElement).open)}
+                  >
+                    <summary className="footer-group-summary footer-col-heading">
+                      <span>Festival Hub</span>
+                      <ChevronDown size={15} className="footer-group-chevron" aria-hidden="true" />
+                    </summary>
+                    <ul className="footer-hub-list">
+                      <li>
+                        <a
+                          href="/committee"
+                          className="footer-hub-link"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigate('/committee');
+                          }}
+                        >
+                          Organizing Committee
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/gallery"
+                          className="footer-hub-link"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigate('/gallery');
+                          }}
+                        >
+                          {s.nav_gallery}
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/help"
+                          className="footer-hub-link"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigate('/help');
+                          }}
+                        >
+                          {s.nav_help} &amp; Emergency
+                        </a>
+                      </li>
+                    </ul>
+                  </details>
                 </nav>
 
                 <div className="footer-venue-col">

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronRight, Compass, MapPin, Navigation } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronRight, Compass, ExternalLink, MapPin, Navigation, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
 import { getVenuePhotoUrl } from '../data/staticContent';
@@ -18,13 +18,33 @@ import { InfoLine, LiveStatusBadge, PageBanner, ResilientImg, SectionHeader, Sha
 export function VenuesPage() {
   const { s, venues, officialContent, navigate, staff, openAdminPanel } = useApp();
   const [selectedId, setSelectedId] = useState<string>('__campus__');
+  const [mapStatus, setMapStatus] = useState<'loading' | 'loaded' | 'fallback'>('loading');
+  const [mapAttempt, setMapAttempt] = useState(0);
+
+  const uniqueVenues = useMemo(() => {
+    const seen = new Map<string, (typeof venues)[number]>();
+    for (const v of venues) {
+      if (!seen.has(v.id)) seen.set(v.id, v);
+    }
+    return Array.from(seen.values());
+  }, [venues]);
+
   const selectedVenue =
     selectedId === '__campus__'
       ? null
-      : venues.find((v) => v.id === selectedId) || venues[0] || null;
+      : uniqueVenues.find((v) => v.id === selectedId) || uniqueVenues[0] || null;
   const directionsUrl = venueDirectionsHref(selectedVenue);
+  const embedSrc = venueEmbedSrc(selectedVenue);
   const travel = officialContent?.howToReach;
-  const venueCountLabel = `${venues.length} ${venues.length === 1 ? 'venue' : 'venues'}`;
+  const venueCountLabel = `${uniqueVenues.length} ${uniqueVenues.length === 1 ? 'venue' : 'venues'}`;
+
+  useEffect(() => {
+    setMapStatus('loading');
+    const timer = window.setTimeout(() => {
+      setMapStatus((prev) => (prev === 'loaded' ? prev : 'fallback'));
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [embedSrc, mapAttempt]);
 
   return (
     <div className="venues-page stack-lg">
@@ -32,7 +52,7 @@ export function VenuesPage() {
         title={s.nav_venues}
         subtitle={s.venues_banner_sub}
         kicker={venueCountLabel}
-        image="/images/venues/venue_swatantrata_bhawan.jpg"
+        image="/images/img_bhu_hero_banner.webp"
         tone="teal"
         actions={
           staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
@@ -63,7 +83,7 @@ export function VenuesPage() {
           >
             {s.bhu_campus_label}
           </button>
-          {venues.map((v) => (
+          {uniqueVenues.map((v) => (
             <button
               key={v.id}
               type="button"
@@ -77,13 +97,55 @@ export function VenuesPage() {
         </div>
 
         <div className="map-embed-wrap">
+          {mapStatus === 'loading' ? (
+            <div className="map-loading-bar" role="status" aria-live="polite">
+              <span>Loading interactive map…</span>
+            </div>
+          ) : null}
           <iframe
+            key={`${embedSrc}-${mapAttempt}`}
             className="map-embed-frame map-embed-frame-lg"
             title={selectedVenue ? selectedVenue.name : s.campus_map_title}
-            src={venueEmbedSrc(selectedVenue)}
-            loading="lazy"
+            src={embedSrc}
+            loading="eager"
             referrerPolicy="no-referrer-when-downgrade"
+            onLoad={() => setMapStatus('loaded')}
+            onError={() => setMapStatus('fallback')}
           />
+          {mapStatus === 'fallback' ? (
+            <div className="map-fallback-overlay" role="region" aria-label="Map unavailable">
+              <div className="map-fallback-box">
+                <MapPin size={22} aria-hidden="true" />
+                <div className="font-bold">
+                  {selectedVenue ? selectedVenue.name : s.bhu_campus_label}
+                </div>
+                <p className="m-0 text-sm muted-text">
+                  The embedded map could not load in this browser view. Open it directly in Google Maps for full directions.
+                </p>
+                <div className="row-wrap">
+                  {directionsUrl ? (
+                    <a
+                      href={directionsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-primary btn-sm"
+                    >
+                      <ExternalLink size={14} aria-hidden="true" />
+                      {s.open_in_google_maps}
+                    </a>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setMapAttempt((n) => n + 1)}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Retry map
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {selectedVenue ? (
@@ -147,11 +209,11 @@ export function VenuesPage() {
       <section className="stack-sm">
         <SectionHeader
           title={s.all_venues_heading}
-          count={String(venues.length)}
+          count={String(uniqueVenues.length)}
           icon={<MapPin size={18} aria-hidden="true" />}
         />
         <div className="venue-cards-grid">
-          {venues.map((v) => {
+          {uniqueVenues.map((v) => {
             const photo = getVenuePhotoUrl(v.id);
             const href = venueDirectionsHref(v);
             return (
@@ -162,7 +224,7 @@ export function VenuesPage() {
               >
                 <div className="venue-photo-box venue-photo-hero">
                   <ResilientImg
-                    src={photo || '/images/venues/venue_swatantrata_bhawan.jpg'}
+                    src={photo || '/images/img_bhu_hero_banner.webp'}
                     alt={v.name}
                     width={800}
                     height={450}
@@ -230,7 +292,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
         <PageBanner
           title={s.nav_venues}
           subtitle={s.venues_banner_sub}
-          image="/images/venues/venue_swatantrata_bhawan.jpg"
+          image="/images/img_bhu_hero_banner.webp"
           tone="teal"
           showBack
           backFallback="/venues"
@@ -287,7 +349,7 @@ export function VenueDetailPage({ venueId }: { venueId: string }) {
             : s.nav_venues
         }
         kicker={venue.qrOnBrochure ? s.brochure_qr_badge : s.nav_venues}
-        image={photo || '/images/venues/venue_swatantrata_bhawan.jpg'}
+        image={photo || '/images/img_bhu_hero_banner.webp'}
         tone="teal"
         showBack
         backFallback="/venues"

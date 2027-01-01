@@ -93,10 +93,10 @@ describe('Participating Universities and Explore grid', () => {
     assert.match(home, /quick-tile quick-tile-lead quick-tile-admin quick-tile-tone-maroon/);
     assert.doesNotMatch(home, /className="quick-lead-grid"/);
 
-    // Unified grid: 2 columns on mobile, 4 columns >= 768px, Events spans 2 columns
+    // Unified grid: 2 columns on mobile, 4 columns >= 768px, Events full width on top
     assert.match(css, /\.quick-access-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     assert.match(css, /@media\s*\(min-width:\s*768px\)\s*\{\s*\.quick-access-grid\s*\{\s*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
-    assert.match(css, /\.quick-access-grid\s+\.quick-tile\.quick-tile-events\s*\{[\s\S]*?grid-column:\s*span 2;/);
+    assert.match(css, /\.quick-access-grid\s+\.quick-tile\.quick-tile-events\s*\{[\s\S]*?grid-column:\s*1 \/ -1;/);
   });
 
   it('lazy-loads UniversitiesPage and registers route, SEO title, sitemap, and offline styles', () => {

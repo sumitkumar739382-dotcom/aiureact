@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../i18n/strings';
@@ -12,6 +12,8 @@ import { LightboxModal, ResilientImg, type LightboxItem } from './ui';
 
 const MAX_SPIRIT_PHOTOS = 18;
 const MIN_MARQUEE_ITEMS = 5;
+const AUTO_SCROLL_PX_PER_SEC = 42;
+const RESUME_DELAY_MS = 1600;
 
 export function FestivalSpiritCarousel() {
   const { s, gallery, events, navigate, refreshGallery } = useApp();
@@ -20,6 +22,12 @@ export function FestivalSpiritCarousel() {
   const [galleryError, setGalleryError] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const firstGroupRef = useRef<HTMLDivElement | null>(null);
+  const resumeTimerRef = useRef<number | null>(null);
 
   const loadSupabaseGallery = useCallback(
     (quiet = false, force = false) => {
@@ -84,21 +92,21 @@ export function FestivalSpiritCarousel() {
     () => [
       {
         href: '/events',
-        src: '/images/venues/venue_onkar_nath.jpg',
+        src: '/images/img_cultural_music_dance.webp',
         alt: 'Pt. Omkar Nath Thakur Auditorium, BHU',
         title: s.fest_showcase_music_title,
         sub: s.fest_showcase_music_sub,
       },
       {
         href: '/events',
-        src: '/images/venues/venue_visual_arts.jpg',
+        src: '/images/img_theatre_literary_arts.webp',
         alt: 'LT-1, Faculty of Visual Arts, BHU',
         title: s.fest_showcase_arts_title,
         sub: s.fest_showcase_arts_sub,
       },
       {
         href: '/venues',
-        src: '/images/venues/venue_swatantrata_bhawan.jpg',
+        src: '/images/img_bhu_hero_banner.webp',
         alt: 'Swatantrata Bhawan, BHU',
         title: s.fest_showcase_campus_title,
         sub: s.fest_showcase_campus_sub,
@@ -109,6 +117,76 @@ export function FestivalSpiritCarousel() {
 
   const canAutoScroll = spiritPhotos.length >= MIN_MARQUEE_ITEMS;
   const isInitialLoading = galleryLoading && spiritPhotos.length === 0;
+
+  const scheduleResume = useCallback(() => {
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      setIsInteracting(false);
+      resumeTimerRef.current = null;
+    }, RESUME_DELAY_MS);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!canAutoScroll || isPaused || isHovered || isInteracting || lightboxIndex !== null) {
+      return;
+    }
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    const el = carouselRef.current;
+    const firstGroup = firstGroupRef.current;
+    if (!el || !firstGroup) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    let carry = 0;
+
+    const step = (ts: number) => {
+      const dt = Math.min(64, Math.max(0, ts - lastTs));
+      lastTs = ts;
+      const loopSpan = firstGroup.offsetWidth + 14;
+      if (loopSpan > 0 && el.scrollWidth > el.clientWidth) {
+        carry += (AUTO_SCROLL_PX_PER_SEC * dt) / 1000;
+        const delta = Math.floor(carry);
+        if (delta >= 1) {
+          carry -= delta;
+          el.scrollLeft += delta;
+          if (el.scrollLeft >= loopSpan) {
+            el.scrollLeft -= loopSpan;
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [canAutoScroll, isPaused, isHovered, isInteracting, lightboxIndex]);
+
+  const handleManualScroll = useCallback(() => {
+    if (!canAutoScroll) return;
+    const el = carouselRef.current;
+    const firstGroup = firstGroupRef.current;
+    if (!el || !firstGroup) return;
+    const loopSpan = firstGroup.offsetWidth + 14;
+    if (loopSpan <= 0) return;
+    if (el.scrollLeft >= loopSpan * 1.5) {
+      el.scrollLeft -= loopSpan;
+    }
+  }, [canAutoScroll]);
 
   const renderPhotoCard = (item: GalleryItem, idx: number, isClone = false) => {
     const fullSrc = resolveGalleryImage(item.imageKey);
@@ -173,6 +251,7 @@ export function FestivalSpiritCarousel() {
               type="button"
               className="spirit-toggle-btn"
               aria-pressed={isPaused}
+              aria-label={isPaused ? 'Play carousel' : 'Pause carousel'}
               onClick={() => setIsPaused((prev) => !prev)}
             >
               {isPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
@@ -200,16 +279,33 @@ export function FestivalSpiritCarousel() {
         </div>
       ) : spiritPhotos.length > 0 ? (
         <div
+          ref={carouselRef}
           className={
             canAutoScroll
               ? `spirit-carousel spirit-carousel-marquee${isPaused ? ' spirit-carousel-paused' : ''}`
-              : 'spirit-carousel spirit-carousel-static'
+              : 'spirit-carousel spirit-carousel-scroll'
           }
           role="region"
           aria-label={s.fest_showcase_heading}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          onTouchStart={() => {
+            if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+            setIsInteracting(true);
+          }}
+          onTouchEnd={scheduleResume}
+          onTouchCancel={scheduleResume}
+          onPointerDown={() => {
+            if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+            setIsInteracting(true);
+          }}
+          onPointerUp={scheduleResume}
+          onFocus={() => setIsHovered(true)}
+          onBlur={() => setIsHovered(false)}
+          onScroll={handleManualScroll}
         >
           <div className="spirit-marquee-track">
-            <div className="spirit-marquee-group">
+            <div ref={firstGroupRef} className="spirit-marquee-group">
               {spiritPhotos.map((item, idx) => renderPhotoCard(item, idx, false))}
             </div>
             {canAutoScroll ? (

@@ -5,6 +5,7 @@ import {
   Calendar,
   ChevronRight,
   Compass,
+  Copy,
   Gavel,
   GraduationCap,
   Images,
@@ -13,12 +14,11 @@ import {
   Package,
   Phone,
   Settings,
-  ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BHU_EMERGENCY_GROUPS, OFFICIAL_MESSAGES } from '../data/staticContent';
+import { OFFICIAL_MESSAGES } from '../data/staticContent';
 import { PARTICIPATING_UNIVERSITIES } from '../data/universities';
 import { fetchLivePerformances, isSupabaseConfigured } from '../services/api';
 import type { PerformanceItem } from '../types';
@@ -30,6 +30,7 @@ import {
   youtubeWatchUrl,
 } from '../utils/helpers';
 import { InstallCard, ResilientImg } from '../components/ui';
+import { EmergencyNumbersSection } from '../components/EmergencyNumbersSection';
 import { FestivalSpiritCarousel } from '../components/FestivalSpiritCarousel';
 import { DailyBitesSection } from '../components/DailyBitesSection';
 import { dedupePoll, isTabActiveAndOnline, serializeForCompare } from '../utils/polling';
@@ -48,7 +49,17 @@ export function HomePage() {
     youtubeLiveUrl,
     staff,
     openAdminPanel,
+    showToast,
   } = useApp();
+
+  const handleCopyPhone = async (num: string) => {
+    try {
+      await navigator.clipboard.writeText(num);
+      showToast(`Copied ${num}`, 'success');
+    } catch {
+      showToast(`Number: ${num}`, 'info');
+    }
+  };
 
   const contacts = officialContent?.contacts || [];
   const fest = officialContent?.festival;
@@ -294,7 +305,7 @@ export function HomePage() {
             >
               <span className="quick-tile-top">
                 <span className="quick-tile-icon" aria-hidden="true">
-                  <ShieldCheck size={22} />
+                  <ShieldCheck size={104} strokeWidth={1.5} />
                 </span>
               </span>
               <span className="quick-tile-body">
@@ -323,7 +334,7 @@ export function HomePage() {
                 >
                   <span className="quick-tile-top">
                     <span className="quick-tile-icon" aria-hidden="true">
-                      <Icon size={item.lead ? 22 : 18} />
+                      <Icon size={item.lead ? 116 : 84} strokeWidth={1.5} />
                     </span>
                   </span>
                   <span className="quick-tile-body">
@@ -337,16 +348,18 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. Brochure + Install App side-by-side utility band */}
+      {/* 3. Brochure + Install App utility band */}
       <section
         className={
           !isStandalone ? 'home-section utility-strip' : 'home-section utility-strip utility-strip-single'
         }
       >
-        <div className="utility-block stack-xs">
-          <h2 className="utility-heading">{s.official_brochure_title}</h2>
-          <p className="m-0 text-sm muted-text">{s.official_brochure_sub}</p>
-          <div className="row-wrap mt-sm">
+        <div className="brochure-bar">
+          <div className="brochure-bar-copy">
+            <h2 className="utility-heading">{s.official_brochure_title}</h2>
+            <p className="m-0 text-sm muted-text">{s.official_brochure_sub}</p>
+          </div>
+          <div className="brochure-bar-actions">
             <a
               href={BROCHURE_PATH}
               target="_blank"
@@ -414,11 +427,11 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. Official Festival Contacts — hairline-divided rows */}
+      {/* 5. Festival Contacts — separate from BHU Emergency Numbers */}
       {contacts.length > 0 ? (
-        <section className="home-section stack-sm">
+        <section className="home-section stack-sm" aria-labelledby="home-festival-contacts-heading">
           <div className="section-header">
-            <h2 className="section-title">{s.emergency_banner_title}</h2>
+            <h2 id="home-festival-contacts-heading" className="section-title">Festival Contacts</h2>
             <div className="row-wrap">
               {staff && RoleGuard.canManageAll(staff.role, staff.disabled) ? (
                 <button
@@ -437,7 +450,7 @@ export function HomePage() {
                   navigate('/help');
                 }}
               >
-                {s.emergency_bhu_title}
+                {s.nav_help}
               </a>
             </div>
           </div>
@@ -446,21 +459,38 @@ export function HomePage() {
               <div key={`${c.name}-${c.role}`} className="editorial-row stack-xs">
                 <div className="stack-xs">
                   <div className="font-bold">{c.name}</div>
-                  <div className="text-sm muted-text">
-                    {[c.role, c.phone || c.email].filter(Boolean).join(' · ')}
-                  </div>
+                  {c.role ? <div className="text-xs muted-text">{c.role}</div> : null}
+                  {c.phone || c.email ? (
+                    <div className="text-sm muted-text info-line-value">
+                      {c.phone || c.email}
+                    </div>
+                  ) : null}
                 </div>
                 {c.phone ? (
                   <div className="row-wrap">
-                    <a href={safeTelHref(c.phone)} className="btn btn-danger btn-sm">
-                      {s.call_now}
+                    <a
+                      href={safeTelHref(c.phone)}
+                      className="contact-action-btn contact-action-call"
+                      aria-label={`Call ${c.name} at ${c.phone}`}
+                    >
+                      <Phone size={15} aria-hidden="true" />
+                      <span>Call</span>
                     </a>
+                    <button
+                      type="button"
+                      className="contact-action-btn"
+                      aria-label={`Copy phone number for ${c.name}`}
+                      onClick={() => void handleCopyPhone(c.phone || '')}
+                    >
+                      <Copy size={15} aria-hidden="true" />
+                      <span>Copy</span>
+                    </button>
                   </div>
                 ) : c.email ? (
                   <div className="row-wrap">
                     <a
                       href={safeMailtoHref(c.email, fest?.brandName || s.welcome_title)}
-                      className="btn btn-outline btn-sm"
+                      className="contact-action-btn"
                     >
                       {s.email_now}
                     </a>
@@ -472,15 +502,12 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 6. TARGET extra: BHU Emergency Contacts on homepage */}
-      <section className="home-section fest-card fest-card-alert fest-card-pad stack-sm">
-        <div className="row-between-wrap">
-          <div className="row-center">
-            <span className="alert-icon-circle">
-              <ShieldAlert size={19} aria-hidden="true" />
-            </span>
-            <h2 className="m-0 font-display text-lg">{s.emergency_bhu_title}</h2>
-          </div>
+      {/* 6. BHU Emergency Numbers — compact shared layout */}
+      <EmergencyNumbersSection
+        headingId="home-emergency-heading"
+        className="home-section"
+        onCopyPhone={handleCopyPhone}
+        actionLink={
           <a
             href="/help"
             className="btn btn-outline btn-sm"
@@ -491,53 +518,8 @@ export function HomePage() {
           >
             {s.nav_help}
           </a>
-        </div>
-        <div className="home-emergency-grid">
-          <div className="fest-card fest-card-pad stack-xs">
-            <div className="font-bold text-sm">Police (Emergency)</div>
-            <div className="row-wrap">
-              <a href="tel:112" className="btn btn-danger btn-sm">
-                <Phone size={14} aria-hidden="true" />
-                112
-              </a>
-            </div>
-          </div>
-          <div className="fest-card fest-card-pad stack-xs">
-            <div className="font-bold text-sm">Ambulance (Emergency)</div>
-            <div className="row-wrap">
-              <a href="tel:108" className="btn btn-danger btn-sm">
-                <Phone size={14} aria-hidden="true" />
-                108
-              </a>
-              <a href="tel:05422369088" className="btn btn-danger btn-sm">
-                <Phone size={14} aria-hidden="true" />
-                0542 2369 088
-              </a>
-            </div>
-          </div>
-        </div>
-        <details className="accordion-item">
-          <summary className="accordion-summary">
-            <span>More BHU Emergency Helplines</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </summary>
-          <div className="accordion-body home-emergency-grid">
-            {BHU_EMERGENCY_GROUPS.map((g) => (
-              <div key={g.title} className="fest-card fest-card-pad stack-xs">
-                <div className="font-bold text-sm">{g.title}</div>
-                <div className="row-wrap">
-                  {g.phones.map((num) => (
-                    <a key={num} href={safeTelHref(num)} className="btn btn-danger btn-sm">
-                      <Phone size={14} aria-hidden="true" />
-                      {num}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </details>
-      </section>
+        }
+      />
     </div>
   );
 }
