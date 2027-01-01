@@ -197,6 +197,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             href="/"
             className="nav-rail-brand-link"
             aria-label={s.app_name}
+            data-tooltip={s.app_name}
             onClick={(e) => {
               e.preventDefault();
               navigate('/');
@@ -213,13 +214,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {mainTabs.map((tab) => {
             const Icon = tab.Icon;
             const active = activeNavId === tab.id;
+            const ariaLabel = tab.badge > 0 ? `${tab.label} (${tab.badge} unread)` : tab.label;
             return (
               <a
                 key={tab.path}
                 href={tab.path}
                 className={active ? 'nav-rail-item active' : 'nav-rail-item'}
                 aria-current={active ? 'page' : undefined}
-                title={railCollapsed ? tab.label : undefined}
+                aria-label={ariaLabel}
+                data-tooltip={tab.label}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(tab.path);
@@ -249,7 +252,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 href={item.path}
                 className={active ? 'nav-rail-item active' : 'nav-rail-item'}
                 aria-current={active ? 'page' : undefined}
-                title={railCollapsed ? item.label : undefined}
+                aria-label={item.label}
+                data-tooltip={item.label}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(item.path);
