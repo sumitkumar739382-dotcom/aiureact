@@ -29,7 +29,6 @@ export function NotificationPrompt() {
   const { consent, consentModalOpen, pushPromptNonce, showToast } = useApp();
   const [promptState, setPromptState] = useState<PushSubscriptionState | null>(null);
   const [visible, setVisible] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const triggeredByScheduleSave = pushPromptNonce > 0;
@@ -60,25 +59,21 @@ export function NotificationPrompt() {
 
   const isDenied = promptState === 'denied';
 
-  const handleAllow = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await subscribeToNoticePush();
-      if (res.ok) {
-        setVisible(false);
-        showToast('Notifications enabled for new notices.', 'success');
-      } else {
-        const next = await getPushSubscriptionState();
-        setPromptState(next);
-        if (next !== 'prompt' && next !== 'denied') {
-          setVisible(false);
+  const handleAllow = () => {
+    // Hide immediately and run permission + subscription in the background.
+    markPromptDismissed();
+    setVisible(false);
+    void subscribeToNoticePush()
+      .then((res) => {
+        if (res.ok) {
+          showToast('Notifications enabled for new notices.', 'success');
+        } else {
+          showToast(res.reason, 'error');
         }
-        showToast(res.reason, 'error');
-      }
-    } finally {
-      setBusy(false);
-    }
+      })
+      .catch(() => {
+        showToast('Could not enable notifications right now.', 'error');
+      });
   };
 
   const handleDismiss = () => {
@@ -107,17 +102,15 @@ export function NotificationPrompt() {
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => void handleAllow()}
-              disabled={busy}
+              onClick={handleAllow}
             >
-              {busy ? 'Enabling…' : 'Allow Notifications'}
+              Allow Notifications
             </button>
           ) : null}
           <button
             type="button"
             className="btn btn-outline btn-sm"
             onClick={handleDismiss}
-            disabled={busy}
           >
             {isDenied ? 'Got it' : 'Not Now'}
           </button>
