@@ -4344,33 +4344,21 @@ img {
 
 /* Ticket-style event cards (Events & My Schedule) */
 .ticket-list-surface {
-  --ticket-surface-bg: #EFE7D8;
-  --ticket-surface-border: rgba(122, 31, 34, 0.18);
+  --ticket-surface-bg: transparent;
+  --ticket-surface-border: transparent;
   --ticket-card-bg: #FFFFFF;
   --ticket-card-border: rgba(122, 31, 34, 0.18);
-  --ticket-card-shadow: none;
+  --ticket-card-shadow: 0 6px 18px rgba(31, 26, 23, 0.06);
   --ticket-dot-color: rgba(122, 31, 34, 0.3);
-  --ticket-notch-bg: #EFE7D8;
+  --ticket-notch-bg: #FCF9F4;
   --ticket-date-ink: #85601A;
-  background: var(--ticket-surface-bg);
-  border: 1px solid var(--ticket-surface-border);
-  border-radius: var(--radius-md);
-  padding: 12px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
   box-sizing: border-box;
   max-width: 100%;
   overflow-x: clip;
-}
-
-@media (min-width: 480px) {
-  .ticket-list-surface {
-    padding: 16px;
-  }
-}
-
-@media (min-width: 768px) {
-  .ticket-list-surface {
-    padding: 20px;
-  }
 }
 
 .ticket-list-surface .events-day-heading {
@@ -4793,13 +4781,13 @@ img {
 }
 
 [data-theme="dark"] .ticket-list-surface {
-  --ticket-surface-bg: #121417;
-  --ticket-surface-border: rgba(212, 162, 76, 0.22);
+  --ticket-surface-bg: transparent;
+  --ticket-surface-border: transparent;
   --ticket-card-bg: #191C22;
   --ticket-card-border: rgba(212, 162, 76, 0.22);
-  --ticket-card-shadow: none;
+  --ticket-card-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
   --ticket-dot-color: rgba(212, 162, 76, 0.36);
-  --ticket-notch-bg: #121417;
+  --ticket-notch-bg: #0C1220;
   --ticket-date-ink: #D4A24C;
 }
 
