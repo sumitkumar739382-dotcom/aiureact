@@ -186,7 +186,7 @@ describe('Security hardening round 2 (Findings #3, #4, #5, #6)', () => {
     );
   });
 
-  it('restricts safeAppsScriptUrl strictly to script.google.com/macros/s/ and redacts list_admin PII for non-super-admins', () => {
+  it('restricts safeAppsScriptUrl strictly to script.google.com/macros/s/ and keeps Lost & Found PII out of Google Drive', () => {
     assert.equal(
       safeAppsScriptUrl('https://script.google.com/macros/s/AKfycb123/exec'),
       'https://script.google.com/macros/s/AKfycb123/exec',
@@ -200,9 +200,13 @@ describe('Security hardening round 2 (Findings #3, #4, #5, #6)', () => {
     assert.match(fn, /u\.hostname !== 'script\.google\.com'/);
     assert.doesNotMatch(fn, /u\.hostname !== 'script\.googleusercontent\.com'/);
     assert.match(fn, /u\.pathname\.startsWith\('\/macros\/s\/'\)/);
+    // Edge Function must never forward reporter PII or description to Google Drive
+    const driveCallStart = fn.indexOf("action: 'submit_lost_found'");
+    const driveCallBlock = fn.slice(driveCallStart, driveCallStart + 350);
+    assert.doesNotMatch(driveCallBlock, /contactName|contactPhone|description:/);
 
     const h = createHarness();
-    h.post({
+    const res = h.post({
       action: 'submit_lost_found',
       lnfSecret: 'secret-test-value-1234',
       status: 'Found',
@@ -211,16 +215,64 @@ describe('Security hardening round 2 (Findings #3, #4, #5, #6)', () => {
       contactPhone: '9876543210',
       base64: TINY_JPEG_BASE64,
     });
-    const superList = h.post({ action: 'list_admin', token: 'tok-super', category: 'lost_and_found' });
-    assert.equal(superList.images[0].contactName, 'Amit Verma');
-    assert.equal(superList.images[0].contactPhone, '9876543210');
+    assert.equal(res.ok, true);
+    const createdFile = h.files.find((f) => f._state.id === res.fileId);
+    const storedMeta = JSON.parse(createdFile._state.description);
+    assert.deepEqual(storedMeta, {
+      category: 'lost_and_found',
+      approved: false,
+      status: 'Found',
+    });
 
-    for (const nonSuper of ['tok-org', 'tok-vol']) {
-      const restricted = h.post({ action: 'list_admin', token: nonSuper, category: 'lost_and_found' });
-      assert.equal(restricted.images[0].contactName, undefined);
-      assert.match(restricted.images[0].contactPhone, /\*/);
-      assert.doesNotMatch(restricted.images[0].contactPhone, /9876543210/);
+    for (const tok of ['tok-super', 'tok-org', 'tok-vol']) {
+      const list = h.post({ action: 'list_admin', token: tok, category: 'lost_and_found' });
+      assert.equal(list.images[0].contactName, undefined);
+      assert.equal(list.images[0].contactPhone, undefined);
+      assert.equal(list.images[0].description, undefined);
     }
+
+    // One-time scrub helper strips legacy PII from existing Lost & Found files without touching gallery files
+    const gal = h.post({ action: 'upload_gallery', token: 'tok-super', day: 1, caption: 'Main Stage', base64: TINY_JPEG_BASE64 });
+    createdFile.setDescription(JSON.stringify({
+      category: 'lost_and_found',
+      approved: true,
+      status: 'Lost',
+      description: 'Legacy secret desc',
+      contactName: 'Legacy User',
+      contactPhone: '9999988888',
+    }));
+    const gs = fs.readFileSync('scripts/google_drive_gallery_script.gs', 'utf8');
+    assert.match(gs, /function scrubExistingLostFoundMetadata\(\)/);
+    const scrubCtx = {
+      console, Date, JSON, Math, Number, String, Boolean, Array, RegExp, parseInt, encodeURIComponent,
+      PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'FOLDER_ID' ? 'root' : '') }) },
+      DriveApp: {
+        Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' },
+        Permission: { VIEW: 'VIEW' },
+        getFolderById: () => ({
+          getId: () => 'root',
+          getFiles: () => {
+            let i = 0;
+            return { hasNext: () => i < h.files.length, next: () => h.files[i++] };
+          },
+          getFolders: () => ({ hasNext: () => false, next: () => null }),
+        }),
+      },
+      Utilities: {},
+      LockService: {},
+      CacheService: {},
+      ContentService: {},
+    };
+    vm.createContext(scrubCtx);
+    vm.runInContext(gs, scrubCtx);
+    assert.equal(scrubCtx.scrubExistingLostFoundMetadata(), 1);
+    assert.deepEqual(JSON.parse(createdFile._state.description), {
+      category: 'lost_and_found',
+      approved: true,
+      status: 'Lost',
+    });
+    const galFile = h.files.find((f) => f._state.id === gal.fileId);
+    assert.equal(JSON.parse(galFile._state.description).caption, 'Main Stage');
   });
 
   it('wires super_admin TOTP MFA enrollment and challenge gate without inline styles', () => {

@@ -547,9 +547,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
           action: 'submit_lost_found',
           lnfSecret: lnfSharedSecret,
           status: kind === 'found' ? 'Found' : 'Lost',
-          description: description || item || 'Lost & Found item',
-          contactName: reporterName || 'Visitor',
-          contactPhone: reporterPhone || '0000000000',
           base64: bytesToBase64DataUrl(bytes, detected.mime),
         }),
       });

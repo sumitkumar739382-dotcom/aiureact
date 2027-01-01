@@ -127,8 +127,7 @@ function parseMeta_(file) {
 function buildPublicItem_(file, meta) {
   var id = file.getId();
   var category = String(meta.category || 'gallery').toLowerCase();
-  var isLostFound = category === 'lost_and_found';
-  var item = {
+  return {
     fileId: id,
     name: file.getName(),
     imageUrl: 'https://lh3.googleusercontent.com/d/' + id,
@@ -138,19 +137,14 @@ function buildPublicItem_(file, meta) {
     featured: Boolean(meta.featured),
     approved: meta.approved === true,
     status: meta.status || 'Lost',
-    description: meta.description || '',
     createdAt: file.getDateCreated().toISOString(),
   };
-  if (isLostFound) {
-    item.contactPhone = maskPhone_(meta.contactPhone);
-  }
-  return item;
 }
 
-function buildAdminItem_(file, meta, includeContactPii) {
+function buildAdminItem_(file, meta) {
   var id = file.getId();
   var category = String(meta.category || 'gallery').toLowerCase();
-  var item = {
+  return {
     fileId: id,
     name: file.getName(),
     imageUrl: 'https://lh3.googleusercontent.com/d/' + id,
@@ -160,16 +154,8 @@ function buildAdminItem_(file, meta, includeContactPii) {
     featured: Boolean(meta.featured),
     approved: meta.approved === true,
     status: meta.status || 'Lost',
-    description: meta.description || '',
     createdAt: file.getDateCreated().toISOString(),
   };
-  if (includeContactPii) {
-    item.contactName = meta.contactName || '';
-    item.contactPhone = meta.contactPhone || '';
-  } else if (category === 'lost_and_found') {
-    item.contactPhone = maskPhone_(meta.contactPhone);
-  }
-  return item;
 }
 
 function verifyStaffToken_(token) {
@@ -362,18 +348,6 @@ function doPost(e) {
       if (!status) {
         return jsonOut_({ ok: false, error: 'Invalid status' });
       }
-      var description = String(payload.description || '').trim();
-      var contactName = String(payload.contactName || '').trim();
-      var contactPhone = String(payload.contactPhone || '').trim();
-      if (!description || description.length > 300) {
-        return jsonOut_({ ok: false, error: 'Description must be 1 to 300 characters' });
-      }
-      if (!contactName || contactName.length > 60) {
-        return jsonOut_({ ok: false, error: 'Contact name must be 1 to 60 characters' });
-      }
-      if (!contactPhone || contactPhone.length > 20 || !/^[0-9 +\-()]+$/.test(contactPhone)) {
-        return jsonOut_({ ok: false, error: 'Invalid contact phone' });
-      }
 
       var imgCheck = validateAndDecodeImage_(payload.base64);
       if (imgCheck.error) {
@@ -387,13 +361,12 @@ function doPost(e) {
       var lfFolder = getTargetSubfolder_(folder, 'lost_and_found');
       var file = lfFolder.createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      // Never store reporter PII or descriptions in Google Drive metadata;
+      // Supabase public.lost_found_items (RLS-protected) is the single source of truth.
       file.setDescription(JSON.stringify({
         category: 'lost_and_found',
         approved: false,
         status: status,
-        description: description,
-        contactName: contactName,
-        contactPhone: contactPhone,
       }));
 
       return jsonOut_({
@@ -484,7 +457,7 @@ function doPost(e) {
         var fMeta = parseMeta_(f);
         var fCat = String(fMeta.category || 'gallery').toLowerCase();
         if (reqCat && fCat !== reqCat) continue;
-        list.push(buildAdminItem_(f, fMeta, isSuperAdmin));
+        list.push(buildAdminItem_(f, fMeta));
       }
       list.sort(function (a, b) {
         return b.createdAt.localeCompare(a.createdAt);
@@ -523,4 +496,37 @@ function doPost(e) {
     console.error('doPost failed:', err);
     return jsonOut_({ ok: false, error: 'Request failed' });
   }
+}
+
+/**
+ * One-time manual cleanup helper (run directly from the Apps Script editor).
+ * Removes legacy contactName, contactPhone, and description fields from all
+ * existing Lost & Found Drive file descriptions while preserving gallery files.
+ */
+function scrubExistingLostFoundMetadata() {
+  var folder = getGalleryFolder_();
+  var files = collectFolderFiles_(folder);
+  var scrubbed = 0;
+  for (var i = 0; i < files.length; i++) {
+    var file = files[i];
+    var meta = parseMeta_(file);
+    if (String(meta.category || '').toLowerCase() !== 'lost_and_found') {
+      continue;
+    }
+    var hasLegacyPii =
+      Object.prototype.hasOwnProperty.call(meta, 'contactName') ||
+      Object.prototype.hasOwnProperty.call(meta, 'contactPhone') ||
+      Object.prototype.hasOwnProperty.call(meta, 'description');
+    if (!hasLegacyPii) {
+      continue;
+    }
+    file.setDescription(JSON.stringify({
+      category: 'lost_and_found',
+      approved: meta.approved === true,
+      status: meta.status === 'Found' ? 'Found' : 'Lost',
+    }));
+    scrubbed += 1;
+  }
+  console.log('Scrubbed PII metadata from ' + scrubbed + ' Lost & Found Drive file(s).');
+  return scrubbed;
 }
