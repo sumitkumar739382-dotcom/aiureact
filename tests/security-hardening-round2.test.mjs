@@ -99,6 +99,14 @@ function createHarness() {
         if (String(url).includes('/rest/v1/staff')) {
           return { getResponseCode: () => 200, getContentText: () => JSON.stringify([{ role: u.role, disabled: u.disabled }]) };
         }
+        if (String(url).includes('/rest/v1/rpc/is_staff_with')) {
+          if (String(opts?.method || '').toLowerCase() !== 'post' || opts?.headers?.apikey !== 'anon') {
+            return { getResponseCode: () => 401, getContentText: () => '{}' };
+          }
+          const body = JSON.parse(String(opts?.payload || '{}'));
+          const allowed = !u.disabled && Array.isArray(body.roles) && body.roles.includes(u.role);
+          return { getResponseCode: () => 200, getContentText: () => JSON.stringify(allowed) };
+        }
         return { getResponseCode: () => 404, getContentText: () => '{}' };
       },
     },

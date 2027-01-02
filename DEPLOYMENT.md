@@ -1,8 +1,8 @@
 # Kashi Yuva Mahotsav 2027 — Deployment Guide (Cloudflare & Supabase)
 
-This repository is a **Vite + React static SPA** with a PWA service worker. `npm run build` outputs the production bundle to `dist/`, including Cloudflare's `dist/_headers` and `dist/_redirects` copied from `public/`.
+This repository is a **Vite + React static SPA** with a PWA service worker. `npm run build` outputs the production bundle to `dist/`, including Cloudflare's `dist/_headers` copied from `public/`.
 
-> **Note:** `vercel.json` is kept in the repository for compatibility and existing tests, while Cloudflare uses `wrangler.jsonc`, `public/_headers`, and `public/_redirects`.
+> **Note:** `vercel.json` is kept in the repository for compatibility and existing tests, while Cloudflare Workers uses `wrangler.jsonc` and `public/_headers`. `public/_redirects` is intentionally not included.
 
 ## 1. Environment Variables (Public Client Keys Only)
 
@@ -14,9 +14,9 @@ Set these build-time variables in **Cloudflare Dashboard → Build / Environment
 - `VITE_DRIVE_UPLOAD_URL` (optional Google Apps Script `/exec` URL)
 - `VITE_VAPID_PUBLIC_KEY` (optional public Web Push VAPID key — never `VAPID_PRIVATE_KEY`)
 
-## 2. Option A — Deploy via Cloudflare Workers (Static Assets)
+## 2. Option A — Deploy via Cloudflare Workers (Recommended)
 
-Uses `wrangler.jsonc` (`assets.directory = "./dist"`, `not_found_handling = "single-page-application"`).
+Uses `wrangler.jsonc` (`assets.directory = "./dist"`, `not_found_handling = "single-page-application"`) so deep links (such as `/events`, `/venues`, `/admin`) resolve cleanly to `index.html`.
 
 1. Connect this repository in **Cloudflare Dashboard → Workers & Pages → Create → Workers** (or deploy via CLI):
    - **Build command:** `npm run build`
@@ -27,19 +27,11 @@ Uses `wrangler.jsonc` (`assets.directory = "./dist"`, `not_found_handling = "sin
    npm run deploy:cf
    ```
 
-## 3. Option B — Deploy via Cloudflare Pages
+## 3. Option B — Cloudflare Pages (Unsupported for deep links)
 
-Uses `dist/_headers` (security headers, strict CSP, cache rules) and `dist/_redirects` (`/* /index.html 200` SPA fallback).
+> **Unsupported for deep links — use Option A (Cloudflare Workers) instead.** This repository intentionally does **not** include `public/_redirects` (required for Pages SPA fallback rules). Deploying `dist/` to Cloudflare Pages will return `404` on direct loads or refreshes of clean client routes (e.g. `/events`, `/venues`, `/admin`).
 
-1. In **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**:
-   - **Framework preset:** `Vite`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-2. CLI deploy:
-   ```bash
-   npx wrangler login
-   npm run deploy:cf:pages
-   ```
+Only the `dist/_headers` security/cache rules are present; do **not** add `public/_redirects` when using Workers Static Assets.
 
 ## 4. Required Updates After Getting Your Cloudflare URL
 

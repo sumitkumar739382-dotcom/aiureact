@@ -169,8 +169,35 @@ async function authorizeStaff(
   }
   const rows = (await staffRes.json().catch(() => [])) as Array<{ role?: string; disabled?: boolean }>;
   const staffRow = rows[0];
-  if (!staffRow || staffRow.disabled || !ALLOWED_ROLES.has(String(staffRow.role || ''))) {
+  const role = String(staffRow?.role || '').trim();
+  if (!staffRow || staffRow.disabled || !ALLOWED_ROLES.has(role)) {
     return { ok: false, status: 403, error: 'Only super_admin and organiser can send notice notifications.' };
+  }
+
+  if (!anonKey) {
+    return { ok: false, status: 503, error: 'Server configuration is incomplete.' };
+  }
+
+  let rpcRes: Response;
+  try {
+    rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/is_staff_with`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ roles: [role] }),
+    });
+  } catch {
+    return { ok: false, status: 403, error: 'Staff verification failed.' };
+  }
+  if (!rpcRes.ok) {
+    return { ok: false, status: 403, error: 'Staff verification failed.' };
+  }
+  const isVerifiedStaff = await rpcRes.json().catch(() => null);
+  if (isVerifiedStaff !== true) {
+    return { ok: false, status: 403, error: 'Staff verification or MFA required.' };
   }
 
   return { ok: true, userId };

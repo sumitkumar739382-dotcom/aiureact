@@ -205,6 +205,35 @@ function verifyStaffToken_(token) {
   if (!ALLOWED_STAFF_ROLES[role] || staff.disabled !== false) {
     return unauthorized;
   }
+
+  var rpcRes;
+  try {
+    rpcRes = UrlFetchApp.fetch(cfg.supabaseUrl + '/rest/v1/rpc/is_staff_with', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        apikey: cfg.supabaseAnonKey,
+        Authorization: 'Bearer ' + cleanToken,
+      },
+      payload: JSON.stringify({ roles: [role] }),
+      muteHttpExceptions: true,
+    });
+  } catch (err) {
+    return unauthorized;
+  }
+  if (rpcRes.getResponseCode() !== 200) {
+    return unauthorized;
+  }
+  var rpcBody = null;
+  try {
+    rpcBody = JSON.parse(rpcRes.getContentText() || 'null');
+  } catch (err) {
+    return unauthorized;
+  }
+  if (rpcBody !== true) {
+    return unauthorized;
+  }
+
   return { ok: true, userId: userId, role: role };
 }
 

@@ -836,7 +836,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void refreshCacheStats();
   }, [applyPublicBundle, refreshRemoteData, refreshCacheStats]);
 
-  // Background polling and visibility/online auto-refresh are disabled; data loads once on mount and via manual refresh.
+  // Poll public notices every 60 seconds and when the tab becomes visible again (skip when hidden or offline).
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      if (isTabActiveAndOnline()) {
+        void refreshNotices();
+      }
+    }, 60_000);
+    const onVisibilityChange = () => {
+      if (isTabActiveAndOnline()) {
+        void refreshNotices();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [refreshNotices]);
 
   const applyConsent = useCallback(
     async (next: StorageConsent) => {

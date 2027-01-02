@@ -124,6 +124,23 @@ function createAppsScriptHarness({ usersByToken = {} } = {}) {
             getContentText: () => JSON.stringify([{ role: record.role, disabled: Boolean(record.disabled) }]),
           };
         }
+        if (String(url).includes('/rest/v1/rpc/is_staff_with')) {
+          if (String(opts?.method || '').toLowerCase() !== 'post') {
+            return { getResponseCode: () => 405, getContentText: () => '{}' };
+          }
+          if (opts?.headers?.apikey !== 'anon-key') {
+            return { getResponseCode: () => 401, getContentText: () => '{}' };
+          }
+          const body = JSON.parse(String(opts?.payload || '{}'));
+          const allowed = !record.disabled && Array.isArray(body.roles) && body.roles.includes(record.role);
+          const result = Object.prototype.hasOwnProperty.call(record, 'isStaffWith')
+            ? record.isStaffWith
+            : allowed;
+          return {
+            getResponseCode: () => 200,
+            getContentText: () => JSON.stringify(result),
+          };
+        }
         return { getResponseCode: () => 404, getContentText: () => '{}' };
       },
     },
@@ -392,5 +409,20 @@ describe('Gallery RLS migrations, setup_all.sql, and Google Drive role enforceme
 
     // Tech volunteer uploads via Drive remain pending
     assert.match(admin, /const uploadStatus: 'pending' \| 'approved' = canEditGallery \? 'approved' : 'pending';/);
+  });
+
+  it('rejects Apps Script staff requests unless is_staff_with strictly returns true', () => {
+    const harness = createAppsScriptHarness({
+      usersByToken: {
+        'tok-false': { id: 'u1', role: 'super_admin', disabled: false, isStaffWith: false },
+        'tok-str': { id: 'u2', role: 'super_admin', disabled: false, isStaffWith: 'true' },
+        'tok-null': { id: 'u3', role: 'organiser', disabled: false, isStaffWith: null },
+        'tok-ok': { id: 'u4', role: 'super_admin', disabled: false, isStaffWith: true },
+      },
+    });
+    assert.deepEqual(harness.post({ action: 'list_admin', token: 'tok-false' }), { ok: false, error: 'Unauthorized' });
+    assert.deepEqual(harness.post({ action: 'list_admin', token: 'tok-str' }), { ok: false, error: 'Unauthorized' });
+    assert.deepEqual(harness.post({ action: 'list_admin', token: 'tok-null' }), { ok: false, error: 'Unauthorized' });
+    assert.equal(harness.post({ action: 'list_admin', token: 'tok-ok' }).ok, true);
   });
 });

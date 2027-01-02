@@ -13,6 +13,6 @@ See also [`.well-known/security.txt`](.well-known/security.txt).
 
 - **Enable RLS on every Supabase table:** Any new table created in `public` (or exposed schemas) must enable Row-Level Security (`alter table ... enable row level security;`) and define explicit policies in the **same migration**.
 - **Never store secrets in `app_config`:** The `app_config` table is publicly readable by design. Only store non-sensitive configuration (such as banner notices, maintenance flags, or public Google Apps Script endpoint URLs). Never store API secrets, private keys, or service-role tokens there.
-- **Enforce strong staff passwords:** All staff accounts and password resets must use **12+ characters** containing at least one letter and one digit (enforced by `public.create_staff_account` and `public.reset_staff_password`).
+- **Enforce strong staff passwords:** All staff accounts and password resets must use **8+ characters** containing at least one letter and one digit (enforced by `public.create_staff_account` and `public.reset_staff_password`).
 - **Harden Google Apps Script:** Keep `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and optional `FOLDER_ID` in **Script Properties** (never in source code), and redeploy the script after updating `scripts/google_drive_gallery_script.gs`.
 - **Keep security headers enabled:** Preserve the CSP and hardening headers defined in [`vercel.json`](vercel.json).

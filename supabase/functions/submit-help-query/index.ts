@@ -5,7 +5,7 @@
 const MAX_BODY_BYTES = 16 * 1024;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_WINDOW_SECONDS = 15 * 60;
-const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_MAX_REQUESTS = 50;
 const ALLOWED_CATEGORIES = new Set(['accommodation', 'schedule', 'transport', 'venue', 'other']);
 
 function getAllowedOrigins(): string[] {

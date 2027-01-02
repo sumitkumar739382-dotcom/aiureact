@@ -95,7 +95,44 @@ export function HomePage() {
 
   useEffect(() => {
     void loadLiveNow();
+    const intervalId = window.setInterval(() => {
+      if (isTabActiveAndOnline()) {
+        void loadLiveNow();
+      }
+    }, 60_000);
+    const onVisibilityChange = () => {
+      if (isTabActiveAndOnline()) {
+        void loadLiveNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [loadLiveNow]);
+
+  const [canHoverFine, setCanHoverFine] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const onChange = (event: MediaQueryListEvent) => setCanHoverFine(event.matches);
+    setCanHoverFine(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
 
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
@@ -347,7 +384,7 @@ export function HomePage() {
                     navigate(item.path);
                   }}
                 >
-                  {art ? (
+                  {art && (!art.src.startsWith('/src/assets/images/') || canHoverFine) ? (
                     <img
                       src={art.src}
                       alt=""

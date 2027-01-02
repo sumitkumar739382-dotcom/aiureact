@@ -21,6 +21,12 @@ describe('Web Push notifications for new notices', () => {
     assert.match(fn, /Deno\.env\.get\('VAPID_PUBLIC_KEY'\)/);
     assert.match(fn, /\/auth\/v1\/user/);
     assert.match(fn, /\/rest\/v1\/staff\?id=eq\./);
+    assert.match(fn, /\/rest\/v1\/rpc\/is_staff_with/);
+    assert.match(fn, /method:\s*'POST'/);
+    assert.match(fn, /apikey:\s*anonKey/);
+    assert.match(fn, /Authorization:\s*`Bearer \$\{token\}`/);
+    assert.match(fn, /body:\s*JSON\.stringify\(\{\s*roles:\s*\[role\]\s*\}\)/);
+    assert.match(fn, /isVerifiedStaff !== true/);
     assert.match(fn, /statusCode === 404 \|\| statusCode === 410/);
     assert.match(fn, /'X-Content-Type-Options':\s*'nosniff'/);
     assert.match(fn, /'Cache-Control':\s*'no-store'/);
@@ -104,9 +110,9 @@ describe('Web Push notifications for new notices', () => {
     assert.match(ctx, /syncSavedEventsToPush\(prefs\.savedEventIds\)/);
   });
 
-  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v44', () => {
+  it('service worker handles push and notificationclick safely while keeping SHELL_CACHE v45', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v44';/);
+    assert.match(sw, /const SHELL_CACHE = 'kym-2027-v45';/);
     assert.match(sw, /self\.addEventListener\('push'/);
     assert.match(sw, /self\.addEventListener\('notificationclick'/);
     assert.match(sw, /function safeNotificationPath/);
