@@ -472,7 +472,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     Rules &amp; Info
                   </a>
                   <span aria-hidden="true">·</span>
-                  <a href="/developers.html" className="footer-legal-link">
+                  <a href="/developers" className="footer-legal-link">
                     Developers
                   </a>
                   <span aria-hidden="true">·</span>

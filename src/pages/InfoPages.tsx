@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ChevronRight, Copy, Mail, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { OFFICIAL_MESSAGES } from '../data/staticContent';
 import { safeMailtoHref } from '../utils/helpers';
 import { InfoLine, PageBanner, ResilientImg, SectionHeader } from '../components/ui';
+
+const DEVELOPER_GITHUB_URLS: Record<string, string> = {
+  'Ambuj Singh': 'https://github.com/aj-6396',
+  'Sumit Kumar': 'https://github.com/sumitkumar739382-dotcom',
+  'Satvik Patwardhan': 'https://github.com/eyekay-gh',
+  'Raj Srivastava': 'https://github.com/rajsriv',
+};
 
 export function MessagesPage() {
   const { s } = useApp();
@@ -79,6 +86,34 @@ export function CommitteePage() {
   const { s, officialContent, filters, setFilters, navigate } = useApp();
   const oc = officialContent.organisingCommittee;
   const q = filters.committeeSearch.trim().toLowerCase();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const summaryRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const pendingScrollIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = pendingScrollIdRef.current;
+    if (!id) return;
+    pendingScrollIdRef.current = null;
+    const el = summaryRefs.current.get(id);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.top < 0 || rect.bottom > viewportHeight) {
+      el.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    }
+  }, [openId]);
+
+  const setSummaryRef = (id: string) => (el: HTMLElement | null) => {
+    if (el) summaryRefs.current.set(id, el);
+    else summaryRefs.current.delete(id);
+  };
+
+  const handleToggle = (id: string, e: MouseEvent<HTMLElement>) => {
+    e.preventDefault();
+    const willOpen = openId !== id;
+    pendingScrollIdRef.current = willOpen ? id : null;
+    setOpenId((prev) => (prev === id ? null : id));
+  };
 
   const bearers = [
     oc.patron,
@@ -104,7 +139,7 @@ export function CommitteePage() {
       .includes(q);
   });
   const devs = (officialContent.developerTeam || []).filter(
-    (d) => !q || `${d.name} ${d.details}`.toLowerCase().includes(q),
+    (d) => !q || d.name.toLowerCase().includes(q),
   );
 
   return (
@@ -136,8 +171,13 @@ export function CommitteePage() {
 
       <div className="committee-accordion-list">
         {!q && bearers.length > 0 ? (
-          <details className="committee-card-accordion" open>
-            <summary className="accordion-summary committee-accordion-summary">
+          <details className="committee-card-accordion" open={openId === 'key-office-bearers'}>
+            <summary
+              ref={setSummaryRef('key-office-bearers')}
+              className="accordion-summary committee-accordion-summary"
+              aria-expanded={openId === 'key-office-bearers'}
+              onClick={(e) => handleToggle('key-office-bearers', e)}
+            >
               <div className="committee-summary-main">
                 <span className="committee-summary-title">Key Office Bearers</span>
                 {oc.organisingSecretary ? (
@@ -165,8 +205,13 @@ export function CommitteePage() {
         ) : null}
 
         {members.length > 0 ? (
-          <details className="committee-card-accordion" open={Boolean(q)}>
-            <summary className="accordion-summary committee-accordion-summary">
+          <details className="committee-card-accordion" open={openId === 'organising-committee'}>
+            <summary
+              ref={setSummaryRef('organising-committee')}
+              className="accordion-summary committee-accordion-summary"
+              aria-expanded={openId === 'organising-committee'}
+              onClick={(e) => handleToggle('organising-committee', e)}
+            >
               <div className="committee-summary-main">
                 <span className="committee-summary-title">Organising Committee Members</span>
               </div>
@@ -188,8 +233,13 @@ export function CommitteePage() {
         ) : null}
 
         {core.length > 0 ? (
-          <details className="committee-card-accordion" open={Boolean(q)}>
-            <summary className="accordion-summary committee-accordion-summary">
+          <details className="committee-card-accordion" open={openId === 'core-committee'}>
+            <summary
+              ref={setSummaryRef('core-committee')}
+              className="accordion-summary committee-accordion-summary"
+              aria-expanded={openId === 'core-committee'}
+              onClick={(e) => handleToggle('core-committee', e)}
+            >
               <div className="committee-summary-main">
                 <span className="committee-summary-title">Core Committee</span>
               </div>
@@ -228,9 +278,16 @@ export function CommitteePage() {
             <div className="committee-accordion-list">
               {venueCommittees.map((vc) => {
                 const venueHref = `/venues/${encodeURIComponent(vc.venueId)}`;
+                const panelId = `venue-${vc.venueId}`;
+                const isOpen = openId === panelId;
                 return (
-                  <details key={vc.venueId} className="committee-card-accordion" open={Boolean(q)}>
-                    <summary className="accordion-summary committee-accordion-summary">
+                  <details key={vc.venueId} className="committee-card-accordion" open={isOpen}>
+                    <summary
+                      ref={setSummaryRef(panelId)}
+                      className="accordion-summary committee-accordion-summary"
+                      aria-expanded={isOpen}
+                      onClick={(e) => handleToggle(panelId, e)}
+                    >
                       <div className="committee-summary-main">
                         <span className="committee-summary-title">{vc.venueName}</span>
                         {vc.eventsNote ? (
@@ -287,8 +344,13 @@ export function CommitteePage() {
         ) : null}
 
         {devs.length > 0 ? (
-          <details className="committee-card-accordion" open>
-            <summary className="accordion-summary committee-accordion-summary">
+          <details className="committee-card-accordion" open={openId === 'developer-team'}>
+            <summary
+              ref={setSummaryRef('developer-team')}
+              className="accordion-summary committee-accordion-summary"
+              aria-expanded={openId === 'developer-team'}
+              onClick={(e) => handleToggle('developer-team', e)}
+            >
               <div className="committee-summary-main">
                 <span className="committee-summary-title">Developer Team</span>
               </div>
@@ -296,22 +358,30 @@ export function CommitteePage() {
                 <ChevronRight size={17} />
               </span>
             </summary>
-            <div className="committee-accordion-body stack-sm">
+            <div className="committee-accordion-body">
               <ul className="committee-people-grid">
-                {devs.map((d) => (
-                  <li key={d.name} className="committee-person-item">
-                    <span className="committee-person-name">{d.name}</span>
-                    {d.details ? (
-                      <span className="committee-person-meta">{d.details}</span>
-                    ) : null}
-                  </li>
-                ))}
+                {devs.map((d) => {
+                  const githubUrl = DEVELOPER_GITHUB_URLS[d.name];
+                  return (
+                    <li key={d.name} className="committee-person-item">
+                      <span className="committee-person-name">
+                        {githubUrl ? (
+                          <a
+                            href={githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dev-name-link"
+                          >
+                            {d.name}
+                          </a>
+                        ) : (
+                          d.name
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
-              <p className="m-0 text-sm">
-                <a href="/developers.html" className="text-link">
-                  View Developer Team page
-                </a>
-              </p>
             </div>
           </details>
         ) : null}

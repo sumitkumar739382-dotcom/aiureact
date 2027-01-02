@@ -112,41 +112,21 @@ export function HomePage() {
     };
   }, [loadLiveNow]);
 
-  const [canHoverFine, setCanHoverFine] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return false;
-    }
-    return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const onChange = (event: MediaQueryListEvent) => setCanHoverFine(event.matches);
-    setCanHoverFine(mq.matches);
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange);
-      return () => mq.removeEventListener('change', onChange);
-    }
-    mq.addListener(onChange);
-    return () => mq.removeListener(onChange);
-  }, []);
-
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
 
   const tileArtMap: Record<string, { src: string; variant: string }> = {
-    '/events': { src: '/images/img_cultural_music_dance.webp', variant: 'events' },
+    '/events': { src: '/src/assets/images/tile_events_illustration_1798896046307.jpg', variant: 'events' },
     '/venues': { src: '/src/assets/images/tile_venues_illustration_1798859893570.jpg', variant: 'venues' },
     '/accommodation': { src: '/src/assets/images/tile_stay_illustration_1798859894027.jpg', variant: 'stay' },
     '/gallery': { src: '/src/assets/images/tile_gallery_illustration_1798859893041.jpg', variant: 'gallery' },
     '/lost-found': { src: '/src/assets/images/tile_lost_found_illustration_1798859894322.jpg', variant: 'lost-found' },
     '/committee': { src: '/src/assets/images/tile_committee_illustration_1798859895122.jpg', variant: 'committee' },
     '/universities': { src: '/src/assets/images/tile_universities_illustration_1798859894650.jpg', variant: 'universities' },
-    '/rules-info': { src: '/images/img_theatre_literary_arts.webp', variant: 'rules' },
-    '/about': { src: '/images/img_bhu_hero_banner.webp', variant: 'about' },
+    '/rules-info': { src: '/src/assets/images/tile_rules_illustration_1798896049233.jpg', variant: 'rules' },
+    '/about': { src: '/src/assets/images/tile_about_illustration_1798896049246.jpg', variant: 'about' },
+    '/schedule': { src: '/src/assets/images/tile_schedule_illustration_1798896051069.jpg', variant: 'schedule' },
+    '/settings': { src: '/src/assets/images/tile_settings_illustration_1798896050163.jpg', variant: 'settings' },
   };
 
   // Explore grid: 4x3 on desktop (Events spans 2 cols), Events full width + 2 cols on mobile
@@ -349,9 +329,18 @@ export function HomePage() {
           {staff && !staff.disabled ? (
             <button
               type="button"
-              className="quick-tile quick-tile-lead quick-tile-admin quick-tile-tone-maroon"
+              className="quick-tile quick-tile-lead quick-tile-admin quick-tile-tone-maroon quick-tile-illustrated quick-tile-art-admin"
               onClick={openAdminPanel}
             >
+              <img
+                src="/src/assets/images/tile_admin_illustration_1798896050268.jpg"
+                alt=""
+                aria-hidden="true"
+                className="quick-tile-bg-img"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
               <span className="quick-tile-top">
                 <span className="quick-tile-icon" aria-hidden="true">
                   <ShieldCheck size={104} strokeWidth={1.5} />
@@ -384,7 +373,7 @@ export function HomePage() {
                     navigate(item.path);
                   }}
                 >
-                  {art && (!art.src.startsWith('/src/assets/images/') || canHoverFine) ? (
+                  {art ? (
                     <img
                       src={art.src}
                       alt=""

@@ -66,11 +66,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://youthfest.bhu.ac.in/developers.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://youthfest.bhu.ac.in/privacy.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>

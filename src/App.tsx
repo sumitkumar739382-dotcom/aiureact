@@ -40,6 +40,7 @@ const importInfoPages = () => import('./pages/InfoPages');
 const importSchedulePage = () => import('./pages/SchedulePage');
 const importSettingsPage = () => import('./pages/SettingsPage');
 const importUniversitiesPage = () => import('./pages/UniversitiesPage');
+const importDevelopersPage = () => import('./pages/DevelopersPage');
 
 const HomePage = lazy(loadWithRetry(() => importHomePage().then((m) => ({ default: m.HomePage }))));
 const EventsPage = lazy(loadWithRetry(() => importEventsPage().then((m) => ({ default: m.EventsPage }))));
@@ -60,6 +61,7 @@ const RulesInfoPage = lazy(loadWithRetry(() => importInfoPages().then((m) => ({ 
 const SchedulePage = lazy(loadWithRetry(() => importSchedulePage().then((m) => ({ default: m.SchedulePage }))));
 const SettingsPage = lazy(loadWithRetry(() => importSettingsPage().then((m) => ({ default: m.SettingsPage }))));
 const UniversitiesPage = lazy(loadWithRetry(() => importUniversitiesPage().then((m) => ({ default: m.UniversitiesPage }))));
+const DevelopersPage = lazy(loadWithRetry(() => importDevelopersPage().then((m) => ({ default: m.DevelopersPage }))));
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
@@ -77,6 +79,7 @@ const PUBLIC_PREFETCH_LOADERS: Array<() => Promise<unknown>> = [
   importSchedulePage,
   importInfoPages,
   importUniversitiesPage,
+  importDevelopersPage,
   importSettingsPage,
 ];
 
@@ -157,6 +160,8 @@ function RouteView() {
       'schedule',
       'settings',
       'privacy',
+      'developers',
+      'developers.html',
       'admin',
       'staff-login',
     ].includes(seg0);
@@ -218,7 +223,7 @@ function RouteView() {
     } else if (seg0 === 'committee') {
       title = `${s.committee_title} — ${base}`;
       desc =
-        'Organising committee, core committee, and Developer Team (Ambuj Singh, Sumit Kumar, Satvik Patwardhan, Raj Srivastava) for Kashi Yuva Mahotsav 2027 at BHU.';
+        'Organising committee, core committee, and venue committees for Kashi Yuva Mahotsav 2027 at BHU.';
     } else if (seg0 === 'universities') {
       title = `${s.universities_title} — ${base}`;
       desc = 'Provisional alphabetical list of universities participating in Kashi Yuva Mahotsav 2027 at BHU Varanasi.';
@@ -238,6 +243,9 @@ function RouteView() {
       title = `${s.privacy_policy_title} — ${base}`;
       desc =
         'Privacy notice explaining browser storage, Lost & Found report privacy, staff sessions, and data rights for Kashi Yuva Mahotsav 2027.';
+    } else if (seg0 === 'developers' || seg0 === 'developers.html') {
+      title = `Developer Team — ${base}`;
+      desc = 'Developer Team behind the Kashi Yuva Mahotsav 2027 website.';
     } else if (seg0 === 'admin' || seg0 === 'staff-login') {
       title = `${s.tile_admin} — ${base}`;
       desc = 'Authorised staff portal for managing Kashi Yuva Mahotsav 2027 notices, events, venues, gallery photos, and live status.';
@@ -246,7 +254,8 @@ function RouteView() {
       desc = 'The requested page could not be found on the Kashi Yuva Mahotsav 2027 official guide website.';
     }
 
-    const canonicalUrl = `${SITE_ORIGIN}${route.path === '/' ? '/' : route.path}`;
+    const isDevelopersRoute = seg0 === 'developers' || seg0 === 'developers.html';
+    const canonicalUrl = `${SITE_ORIGIN}${isDevelopersRoute ? '/developers' : route.path === '/' ? '/' : route.path}`;
 
     document.title = title;
     setCanonical(canonicalUrl);
@@ -260,7 +269,13 @@ function RouteView() {
     setMetaTag('name', 'twitter:description', desc);
     setMetaTag('name', 'twitter:image', previewImage);
     setMetaTag('name', 'twitter:image:alt', previewImageAlt);
-    setMetaTag('name', 'robots', seg0 === 'admin' || seg0 === 'staff-login' || !isKnownRoute ? 'noindex' : 'index, follow');
+    setMetaTag(
+      'name',
+      'robots',
+      seg0 === 'admin' || seg0 === 'staff-login' || isDevelopersRoute || !isKnownRoute
+        ? 'noindex'
+        : 'index, follow',
+    );
   }, [route.path, seg0, seg1, s, events, venues, notices, isKnownRoute]);
 
   const renderRoute = () => {
@@ -280,6 +295,7 @@ function RouteView() {
     if (seg0 === 'schedule') return <SchedulePage />;
     if (seg0 === 'settings') return <SettingsPage />;
     if (seg0 === 'privacy') return <PrivacyPage />;
+    if (seg0 === 'developers' || seg0 === 'developers.html') return <DevelopersPage />;
     if (seg0 === 'admin' || seg0 === 'staff-login') return <AdminPage />;
 
     return (

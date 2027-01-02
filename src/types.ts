@@ -203,7 +203,6 @@ export interface CoreCommitteeMember {
 
 export interface DeveloperMember {
   name: string;
-  details: string;
 }
 
 export interface FestCommittee {
