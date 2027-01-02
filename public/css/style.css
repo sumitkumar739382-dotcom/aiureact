@@ -3172,15 +3172,13 @@ img {
 }
 
 .quick-access-grid .quick-tile.quick-tile-illustrated {
-  background-color: #2A1618;
-  color: #FFFFFF;
-  border: 1px solid rgba(212, 162, 76, 0.28);
-  box-shadow: 0 6px 18px rgba(31, 26, 23, 0.16);
-  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.quick-access-grid .quick-tile.quick-tile-illustrated:hover {
+.quick-access-grid .quick-tile.quick-tile-illustrated:hover,
+.quick-access-grid .quick-tile.quick-tile-illustrated:focus-visible {
   filter: none;
+  color: #FFFFFF;
   border-color: rgba(212, 162, 76, 0.58);
   box-shadow: 0 10px 24px rgba(31, 26, 23, 0.22);
 }
@@ -3193,11 +3191,14 @@ img {
   object-fit: cover;
   object-position: center;
   z-index: 0;
+  opacity: 0;
   pointer-events: none;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.24s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.quick-tile.quick-tile-illustrated:hover .quick-tile-bg-img {
+.quick-tile.quick-tile-illustrated:hover .quick-tile-bg-img,
+.quick-tile.quick-tile-illustrated:focus-visible .quick-tile-bg-img {
+  opacity: 1;
   transform: scale(1.06);
 }
 
@@ -3205,7 +3206,8 @@ img {
   transform: scale(1.1);
 }
 
-.quick-tile.quick-tile-art-venues:hover .quick-tile-bg-img {
+.quick-tile.quick-tile-art-venues:hover .quick-tile-bg-img,
+.quick-tile.quick-tile-art-venues:focus-visible .quick-tile-bg-img {
   transform: scale(1.15);
 }
 
@@ -3218,13 +3220,20 @@ img {
   position: absolute;
   inset: 0;
   z-index: 1;
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 0.24s ease;
   background: linear-gradient(
     25deg,
     rgba(24, 14, 18, 0.86) 0%,
     rgba(24, 14, 18, 0.58) 50%,
     rgba(24, 14, 18, 0.18) 100%
   );
+}
+
+.quick-access-grid .quick-tile.quick-tile-illustrated:hover::before,
+.quick-access-grid .quick-tile.quick-tile-illustrated:focus-visible::before {
+  opacity: 1;
 }
 
 .quick-access-grid .quick-tile.quick-tile-art-venues::before {
@@ -3299,17 +3308,28 @@ img {
   );
 }
 
-.quick-tile.quick-tile-illustrated .quick-tile-icon {
+.quick-tile.quick-tile-illustrated .quick-tile-icon,
+.quick-tile.quick-tile-illustrated .quick-tile-title,
+.quick-tile.quick-tile-illustrated .quick-tile-sub {
+  transition: color 0.2s ease, opacity 0.2s ease, text-shadow 0.2s ease;
+}
+
+.quick-access-grid .quick-tile.quick-tile-illustrated:hover .quick-tile-icon,
+.quick-access-grid .quick-tile.quick-tile-illustrated:focus-visible .quick-tile-icon,
+[data-theme="dark"] .quick-access-grid .quick-tile.quick-tile-illustrated:hover .quick-tile-icon,
+[data-theme="dark"] .quick-access-grid .quick-tile.quick-tile-illustrated:focus-visible .quick-tile-icon {
   color: #FFFFFF;
   opacity: 0.16;
 }
 
-.quick-tile.quick-tile-illustrated .quick-tile-title {
+.quick-access-grid .quick-tile.quick-tile-illustrated:hover .quick-tile-title,
+.quick-access-grid .quick-tile.quick-tile-illustrated:focus-visible .quick-tile-title {
   color: #FFFFFF;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-.quick-tile.quick-tile-illustrated .quick-tile-sub {
+.quick-access-grid .quick-tile.quick-tile-illustrated:hover .quick-tile-sub,
+.quick-access-grid .quick-tile.quick-tile-illustrated:focus-visible .quick-tile-sub {
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
@@ -8597,7 +8617,12 @@ img {
   .nav-rail-brand-link::before,
   .nav-rail-icon svg,
   .nav-rail-label,
-  .quick-tile-bg-img {
+  .quick-tile-bg-img,
+  .quick-tile.quick-tile-illustrated,
+  .quick-tile.quick-tile-illustrated::before,
+  .quick-tile.quick-tile-illustrated .quick-tile-icon,
+  .quick-tile.quick-tile-illustrated .quick-tile-title,
+  .quick-tile.quick-tile-illustrated .quick-tile-sub {
     animation: none !important;
     transition: none !important;
   }
@@ -8854,8 +8879,8 @@ img {
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Spot 3: Unified Frosted Neutral Explore Tiles (applies to non-illustrated tiles only) */
-.quick-tile:not(.quick-tile-lead):not(.quick-tile-illustrated) {
+/* Spot 3: Unified Frosted Neutral Explore Tiles (illustrations appear only on hover/focus) */
+.quick-tile:not(.quick-tile-lead) {
   background-color: rgba(255, 252, 248, 0.68);
   color: var(--bhu-ink);
   backdrop-filter: blur(14px) saturate(135%);
@@ -8866,27 +8891,27 @@ img {
     inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
-.quick-tile:not(.quick-tile-lead):not(.quick-tile-illustrated):hover {
+.quick-tile:not(.quick-tile-lead):hover {
   background-color: rgba(255, 252, 248, 0.84);
   border-color: rgba(122, 31, 34, 0.32);
 }
 
-.quick-tile:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon {
+.quick-tile:not(.quick-tile-lead) .quick-tile-icon {
   opacity: 0.2;
 }
 
-.quick-tile.quick-tile-tone-violet:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon   { color: #2A6C8F; }
-.quick-tile.quick-tile-tone-marigold:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon { color: #1E6B62; }
-.quick-tile.quick-tile-tone-teal:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon     { color: #C2415C; }
-.quick-tile.quick-tile-tone-maroon:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon   { color: #B45309; }
-.quick-tile.quick-tile-tone-indigo:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon   { color: #7A1F22; }
-.quick-tile.quick-tile-tone-plum:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon     { color: #243F8F; }
-.quick-tile.quick-tile-tone-saffron:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon  { color: #9B2C4A; }
-.quick-tile.quick-tile-tone-emerald:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon  { color: #2A6C8F; }
-.quick-tile.quick-tile-tone-ganga:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon    { color: #1E6B62; }
-.quick-tile.quick-tile-tone-gold:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon     { color: #85601A; }
+.quick-tile.quick-tile-tone-violet:not(.quick-tile-lead) .quick-tile-icon   { color: #2A6C8F; }
+.quick-tile.quick-tile-tone-marigold:not(.quick-tile-lead) .quick-tile-icon { color: #1E6B62; }
+.quick-tile.quick-tile-tone-teal:not(.quick-tile-lead) .quick-tile-icon     { color: #C2415C; }
+.quick-tile.quick-tile-tone-maroon:not(.quick-tile-lead) .quick-tile-icon   { color: #B45309; }
+.quick-tile.quick-tile-tone-indigo:not(.quick-tile-lead) .quick-tile-icon   { color: #7A1F22; }
+.quick-tile.quick-tile-tone-plum:not(.quick-tile-lead) .quick-tile-icon     { color: #243F8F; }
+.quick-tile.quick-tile-tone-saffron:not(.quick-tile-lead) .quick-tile-icon  { color: #9B2C4A; }
+.quick-tile.quick-tile-tone-emerald:not(.quick-tile-lead) .quick-tile-icon  { color: #2A6C8F; }
+.quick-tile.quick-tile-tone-ganga:not(.quick-tile-lead) .quick-tile-icon    { color: #1E6B62; }
+.quick-tile.quick-tile-tone-gold:not(.quick-tile-lead) .quick-tile-icon     { color: #85601A; }
 
-[data-theme="dark"] .quick-tile:not(.quick-tile-lead):not(.quick-tile-illustrated) {
+[data-theme="dark"] .quick-tile:not(.quick-tile-lead) {
   background-color: rgba(20, 24, 34, 0.7);
   color: #F6F1E7;
   border-color: rgba(212, 162, 76, 0.24);
@@ -8895,12 +8920,12 @@ img {
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-[data-theme="dark"] .quick-tile:not(.quick-tile-lead):not(.quick-tile-illustrated):hover {
+[data-theme="dark"] .quick-tile:not(.quick-tile-lead):hover {
   background-color: rgba(28, 34, 46, 0.84);
   border-color: rgba(212, 162, 76, 0.42);
 }
 
-[data-theme="dark"] .quick-tile:not(.quick-tile-lead):not(.quick-tile-illustrated) .quick-tile-icon {
+[data-theme="dark"] .quick-tile:not(.quick-tile-lead) .quick-tile-icon {
   color: #D4A24C;
   opacity: 0.24;
 }
