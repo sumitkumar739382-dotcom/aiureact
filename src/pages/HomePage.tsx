@@ -101,6 +101,7 @@ export function HomePage() {
   const venueMap = new Map(venues.map((v) => [v.id, v]));
 
   const tileArtMap: Record<string, { src: string; variant: string }> = {
+    '/events': { src: '/images/img_cultural_music_dance.webp', variant: 'events' },
     '/venues': { src: '/src/assets/images/tile_venues_illustration_1798859893570.jpg', variant: 'venues' },
     '/accommodation': { src: '/src/assets/images/tile_stay_illustration_1798859894027.jpg', variant: 'stay' },
     '/gallery': { src: '/src/assets/images/tile_gallery_illustration_1798859893041.jpg', variant: 'gallery' },
@@ -332,7 +333,7 @@ export function HomePage() {
               const Icon = item.Icon;
               const art = tileArtMap[item.path];
               const tileClass = item.lead
-                ? `quick-tile quick-tile-lead quick-tile-events quick-tile-tone-${item.tone}`
+                ? `quick-tile quick-tile-lead quick-tile-events quick-tile-illustrated quick-tile-art-events quick-tile-tone-${item.tone}`
                 : art
                   ? `quick-tile quick-tile-illustrated quick-tile-art-${art.variant} quick-tile-tone-${item.tone}`
                   : `quick-tile quick-tile-tone-${item.tone}`;
