@@ -118,36 +118,41 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [route.path]);
 
   useEffect(() => {
-    const updateRail = () => {
-      const header = document.getElementById('site-header');
-      const headerHeight = header ? header.offsetHeight : 160;
-      const y = window.scrollY || document.documentElement.scrollTop || 0;
-      const collapseAt = Math.max(120, headerHeight + 24);
-      const expandAt = Math.max(24, collapseAt - 120);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const collapseAt = 72;
+    const expandAt = 24;
+    let rafId = 0;
 
+    const updateRail = () => {
+      rafId = 0;
+      if (!mq.matches) {
+        setRailCollapsed(false);
+        return;
+      }
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
       setRailCollapsed((prev) => {
-        if (!prev && y >= collapseAt) return true;
-        if (prev && y <= expandAt) return false;
+        if (!prev && y > collapseAt) return true;
+        if (prev && y < expandAt) return false;
         return prev;
       });
     };
 
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
-        updateRail();
-      });
+    const onScrollOrResize = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateRail);
+      }
     };
 
     updateRail();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    mq.addEventListener('change', onScrollOrResize);
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScrollOrResize);
+      mq.removeEventListener('change', onScrollOrResize);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [route.path]);
+  }, []);
 
   useEffect(() => {
     if (!isMainTab) {
@@ -268,6 +273,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </a>
             );
           })}
+
         </nav>
 
         <div className="main-column">

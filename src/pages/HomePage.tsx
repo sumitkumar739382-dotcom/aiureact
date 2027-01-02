@@ -100,6 +100,17 @@ export function HomePage() {
   const eventMap = new Map(events.map((ev) => [ev.id, ev]));
   const venueMap = new Map(venues.map((v) => [v.id, v]));
 
+  const tileArtMap: Record<string, { src: string; variant: string }> = {
+    '/venues': { src: '/src/assets/images/tile_venues_illustration_1798859893570.jpg', variant: 'venues' },
+    '/accommodation': { src: '/src/assets/images/tile_stay_illustration_1798859894027.jpg', variant: 'stay' },
+    '/gallery': { src: '/src/assets/images/tile_gallery_illustration_1798859893041.jpg', variant: 'gallery' },
+    '/lost-found': { src: '/src/assets/images/tile_lost_found_illustration_1798859894322.jpg', variant: 'lost-found' },
+    '/committee': { src: '/src/assets/images/tile_committee_illustration_1798859895122.jpg', variant: 'committee' },
+    '/universities': { src: '/src/assets/images/tile_universities_illustration_1798859894650.jpg', variant: 'universities' },
+    '/rules-info': { src: '/images/img_theatre_literary_arts.webp', variant: 'rules' },
+    '/about': { src: '/images/img_bhu_hero_banner.webp', variant: 'about' },
+  };
+
   // Explore grid: 4x3 on desktop (Events spans 2 cols), Events full width + 2 cols on mobile
   const exploreItems = [
     {
@@ -319,9 +330,12 @@ export function HomePage() {
           <div className="quick-access-grid">
             {exploreItems.map((item) => {
               const Icon = item.Icon;
+              const art = tileArtMap[item.path];
               const tileClass = item.lead
                 ? `quick-tile quick-tile-lead quick-tile-events quick-tile-tone-${item.tone}`
-                : `quick-tile quick-tile-tone-${item.tone}`;
+                : art
+                  ? `quick-tile quick-tile-illustrated quick-tile-art-${art.variant} quick-tile-tone-${item.tone}`
+                  : `quick-tile quick-tile-tone-${item.tone}`;
               return (
                 <a
                   key={`${item.path}-${item.title}`}
@@ -332,6 +346,17 @@ export function HomePage() {
                     navigate(item.path);
                   }}
                 >
+                  {art ? (
+                    <img
+                      src={art.src}
+                      alt=""
+                      aria-hidden="true"
+                      className="quick-tile-bg-img"
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : null}
                   <span className="quick-tile-top">
                     <span className="quick-tile-icon" aria-hidden="true">
                       <Icon size={item.lead ? 116 : 84} strokeWidth={1.5} />
