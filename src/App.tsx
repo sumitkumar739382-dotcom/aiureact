@@ -113,7 +113,7 @@ function RouteLoadingFallback() {
   );
 }
 
-const SITE_ORIGIN = 'https://youthfestbhu.vercel.app';
+const SITE_ORIGIN = 'https://youthfest.bhu.ac.in';
 
 function setMetaTag(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;

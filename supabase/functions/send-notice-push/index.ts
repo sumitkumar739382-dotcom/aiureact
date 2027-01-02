@@ -11,7 +11,7 @@
 //   VAPID_PRIVATE_KEY
 // Optional secrets:
 //   VAPID_SUBJECT    (defaults to "mailto:youthfest@bhu.ac.in")
-//   ALLOWED_ORIGINS  (comma-separated, defaults to "https://youthfestbhu.vercel.app")
+//   ALLOWED_ORIGINS  (comma-separated, defaults to "https://youthfest.bhu.ac.in,https://youthfestbhu.vercel.app")
 
 import webpush from 'npm:web-push@3.6.7';
 
@@ -29,7 +29,7 @@ interface PushSubscriptionRow {
 }
 
 function getAllowedOrigins(): string[] {
-  const raw = Deno.env.get('ALLOWED_ORIGINS') || 'https://youthfestbhu.vercel.app';
+  const raw = Deno.env.get('ALLOWED_ORIGINS') || 'https://youthfest.bhu.ac.in,https://youthfestbhu.vercel.app';
   return raw
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
@@ -39,7 +39,7 @@ function getAllowedOrigins(): string[] {
 function buildCorsHeaders(req: Request): Record<string, string> {
   const origin = (req.headers.get('origin') || '').replace(/\/+$/, '');
   const allowed = getAllowedOrigins();
-  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || 'https://youthfestbhu.vercel.app';
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || 'https://youthfest.bhu.ac.in';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

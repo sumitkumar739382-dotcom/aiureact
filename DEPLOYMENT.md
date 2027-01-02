@@ -45,10 +45,10 @@ Uses `dist/_headers` (security headers, strict CSP, cache rules) and `dist/_redi
 
 Once Cloudflare assigns your `*.workers.dev`, `*.pages.dev`, or custom domain:
 
-1. **Supabase Edge Function CORS (`ALLOWED_ORIGINS`)**: Update the `ALLOWED_ORIGINS` secret in Supabase (comma-separated) to include your Cloudflare origin. All Edge Functions (`submit-lost-found`, `submit-help-query`, `send-notice-push`, `get-vercel-analytics`) default to `https://youthfestbhu.vercel.app` when unset.
+1. **Supabase Edge Function CORS (`ALLOWED_ORIGINS`)**: Update the `ALLOWED_ORIGINS` secret in Supabase (comma-separated) to include your Cloudflare origin. All Edge Functions (`submit-lost-found`, `submit-help-query`, `send-notice-push`, `get-vercel-analytics`) default to `https://youthfest.bhu.ac.in` when unset.
 2. **Supabase Auth URL Configuration**: Add your Cloudflare production and preview URLs under **Authentication → URL Configuration → Redirect URLs** (and update **Site URL** when switching primary domain).
 3. **Cloudflare Turnstile**: Add your Cloudflare domain (and preview domain if testing forms there) to the Turnstile widget's allowed hostnames.
-4. **Canonical / SEO URLs (optional when retiring Vercel)**: `index.html`, `public/privacy.html`, `public/404.html`, `public/offline.html`, `public/robots.txt`, and `public/sitemap.xml` still point to `https://youthfestbhu.vercel.app`. Update them once your final Cloudflare custom domain is live.
+4. **Canonical / SEO URLs (optional when retiring Vercel)**: `index.html`, `public/privacy.html`, `public/404.html`, `public/offline.html`, `public/robots.txt`, and `public/sitemap.xml` still point to `https://youthfest.bhu.ac.in`. Update them once your final Cloudflare custom domain is live.
 
 ## 5. Verification Checklist
 

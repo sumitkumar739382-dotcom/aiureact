@@ -3,7 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /staff-login
 
-Sitemap: https://youthfestbhu.vercel.app/sitemap.xml
+Sitemap: https://youthfest.bhu.ac.in/sitemap.xml
 
 
 

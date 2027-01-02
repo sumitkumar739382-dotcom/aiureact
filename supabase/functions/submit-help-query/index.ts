@@ -9,7 +9,7 @@ const RATE_LIMIT_MAX_REQUESTS = 5;
 const ALLOWED_CATEGORIES = new Set(['accommodation', 'schedule', 'transport', 'venue', 'other']);
 
 function getAllowedOrigins(): string[] {
-  const raw = Deno.env.get('ALLOWED_ORIGINS') || 'https://youthfestbhu.vercel.app';
+  const raw = Deno.env.get('ALLOWED_ORIGINS') || 'https://youthfest.bhu.ac.in,https://youthfestbhu.vercel.app';
   return raw
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
@@ -19,7 +19,7 @@ function getAllowedOrigins(): string[] {
 function buildCorsHeaders(req: Request): Record<string, string> {
   const origin = (req.headers.get('origin') || '').replace(/\/+$/, '');
   const allowed = getAllowedOrigins();
-  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || 'https://youthfestbhu.vercel.app';
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || 'https://youthfest.bhu.ac.in';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

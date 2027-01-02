@@ -1,257 +1,257 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://youthfestbhu.vercel.app/</loc>
+    <loc>https://youthfest.bhu.ac.in/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events</loc>
+    <loc>https://youthfest.bhu.ac.in/events</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues</loc>
+    <loc>https://youthfest.bhu.ac.in/venues</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/notices</loc>
+    <loc>https://youthfest.bhu.ac.in/notices</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/gallery</loc>
+    <loc>https://youthfest.bhu.ac.in/gallery</loc>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/lost-found</loc>
+    <loc>https://youthfest.bhu.ac.in/lost-found</loc>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/accommodation</loc>
+    <loc>https://youthfest.bhu.ac.in/accommodation</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/help</loc>
+    <loc>https://youthfest.bhu.ac.in/help</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/messages</loc>
+    <loc>https://youthfest.bhu.ac.in/messages</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/committee</loc>
+    <loc>https://youthfest.bhu.ac.in/committee</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/universities</loc>
+    <loc>https://youthfest.bhu.ac.in/universities</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/rules-info</loc>
+    <loc>https://youthfest.bhu.ac.in/rules-info</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/about</loc>
+    <loc>https://youthfest.bhu.ac.in/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/developers.html</loc>
+    <loc>https://youthfest.bhu.ac.in/developers.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/privacy.html</loc>
+    <loc>https://youthfest.bhu.ac.in/privacy.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues/swatantrata_bhawan</loc>
+    <loc>https://youthfest.bhu.ac.in/venues/swatantrata_bhawan</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues/pt_onkar_nath_thakur_prekshagrih</loc>
+    <loc>https://youthfest.bhu.ac.in/venues/pt_onkar_nath_thakur_prekshagrih</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues/faculty_of_visual_arts</loc>
+    <loc>https://youthfest.bhu.ac.in/venues/faculty_of_visual_arts</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues/k_n_udupa_auditorium</loc>
+    <loc>https://youthfest.bhu.ac.in/venues/k_n_udupa_auditorium</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/venues/senate_hall_swatantrata_bhawan</loc>
+    <loc>https://youthfest.bhu.ac.in/venues/senate_hall_swatantrata_bhawan</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/cultural-procession</loc>
+    <loc>https://youthfest.bhu.ac.in/events/cultural-procession</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-classical-vocal</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-classical-vocal</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-classical-percussion</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-classical-percussion</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-classical-non-percussion</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-classical-non-percussion</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-light-vocal</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-light-vocal</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-western-vocal</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-western-vocal</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-group-song-indian</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-group-song-indian</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-group-song-western</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-group-song-western</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-folk-orchestra</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-folk-orchestra</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/music-western-instrumental</loc>
+    <loc>https://youthfest.bhu.ac.in/events/music-western-instrumental</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/dance-folk-tribal</loc>
+    <loc>https://youthfest.bhu.ac.in/events/dance-folk-tribal</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/dance-classical</loc>
+    <loc>https://youthfest.bhu.ac.in/events/dance-classical</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/dance-creative-choreography</loc>
+    <loc>https://youthfest.bhu.ac.in/events/dance-creative-choreography</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/lit-general-quiz</loc>
+    <loc>https://youthfest.bhu.ac.in/events/lit-general-quiz</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/lit-elocution-hindi</loc>
+    <loc>https://youthfest.bhu.ac.in/events/lit-elocution-hindi</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/lit-elocution-english</loc>
+    <loc>https://youthfest.bhu.ac.in/events/lit-elocution-english</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/lit-debate-english</loc>
+    <loc>https://youthfest.bhu.ac.in/events/lit-debate-english</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/lit-debate-hindi</loc>
+    <loc>https://youthfest.bhu.ac.in/events/lit-debate-hindi</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/theatre-one-act-play</loc>
+    <loc>https://youthfest.bhu.ac.in/events/theatre-one-act-play</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/theatre-skit</loc>
+    <loc>https://youthfest.bhu.ac.in/events/theatre-skit</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/theatre-mime</loc>
+    <loc>https://youthfest.bhu.ac.in/events/theatre-mime</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/theatre-mimicry</loc>
+    <loc>https://youthfest.bhu.ac.in/events/theatre-mimicry</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/fa-painting</loc>
+    <loc>https://youthfest.bhu.ac.in/events/fa-painting</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/fa-collage</loc>
+    <loc>https://youthfest.bhu.ac.in/events/fa-collage</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/fa-poster</loc>
+    <loc>https://youthfest.bhu.ac.in/events/fa-poster</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/fa-clay</loc>
+    <loc>https://youthfest.bhu.ac.in/events/fa-clay</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/fa-cartooning</loc>
+    <loc>https://youthfest.bhu.ac.in/events/fa-cartooning</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/fa-rangoli</loc>
+    <loc>https://youthfest.bhu.ac.in/events/fa-rangoli</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/managers-meet</loc>
+    <loc>https://youthfest.bhu.ac.in/events/managers-meet</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/opening-ceremony</loc>
+    <loc>https://youthfest.bhu.ac.in/events/opening-ceremony</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://youthfestbhu.vercel.app/events/valedictory-ceremony</loc>
+    <loc>https://youthfest.bhu.ac.in/events/valedictory-ceremony</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -69,7 +69,7 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     const robots = fs.readFileSync('public/robots.txt', 'utf8');
     assert.match(robots, /Disallow:\s*\/admin/);
     assert.match(robots, /Disallow:\s*\/staff-login/);
-    assert.match(robots, /Sitemap:\s*https:\/\/youthfestbhu\.vercel\.app\/sitemap\.xml/);
+    assert.match(robots, /Sitemap:\s*https:\/\/youthfest\.bhu\.ac\.in\/sitemap\.xml/);
   });
 
   it('src/services/api.ts applies session migration, refresh mutex, crypto.randomUUID, slash guard, mapsUrl validation, and orphan cleanup', () => {
@@ -92,10 +92,10 @@ describe('Launch audit hardening (React/TypeScript app)', () => {
     assert.doesNotMatch(liveTab, /window\.confirm/);
   });
 
-  it('keeps zero Add to Calendar / .ics code, lazy-loads AdminPage, and anchors canonical URLs to youthfestbhu.vercel.app', () => {
+  it('keeps zero Add to Calendar / .ics code, lazy-loads AdminPage, and anchors canonical URLs to youthfest.bhu.ac.in', () => {
     const app = fs.readFileSync('src/App.tsx', 'utf8');
     assert.match(app, /React\.lazy|lazy\(/);
-    assert.match(app, /https:\/\/youthfestbhu\.vercel\.app/);
+    assert.match(app, /https:\/\/youthfest\.bhu\.ac\.in/);
     const srcFiles = [
       'src/App.tsx',
       'src/pages/EventsPage.tsx',

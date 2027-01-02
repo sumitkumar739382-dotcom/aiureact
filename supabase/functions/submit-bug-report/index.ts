@@ -7,7 +7,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY
 //   TURNSTILE_SECRET_KEY
 // Optional secrets:
-//   ALLOWED_ORIGINS (comma-separated, defaults to "https://youthfestbhu.vercel.app")
+//   ALLOWED_ORIGINS (comma-separated, defaults to "https://youthfest.bhu.ac.in,https://youthfestbhu.vercel.app")
 //   RATE_LIMIT_SALT (optional extra salt for IP hashing)
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -16,7 +16,7 @@ const RATE_LIMIT_WINDOW_SECONDS = 15 * 60;
 const RATE_LIMIT_MAX_REQUESTS = 5;
 
 function getAllowedOrigins(): string[] {
-  const raw = Deno.env.get('ALLOWED_ORIGINS') || 'https://youthfestbhu.vercel.app';
+  const raw = Deno.env.get('ALLOWED_ORIGINS') || 'https://youthfest.bhu.ac.in,https://youthfestbhu.vercel.app';
   return raw
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
@@ -26,7 +26,7 @@ function getAllowedOrigins(): string[] {
 function buildCorsHeaders(req: Request): Record<string, string> {
   const origin = (req.headers.get('origin') || '').replace(/\/+$/, '');
   const allowed = getAllowedOrigins();
-  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || 'https://youthfestbhu.vercel.app';
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || 'https://youthfest.bhu.ac.in';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

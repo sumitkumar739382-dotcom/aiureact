@@ -562,7 +562,7 @@ export function ShareButton({
   const { showToast } = useApp();
 
   const handleShare = async () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://youthfestbhu.vercel.app';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://youthfest.bhu.ac.in';
     const shareUrl = path ? `${origin}${path.startsWith('/') ? path : `/${path}`}` : (typeof window !== 'undefined' ? window.location.href : origin);
     const fullText = `${text}\n${shareUrl}`;
 

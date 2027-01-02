@@ -1,6 +1,6 @@
 # Operations Runbook — Kashi Yuva Mahotsav 2027
 
-This runbook documents environments, configuration, deployments, rollbacks, Supabase backup/restore, key rotation, and incident response for the static site (`https://youthfestbhu.vercel.app`).
+This runbook documents environments, configuration, deployments, rollbacks, Supabase backup/restore, key rotation, and incident response for the static site (`https://youthfest.bhu.ac.in`).
 
 ## 1. Environments
 
@@ -8,7 +8,7 @@ This runbook documents environments, configuration, deployments, rollbacks, Supa
 | --- | --- | --- | --- |
 | Local | `http://localhost:8000` (or preview server on port `3000`) | any | Development, offline SW testing, unit tests |
 | Staging | Vercel Preview URLs (`*-*.vercel.app`) | PR / feature branches (e.g. `clean-urls`) | Pre-production review |
-| Production | `https://youthfestbhu.vercel.app` | `main` | Public festival website |
+| Production | `https://youthfest.bhu.ac.in` | `main` | Public festival website |
 
 ## 2. Configuration (`js/config.js`)
 

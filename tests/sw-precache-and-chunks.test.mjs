@@ -42,7 +42,7 @@ function createMemoryCaches(initial = {}) {
         map.set(normalizeKey(req), res.clone());
       },
       delete: async (req) => map.delete(normalizeKey(req)),
-      keys: async () => [...map.keys()].map((k) => new Request(`https://youthfestbhu.vercel.app${k}`)),
+      keys: async () => [...map.keys()].map((k) => new Request(`https://youthfest.bhu.ac.in${k}`)),
     };
   };
 
@@ -105,7 +105,7 @@ function loadSwSandbox(swCode, { initialCaches = {}, fetchImpl } = {}) {
       return fetchImpl(req);
     } : defaultFetch,
     self: {
-      location: new URL('https://youthfestbhu.vercel.app/sw.js'),
+      location: new URL('https://youthfest.bhu.ac.in/sw.js'),
       skipWaiting: () => {},
       clients: {
         claim: async () => {},
@@ -222,7 +222,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
     // Explicit opt-out caches nothing
     await dispatch('message', { data: { type: 'SET_CACHE_ENABLED', enabled: false } });
     const res = await dispatch('fetch', {
-      request: new Request('https://youthfestbhu.vercel.app/assets/HomePage-test.js'),
+      request: new Request('https://youthfest.bhu.ac.in/assets/HomePage-test.js'),
     });
     assert.equal(res, undefined);
     assert.equal(store.size, 0);
@@ -289,7 +289,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
     });
 
     const cachedResp = await woken.dispatch('fetch', {
-      request: new Request(`https://youthfestbhu.vercel.app${sampleChunk}`),
+      request: new Request(`https://youthfest.bhu.ac.in${sampleChunk}`),
     });
     assert.ok(cachedResp);
     assert.equal(cachedResp.status, 200);
@@ -302,7 +302,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
 
     // AdminPage requests are never intercepted by SW
     const adminResp = await woken.dispatch('fetch', {
-      request: new Request(`https://youthfestbhu.vercel.app/assets/${adminChunkName}`),
+      request: new Request(`https://youthfest.bhu.ac.in/assets/${adminChunkName}`),
     });
     assert.equal(adminResp, undefined);
 
@@ -372,7 +372,7 @@ describe('Service worker public route precaching & stale chunk recovery', () => 
 
   it('detects stale dynamic import errors and reloads at most once per cooldown when online', () => {
     assert.equal(
-      isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: https://youthfestbhu.vercel.app/assets/EventsPage-old.js')),
+      isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: https://youthfest.bhu.ac.in/assets/EventsPage-old.js')),
       true,
     );
     assert.equal(isChunkLoadError(new TypeError('error loading dynamically imported module')), true);

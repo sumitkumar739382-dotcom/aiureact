@@ -109,7 +109,7 @@ describe('Participating Universities and Explore grid', () => {
     assert.match(app, /'universities',/);
     assert.match(app, /seg0 === 'universities'[\s\S]*?s\.universities_title/);
     assert.match(app, /if \(seg0 === 'universities'\) return <UniversitiesPage \/>;/);
-    assert.match(sitemap, /https:\/\/youthfestbhu\.vercel\.app\/universities/);
+    assert.match(sitemap, /https:\/\/youthfest\.bhu\.ac\.in\/universities/);
 
     assert.match(page, /PARTICIPATING_UNIVERSITIES/);
     assert.match(page, /universities_provisional/);
