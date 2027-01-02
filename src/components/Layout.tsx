@@ -54,7 +54,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   } = useApp();
 
   const [navHidden, setNavHidden] = useState(false);
-  const [railCollapsed, setRailCollapsed] = useState(false);
   const [visitCount, setVisitCount] = useState<number | null>(null);
   const [bugModalOpen, setBugModalOpen] = useState(false);
   const [footerOpen, setFooterOpen] = useState(() =>
@@ -113,46 +112,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setNavHidden(false);
-    setRailCollapsed(false);
     lastScrollY.current = window.scrollY || 0;
   }, [route.path]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const collapseAt = 72;
-    const expandAt = 24;
-    let rafId = 0;
-
-    const updateRail = () => {
-      rafId = 0;
-      if (!mq.matches) {
-        setRailCollapsed(false);
-        return;
-      }
-      const y = window.scrollY || document.documentElement.scrollTop || 0;
-      setRailCollapsed((prev) => {
-        if (!prev && y > collapseAt) return true;
-        if (prev && y < expandAt) return false;
-        return prev;
-      });
-    };
-
-    const onScrollOrResize = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateRail);
-      }
-    };
-
-    updateRail();
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    mq.addEventListener('change', onScrollOrResize);
-    return () => {
-      window.removeEventListener('scroll', onScrollOrResize);
-      mq.removeEventListener('change', onScrollOrResize);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
 
   useEffect(() => {
     if (!isMainTab) {
@@ -196,10 +157,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
 
       <div className="app-shell">
-        <nav
-          className={railCollapsed ? 'nav-rail nav-rail-collapsed' : 'nav-rail'}
-          aria-label="Primary navigation"
-        >
+        <nav className="nav-rail" aria-label="Primary navigation">
           <a
             href="/"
             className="nav-rail-brand-link"
