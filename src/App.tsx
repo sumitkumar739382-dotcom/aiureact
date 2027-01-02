@@ -217,7 +217,8 @@ function RouteView() {
       desc = 'Official welcome messages from AIU and BHU dignitaries for Kashi Yuva Mahotsav 2027.';
     } else if (seg0 === 'committee') {
       title = `${s.committee_title} — ${base}`;
-      desc = 'Organising committee, core committee, and developer team for Kashi Yuva Mahotsav 2027.';
+      desc =
+        'Organising committee, core committee, and Developer Team (Ambuj Singh, Sumit Kumar, Satvik Patwardhan, Raj Srivastava) for Kashi Yuva Mahotsav 2027 at BHU.';
     } else if (seg0 === 'universities') {
       title = `${s.universities_title} — ${base}`;
       desc = 'Provisional alphabetical list of universities participating in Kashi Yuva Mahotsav 2027 at BHU Varanasi.';

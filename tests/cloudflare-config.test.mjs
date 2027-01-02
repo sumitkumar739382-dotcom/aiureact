@@ -61,7 +61,7 @@ describe('Cloudflare deployment configuration', () => {
     assert.equal(cfHeaders.get('/images/*')?.get('Cache-Control'), 'public, max-age=604800, stale-while-revalidate=2592000');
     assert.equal(cfHeaders.get('/icons/*')?.get('Cache-Control'), 'public, max-age=604800, stale-while-revalidate=2592000');
     assert.equal(cfHeaders.get('/favicon.ico')?.get('Cache-Control'), 'public, max-age=604800, stale-while-revalidate=2592000');
-    for (const p of ['/offline.html', '/404.html', '/privacy.html']) {
+    for (const p of ['/offline.html', '/404.html', '/privacy.html', '/developers.html']) {
       assert.equal(cfHeaders.get(p)?.get('Cache-Control'), 'public, max-age=3600, stale-while-revalidate=86400');
     }
   });

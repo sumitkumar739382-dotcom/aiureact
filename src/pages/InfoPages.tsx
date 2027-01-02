@@ -287,7 +287,7 @@ export function CommitteePage() {
         ) : null}
 
         {devs.length > 0 ? (
-          <details className="committee-card-accordion" open={Boolean(q)}>
+          <details className="committee-card-accordion" open>
             <summary className="accordion-summary committee-accordion-summary">
               <div className="committee-summary-main">
                 <span className="committee-summary-title">Developer Team</span>
@@ -296,7 +296,7 @@ export function CommitteePage() {
                 <ChevronRight size={17} />
               </span>
             </summary>
-            <div className="committee-accordion-body">
+            <div className="committee-accordion-body stack-sm">
               <ul className="committee-people-grid">
                 {devs.map((d) => (
                   <li key={d.name} className="committee-person-item">
@@ -307,6 +307,11 @@ export function CommitteePage() {
                   </li>
                 ))}
               </ul>
+              <p className="m-0 text-sm">
+                <a href="/developers.html" className="text-link">
+                  View Developer Team page
+                </a>
+              </p>
             </div>
           </details>
         ) : null}

@@ -48,7 +48,7 @@
       ]
     },
     {
-      "source": "/(offline|404|privacy).html",
+      "source": "/(offline|404|privacy|developers).html",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
       ]
