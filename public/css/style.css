@@ -1127,6 +1127,19 @@ img {
     padding-left: 90px;
   }
 
+  .main-column .site-footer {
+    margin-left: -110px;
+    padding-left: 110px;
+    transition:
+      margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-rail.nav-rail-collapsed + .main-column .site-footer {
+    margin-left: -90px;
+    padding-left: 90px;
+  }
+
   .nav-rail {
     position: fixed;
     left: 14px;
@@ -1296,6 +1309,16 @@ img {
   }
 
   .nav-rail.nav-rail-collapsed + .main-column {
+    padding-left: 90px;
+  }
+
+  .main-column .site-footer {
+    margin-left: -232px;
+    padding-left: 232px;
+  }
+
+  .nav-rail.nav-rail-collapsed + .main-column .site-footer {
+    margin-left: -90px;
     padding-left: 90px;
   }
 
